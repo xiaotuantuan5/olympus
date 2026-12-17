@@ -12,6 +12,8 @@ olympus 是一个 AI 智能体（agent）自研项目，产品形态：**服务 
 
 纯手写 HTML，无 package.json / go.mod / 任何构建工具。唯一外部资源是 Google Fonts。
 
+从第 4 章起，章节结构（大章 + 小章）、图解规则、olympus 决策写法和协作流程见 `notes/WRITING.md`，写新章节前必读。
+
 ### 页面联动义务（改章节时必须全做）
 
 1. `index.html` 章节目录：新增章节行（NEW 徽章只挂最新一章，旧章要摘掉）、更新占位文本
