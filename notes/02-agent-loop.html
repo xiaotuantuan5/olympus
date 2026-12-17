@@ -1,0 +1,873 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="第2章 Agent Loop —— Pi/Codex/Hermes/ZCode/OpenCode 五家主循环结构的源码级拆解与 Go 架构推荐">
+<title>第2章 Agent Loop · Agent 内核拆解</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+(function(){var t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}
+if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
+document.documentElement.setAttribute('data-theme',t)})();
+</script>
+<style>
+:root{
+  --paper:#f5f5f5;--paper-raised:#ffffff;--paper-sunken:#ececec;--topbar-bg:rgb(245 245 245 / .85);
+  --ink:#2d3142;--ink-strong:#1a1d28;--muted:#4f5d75;--soft:#7a8399;
+  --rule:rgba(45,49,66,.12);--rule-strong:#bfc0c0;
+  --accent:#eb6c36;--accent-soft:rgba(235,108,54,.08);
+  --code-bg:#1e2130;--code-fg:#e8eaf2;--code-keyword:#c792ea;--code-string:#c3e88d;
+  --code-comment:#6b7089;--code-number:#f78c6c;--code-fn:#82aaff;
+  --font-display:"Instrument Serif","Songti SC","STSong",serif;
+  --font-body:"Geist","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --font-mono:"Geist Mono","JetBrains Mono",Consolas,monospace;
+  --fs-h2:32px;--fs-h3:22px;--fs-body:18px;--fs-small:14px;--fs-xs:12px;--fs-code:14px;
+  --lh-tight:1.15;--lh-prose:1.75;
+  --read-width:720px;--toc-width:240px;--page-max:1296px;--pad-x:16px;--topbar-h:56px;
+  --radius-sm:4px;--radius-md:8px;--radius-lg:16px;
+  --shadow-1:0 1px 2px rgba(45,49,66,.04);--shadow-2:0 4px 12px rgba(45,49,66,.06);
+  --ease:cubic-bezier(.4,0,.2,1);--dur-fast:.15s;--dur-base:.24s;
+  --c-rust:#eb6c36;--c-ts:#4a7fd4;--c-tsx:#8fb3e8;--c-py:#26a69a;--c-go:#3d9ab8;
+}
+:root[data-theme=dark]{
+  --paper:#1a1d28;--paper-raised:#232636;--paper-sunken:#14161f;--topbar-bg:rgb(26 29 40 / .85);
+  --ink:#e8eaf2;--ink-strong:#ffffff;--muted:#b8bfd1;--soft:#7a8399;
+  --rule:rgba(232,234,242,.12);--rule-strong:#3a3f52;
+  --accent-soft:rgba(235,108,54,.16);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:var(--fs-body);line-height:var(--lh-prose);
+  -webkit-font-smoothing:antialiased;transition:background var(--dur-base) var(--ease),color var(--dur-base) var(--ease);
+}
+a{color:var(--accent);text-decoration:none}
+::selection{background:var(--accent);color:#fff}
+
+/* ── 顶栏 ─────────────────────────── */
+.topbar{
+  position:fixed;top:0;left:0;right:0;height:var(--topbar-h);z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 var(--pad-x);
+  background:var(--topbar-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--rule);
+}
+.crumb{display:flex;align-items:center;gap:10px;font-size:var(--fs-small);color:var(--muted);min-width:0}
+.crumb .home{font-family:var(--font-display);font-size:19px;color:var(--ink-strong);white-space:nowrap}
+.crumb .home b{color:var(--accent);font-weight:400}
+.crumb .sep{color:var(--soft)}
+.crumb .here{font-family:var(--font-mono);font-size:var(--fs-xs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.theme-toggle{
+  width:36px;height:36px;border:1px solid var(--rule);border-radius:var(--radius-sm);
+  background:transparent;color:var(--ink);cursor:pointer;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  transition:border-color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease);
+}
+.theme-toggle:hover{border-color:var(--accent);background:var(--accent-soft)}
+.theme-toggle svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
+:root[data-theme=light] .icon-sun{display:none}
+:root[data-theme=dark] .icon-moon{display:none}
+
+/* ── 章首 ─────────────────────────── */
+.chapter-head{max-width:var(--page-max);margin:0 auto;padding:calc(var(--topbar-h) + 56px) var(--pad-x) 8px}
+.eyebrow{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  color:var(--accent);text-transform:uppercase;margin:0 0 12px;
+}
+.chapter-title{
+  font-family:var(--font-display);font-weight:400;
+  font-size:clamp(44px,6vw,76px);line-height:1;letter-spacing:-.02em;
+  margin:0 0 16px;color:var(--ink-strong);
+}
+.chapter-sub{
+  font-family:var(--font-display);font-style:italic;font-weight:400;
+  font-size:clamp(19px,2.2vw,26px);color:var(--muted);margin:0 0 24px;line-height:1.35;
+}
+.chapter-sub em{font-style:normal;color:var(--accent)}
+.chapter-meta{
+  display:flex;flex-wrap:wrap;gap:8px 20px;
+  font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);
+  border-top:1px solid var(--rule);padding-top:16px;
+}
+
+/* ── 布局 ─────────────────────────── */
+.chapter-layout{
+  max-width:1440px;margin:0 auto;padding:8px var(--pad-x) 64px;
+  display:grid;grid-template-columns:var(--toc-width) minmax(0,1fr) var(--toc-width);
+  column-gap:40px;justify-content:center;
+}
+.prose{min-width:0;width:100%}
+/* 左栏：章节目录 */
+.chapter-toc{
+  position:sticky;top:calc(var(--topbar-h) + 32px);align-self:start;
+  background:var(--paper-raised);border:1px solid var(--rule);border-radius:var(--radius-md);
+  padding:18px 10px 12px;box-shadow:var(--shadow-1);
+}
+.chapter-toc-heading{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--soft);margin:0 0 10px;padding:0 12px;
+}
+.chapter-toc ol{list-style:none;margin:0;padding:0}
+.chapter-toc a{
+  display:flex;gap:10px;align-items:baseline;
+  padding:8px 12px;border-radius:var(--radius-sm);font-size:var(--fs-small);color:var(--muted);
+  transition:color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease);
+}
+.chapter-toc a:hover{background:var(--paper-sunken);color:var(--ink)}
+.chapter-toc a .n{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);flex:none}
+.chapter-toc li.is-current a{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.chapter-toc li.is-current a .n{color:var(--accent)}
+.chapter-toc .toc-more{padding:8px 12px;font-size:var(--fs-xs);color:var(--soft);font-family:var(--font-mono)}
+.side-toc{
+  position:sticky;top:calc(var(--topbar-h) + 32px);align-self:start;
+  font-size:var(--fs-small);
+}
+.side-toc-heading{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--soft);margin:0 0 12px;
+}
+.side-toc ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--rule)}
+.side-toc li a{
+  display:block;padding:6px 0 6px 16px;color:var(--muted);
+  border-left:2px solid transparent;margin-left:-1px;
+  transition:color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease);
+}
+.side-toc li a:hover{color:var(--accent);border-left-color:var(--accent)}
+.side-toc li a .n{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);margin-right:8px}
+
+/* ── 正文元素 ─────────────────────── */
+.prose h2{
+  font-family:var(--font-display);font-weight:400;
+  font-size:var(--fs-h2);line-height:var(--lh-tight);color:var(--ink-strong);
+  margin:72px 0 8px;scroll-margin-top:calc(var(--topbar-h) + 24px);
+}
+.prose h2 .sec-n{
+  display:block;font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:500;
+  letter-spacing:.14em;color:var(--accent);margin-bottom:10px;
+}
+.prose h3{
+  font-size:var(--fs-h3);font-weight:600;color:var(--ink-strong);
+  margin:40px 0 8px;scroll-margin-top:calc(var(--topbar-h) + 24px);
+}
+.prose p{margin:16px 0}
+.prose strong{color:var(--ink-strong)}
+.prose a{border-bottom:1px solid transparent;transition:border-color var(--dur-fast) var(--ease)}
+.prose a:hover{border-bottom-color:var(--accent)}
+.prose code{
+  font-family:var(--font-mono);font-size:.82em;
+  background:var(--paper-sunken);border:1px solid var(--rule);
+  border-radius:var(--radius-sm);padding:1px 6px;word-break:break-word;
+}
+.prose ul,.prose ol{padding-left:24px;margin:16px 0}
+.prose li{margin:6px 0}
+.prose li::marker{color:var(--accent)}
+
+/* 代码块 */
+.codeblock{
+  background:var(--code-bg);color:var(--code-fg);
+  border-radius:var(--radius-md);margin:24px 0;overflow:hidden;
+  box-shadow:var(--shadow-1);
+}
+.codeblock-head{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:8px 16px;border-bottom:1px solid rgba(255,255,255,.08);
+  font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--code-comment);
+}
+.codeblock pre{
+  margin:0;padding:16px;overflow-x:auto;
+  font-family:var(--font-mono);font-size:var(--fs-code);line-height:1.6;
+}
+.k{color:var(--code-keyword)}.s{color:var(--code-string)}.c{color:var(--code-comment)}
+.n{color:var(--code-number)}.f{color:var(--code-fn)}
+
+/* 洞察框 */
+.insight{
+  border-left:4px solid var(--accent);background:var(--paper-raised);
+  border-radius:0 var(--radius-md) var(--radius-md) 0;
+  box-shadow:var(--shadow-2);padding:20px 24px;margin:28px 0;
+}
+.insight-label{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px;
+}
+.insight p{margin:8px 0;font-size:var(--fs-body)}
+.insight p:last-child{margin-bottom:0}
+
+/* 表格 */
+.tbl-wrap{overflow-x:auto;margin:24px 0;border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised)}
+table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-width:640px}
+.tbl th{
+  font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:500;letter-spacing:.06em;
+  color:var(--soft);text-align:left;padding:10px 14px;border-bottom:1px solid var(--rule-strong);
+  white-space:nowrap;
+}
+.tbl td{padding:10px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:nth-child(even) td{background:var(--paper)}
+.tbl .num{font-family:var(--font-mono);white-space:nowrap}
+.tbl .lang-tag{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--muted)}
+.tbl td .hl{color:var(--accent);font-weight:600}
+
+/* 图例 */
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 20px;font-size:var(--fs-xs);color:var(--muted);font-family:var(--font-mono)}
+.legend .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+
+/* 底部翻页 */
+.pager{
+  max-width:var(--page-max);margin:0 auto;padding:0 var(--pad-x) 72px;
+  display:grid;grid-template-columns:1fr 1fr;gap:16px;
+}
+.pager-card{
+  border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised);
+  padding:16px 20px;box-shadow:var(--shadow-1);
+  display:block;transition:border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease);
+}
+.pager-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pager-card .dir{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);display:block;margin-bottom:6px}
+.pager-card .name{color:var(--ink-strong);font-size:var(--fs-body)}
+.pager-card.is-disabled{opacity:.45;pointer-events:none}
+.pager-card.is-next{text-align:right}
+
+.footer{
+  border-top:1px solid var(--rule);padding:32px var(--pad-x) 48px;
+  max-width:var(--page-max);margin:0 auto;
+  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  font-size:var(--fs-xs);color:var(--soft);font-family:var(--font-mono);
+}
+
+@media(max-width:1100px){
+  .chapter-layout{grid-template-columns:1fr;gap:32px}
+  .chapter-toc{display:none}
+  .side-toc{position:static;border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised);padding:20px 24px}
+  .side-toc ol{border-left:none}
+  .side-toc li a{padding:5px 0;margin-left:0;border-left:none}
+}
+@media(max-width:640px){
+  .pager{grid-template-columns:1fr}
+  .crumb .here{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <nav class="crumb">
+    <a class="home" href="index.html">Agent 内核拆解<b>.</b></a>
+    <span class="sep">/</span>
+    <span class="here">M02 · Agent Loop</span>
+  </nav>
+  <button class="theme-toggle" id="themeToggle" aria-label="切换明暗主题" title="切换明暗主题">
+    <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+    <svg class="icon-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+  </button>
+</header>
+
+<header class="chapter-head">
+  <p class="eyebrow">M02 · 源码学习</p>
+  <h1 class="chapter-title">Agent Loop</h1>
+  <p class="chapter-sub">让模型转动起来的引擎 —— 五家主循环的源码级拆解，与一份 <em>Go 架构推荐</em></p>
+  <div class="chapter-meta">
+    <span id="ch-meta-words">11918 字</span>
+    <span>阅读约 <span id="ch-meta-min">24</span> 分钟</span>
+    <span>数据快照 2026-12-15</span>
+    <span>样本：codex · hermes-agent · pi · ZCode · opencode</span>
+  </div>
+</header>
+
+<div class="chapter-layout">
+<aside class="chapter-toc" aria-label="章节目录">
+  <p class="chapter-toc-heading">章节目录</p>
+  <ol>
+    <li><a href="01-language.html"><span class="n">M01</span>第1章 · 语言选型</a></li>
+    <li class="is-current"><a href="02-agent-loop.html"><span class="n">M02</span>第2章 · Agent Loop</a></li>
+    <li><a href="03-model.html"><span class="n">M03</span>第3章 · 模型调用</a></li>
+    <li class="toc-more">第4章 工具系统 · 写作中</li>
+  </ol>
+</aside>
+<main class="prose">
+
+  <h2 id="sec-1"><span class="sec-n">§ 01</span>什么是 Agent Loop</h2>
+  <p>
+    剥掉所有产品外壳，agent 的内核朴素得惊人——<strong>一个循环，让模型的输出变成下一轮的输入</strong>：
+  </p>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>agent loop 的本质</span><span>伪代码</span></div>
+    <pre><span class="k">while</span> <span class="k">true</span> {
+    resp := model.stream(history)     <span class="c">// 问模型</span>
+    calls := extractToolCalls(resp)   <span class="c">// 模型想动手？</span>
+    <span class="k">if</span> len(calls) == 0 { <span class="k">break</span> }     <span class="c">// 不想动 → 对话结束</span>
+    history.append(runTools(calls))   <span class="c">// 动手 → 结果回填，再问</span>
+}</pre>
+  </div>
+  <p>
+    难度全在这个五行的骨架之外：<strong>流式 token 如何边收边显示、十几个工具调用谁先谁后、
+    用户中途插话怎么办、模型把上下文撑爆了怎么办</strong>。五家头部 agent 用五种工程风格回答了同一组问题，
+    这一章逐家拆开看它们的答案——每一家都细讲，最后横向对比，
+    并给出 olympus 用 Go 实现时的架构推荐。
+  </p>
+  <div class="insight">
+    <p class="insight-label">⚡ 阅读指引</p>
+    <p>五节的讲述顺序刻意从"最简单的循环"排到"最复杂的循环"：
+    pi（纯函数）→ codex（actor 信箱）→ hermes（阶段化拆分）→ ZCode（分层调度）→ opencode（持久化执行）。
+    复杂度递增的阅读路径，正好也是 olympus 演进路线的预演。</p>
+  </div>
+
+  <h2 id="sec-2"><span class="sec-n">§ 02</span>总览：五家 loop 的位置与形态</h2>
+  <p>先看全景。所有 file:line 均为本站克隆快照的实测位置。</p>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead>
+      <tr><th>项目</th><th>核心文件</th><th>规模</th><th>驱动模型</th><th>语言</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>pi</strong></td>
+        <td><code>packages/agent/src/agent-loop.ts</code></td>
+        <td class="num">792 行</td>
+        <td>纯函数双层 <code>while</code> + 有状态外壳</td>
+        <td><span class="lang-tag">TS</span></td>
+      </tr>
+      <tr>
+        <td><strong>codex</strong></td>
+        <td><code>codex-rs/core/src/session/turn.rs</code></td>
+        <td class="num">loop@:475 / :2845</td>
+        <td>actor 信箱 + 显式 turn loop</td>
+        <td><span class="lang-tag">Rust</span></td>
+      </tr>
+      <tr>
+        <td><strong>hermes-agent</strong></td>
+        <td><code>agent/conversation_loop.py</code> + 约 40 个阶段模块</td>
+        <td class="num">主循环 ~150 行</td>
+        <td>阶段函数 + verdict 数据类</td>
+        <td><span class="lang-tag">Python</span></td>
+      </tr>
+      <tr>
+        <td><strong>ZCode</strong></td>
+        <td><code>apps/zcode-cli/…/runtime/methods/turn-loop.ts</code></td>
+        <td class="num">循环体 ~200 行</td>
+        <td>循环骨架 + 单步分层（三层文件）</td>
+        <td><span class="lang-tag">TS</span></td>
+      </tr>
+      <tr>
+        <td><strong>opencode</strong></td>
+        <td><code>packages/core/src/session/runner/llm.ts</code> + <code>step.ts</code></td>
+        <td class="num">611 + 517 行</td>
+        <td>Effect-TS 三层（drain / attempt / driveLoop）</td>
+        <td><span class="lang-tag">TS→Rust</span></td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <p>
+    一个立刻可见的事实：<strong>没有任何一家把 loop 写成一个类</strong>。
+    pi 是"纯函数 + 外壳"，hermes 拆成约 40 个阶段模块，ZCode 拆成三层文件，opencode 拆成三层运行时——
+    循环本体都努力保持"薄"，把复杂度推到循环外的组件里。<strong>只有 codex 反其道而行</strong>：
+    一条 <code>run_turn</code> 主循环近三千行，把工具路由、压缩、审批全部内联——那是 Rust actor 体系给出的取舍。
+  </p>
+
+  <h2 id="sec-3"><span class="sec-n">§ 03</span>pi —— 纯函数循环 + 有状态外壳</h2>
+  <p>
+    pi 是五家中<strong>最适合当作教材</strong>的实现：agent loop 是一个独立 npm 包（<code>packages/agent</code>），
+    792 行的 <code>agent-loop.ts</code> 导出纯函数 <code>agentLoop()</code>，
+    外面套一层 577 行的有状态 <code>Agent</code> 类负责事件归约与订阅。
+  </p>
+  <h3>双层 while：外层管队列，内层管 turn</h3>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>packages/agent/src/agent-loop.ts:170-174</span><span>TypeScript</span></div>
+    <pre><span class="k">while</span> (<span class="k">true</span>) {                                    <span class="c">// 外层：follow-up 续跑</span>
+  <span class="k">let</span> hasMoreToolCalls = <span class="k">true</span>;
+  <span class="k">while</span> (hasMoreToolCalls || pendingMessages.length &gt; 0) {  <span class="c">// 内层：每轮 turn</span></pre>
+  </div>
+  <p>
+    <strong>turn = 一次 LLM 响应 + 其全部工具调用</strong>。内层的退出条件是五家共通的"模型不再请求工具"，
+    但 pi 额外叠了四重出口：stopReason 为 error/aborted 直接结束、钩子 <code>shouldStopAfterTurn</code> 可拦截、
+    工具结果可声明 <code>terminate:true</code>、外层 follow-up 队列排空才真正收工。
+  </p>
+  <h3>流式消费：先占位，再原地替换</h3>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>agent-loop.ts:317-343 · 节选</span><span>TypeScript</span></div>
+    <pre><span class="k">case</span> <span class="s">"start"</span>:
+  partialMessage = event.partial;
+  context.messages.push(partialMessage);          <span class="c">// 先占位：UI 与上下文同源</span>
+<span class="k">case</span> <span class="s">"text_delta"</span> / <span class="s">"toolcall_delta"</span>:
+  context.messages[context.messages.length - 1] = partialMessage;  <span class="c">// 原地替换末尾</span></pre>
+  </div>
+  <p>
+    这个"占位 + 原地替换"的小技巧保证了<strong>渲染中的消息和最终进上下文的消息是同一个对象</strong>——
+    不存在"UI 显示的"和"发给模型的"两份状态，一类不一致 bug 从结构上消失。
+  </p>
+  <h3>工具与插话</h3>
+  <ul>
+    <li><strong>并行执行</strong>："顺序 prepare + 并发 execute"——先把每个调用包成 async thunk（含校验与
+    <code>beforeToolCall</code> 钩子，可 <code>{block:true}</code> 拦截），再 <code>Promise.all</code> 一把执行；
+    工具结果消息按<strong>源顺序</strong>回填（完成序只用于事件通知），保证历史稳定可回放。</li>
+    <li><strong>steering 与 follow-up 双队列</strong>：用户中途插话进 <code>steer</code> 队列，每轮 turn 结束时拉取、
+    作为普通 user 消息注入下一轮（"响应完本轮再转向"）；agent 本应停止时拉 <code>followUp</code> 队列，非空则外层
+    <code>continue</code> 续跑。两条队列的语义边界非常干净。</li>
+    <li><strong>截断保护</strong>：<code>stopReason === "length"</code> 时，本轮所有工具调用直接判失败——
+    宁可失败也不执行参数被截断的调用。这是很多自制 agent 会漏掉的安全细节。</li>
+  </ul>
+  <div class="insight">
+    <p class="insight-label">⚡ 本节洞察</p>
+    <p>pi 证明了 agent loop 可以小到 792 行。<strong>循环本体只做编排，智能全部外置</strong>：
+    每轮结束的 <code>prepareNextTurn</code> 钩子让上层每轮刷新 system prompt 与工具表，
+    溢出压缩由上层 <code>AgentSession</code> 处理后仅回传"压缩完成"信号。<strong>薄循环 + 厚钩子</strong>，
+    是单人项目最该抄的形态。</p>
+  </div>
+
+  <h2 id="sec-4"><span class="sec-n">§ 04</span>codex —— actor 信箱 + 显式 turn loop</h2>
+  <p>
+    codex 是五家中唯一的 Rust 实现，也是唯一采用<strong>双层 actor 结构</strong>的：
+    外层 <code>Session</code> 是一个常驻 actor，<code>submission_loop</code> 用 <code>tokio::select!</code>
+    消费信箱里的 <code>Submission</code>（用户输入、<code>Op::Interrupt</code> 中断等）；
+    每条任务 <code>start_task</code> 时创建独立的 <code>CancellationToken</code> 并 <code>tokio::spawn</code>，
+    进入内层的显式 <code>run_turn</code> 循环。
+  </p>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>codex-rs/core/src/session/turn.rs · 节选</span><span>Rust</span></div>
+    <pre><span class="c">// :605-628 — 是否需要下一轮的判定</span>
+<span class="k">let</span> needs_follow_up = model_needs_follow_up || has_pending_input;
+
+<span class="c">// :2863-2868 — 流式读取，可被抢占（审批）与取消（Esc）打断</span>
+<span class="k">let</span> event = stream.next()
+    .or_cancel(&amp;preempt)
+    .or_cancel(&amp;cancellation_token).<span class="k">await</span>;</pre>
+  </div>
+  <h3>并发工具：FuturesOrdered</h3>
+  <p>
+    流里收到 <code>OutputItemDone</code> 后，<code>tool_router</code> 识别出工具调用并立即
+    <code>tokio::spawn</code>，future 塞进 <code>FuturesOrdered</code>——<strong>边流边并发跑工具，
+    流结束时 <code>drain_in_flight</code> 按发起顺序收割全部结果</strong>。
+    连 apply-patch 这类危险工具都是流式处理的：<code>StreamingPatchParser</code> 增量解析 patch hunks，
+    边解析边向 UI 发进度事件。
+  </p>
+  <h3>循环内联的"重活"</h3>
+  <ul>
+    <li><strong>中途压缩</strong>：<code>needs_follow_up && token_limit_reached</code> 时，
+    直接在本轮内 <code>run_auto_compact</code>，压完 <code>continue</code> 继续跑——压缩不是回合间的动作，
+    而是<strong>循环内联的检查点</strong>。</li>
+    <li><strong>审批门在工具路径内</strong>：<code>ApprovalRuntime::request_approval</code> 先查 approval policy，
+    hook 放行可免人工；用户选 <code>ReviewDecision::Abort</code> 直接转成整个 turn 的 <code>TurnAborted</code>。</li>
+    <li><strong>Stop hook 防死循环</strong>：turn 结束前 hook 可以"阻断"并注入 continuation 消息强制续跑，
+    用 <code>stop_hook_active</code> 标志位保证只生效一次。</li>
+  </ul>
+  <div class="insight">
+    <p class="insight-label">⚡ 本节洞察</p>
+    <p>codex 的 actor 信箱天然解决了"循环运行时如何接收新命令"——<strong>Esc 中断只是一条普通消息</strong>
+    <code>Op::Interrupt</code>，和用户输入走同一条信箱。Go 的 goroutine + channel 就是这套模型的一等公民实现，
+    这也是五家中对 olympus 最有移植价值的一节。</p>
+  </div>
+
+  <h2 id="sec-5"><span class="sec-n">§ 05</span>hermes —— 阶段函数 + verdict 粘合</h2>
+  <p>
+    hermes 的主循环只有约 150 行（<code>_run_conversation_turn</code>），但它的复杂度不在循环、
+    在<strong>拆分方式</strong>：整个回合被切成约 40 个 <code>turn_*.py</code> 阶段模块，
+    主循环只负责按序调用并检查每个阶段的 <strong>verdict</strong>（裁决：break / continue / return）：
+  </p>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>agent/conversation_loop.py:1514-1559 · 节选</span><span>Python</span></div>
+    <pre><span class="k">while</span> (s.api_call_count &lt; agent.max_iterations <span class="k">and</span>
+       agent.iteration_budget.remaining &gt; 0) <span class="k">or</span> agent._budget_grace_call:
+    <span class="k">if</span> _run_phase(begin_iteration, agent, s).action == <span class="s">"break"</span>:
+        <span class="k">break</span>
+    _v = _run_phase(run_tool_round <span class="k">if</span> s.assistant_message.tool_calls
+                    <span class="k">else</span> finish_text_response, agent, s)</pre>
+  </div>
+  <p>
+    注意 <code>max_iterations</code> 的默认值是 <code>sys.maxsize</code>——主 agent 实际<strong>不设步数上限</strong>，
+    真正的预算约束是 <code>iteration_budget</code>（token/成本预算），只有子代理默认 250 步。
+  </p>
+  <h3>两条独门纪律</h3>
+  <ul>
+    <li><strong>先持久化，再执行</strong>：工具批次在校验后、执行前必须先落库（SQLite WAL 生态，
+    支持 rewind 与全文检索），失败则整个回合终止。<strong>工具副作用的可见性永远先于副作用本身</strong>——
+    崩溃恢复时不存在"执行了但没记录"的幽灵操作。</li>
+    <li><strong>并行段 / 串行屏障段</strong>：<code>_plan_tool_batch_segments</code> 把一个批次的工具切成
+    "可并行的安全段"与"必须串行的屏障段"，并行段用线程池跑，结果仍按原始顺序回填。
+    比"全部并行"和"全部串行"都更接近真实语义。</li>
+  </ul>
+  <h3>自进化嵌在循环里</h3>
+  <p>
+    hermes 的招牌 <code>skill_manage</code> 不是外挂系统，而是一个普通工具：
+    agent 在循环中调用它，给自己写 <code>~/.hermes/skills/&lt;cat&gt;/&lt;skill&gt;/SKILL.md</code>，
+    写入前过安全扫描，后台 curator 周期性归档剪枝。<strong>自进化 = 循环里的一个工具 + 一条治理流水线</strong>。
+  </p>
+  <div class="insight">
+    <p class="insight-label">⚡ 本节洞察</p>
+    <p>hermes 展示了 Python 生态的"重工程化"路线：中断用流内轮询、并发用线程池、审批用回调——
+    <strong>每一样都用语言的原生设施拼出来</strong>，没有依赖任何花哨框架。它对 olympus 的启示不在机制
+    （Go 里都有更自然的对应物），而在两条纪律：先持久化再执行、批次切成并行段与串行屏障段。</p>
+  </div>
+
+  <h2 id="sec-6"><span class="sec-n">§ 06</span>ZCode —— 循环骨架 + 单步分层</h2>
+  <p>
+    ZCode 的 loop 藏在 CLI 的 core 包里（不在 server），拆成三层文件：
+    <code>turn.ts</code>（回合编排）、<code>turn-loop.ts</code>（循环骨架，<code>runRegularTurnLoop</code> 约 200 行）、
+    <code>turn-model-step.ts</code>(单步模型 + 工具)。每轮迭代的顺序像一张检查清单：
+  </p>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>runtime/methods/turn-loop.ts · 每轮迭代顺序</span><span>TypeScript</span></div>
+    <pre>throwIfTurnAborted()             <span class="c">// ① 取消检查</span>
+drainPendingRuntimeCommands()    <span class="c">// ② 消化插话（now/next/later 优先级队列）</span>
+microcompactIfNeeded()           <span class="c">// ③ 两阶段微压缩 + autoCompact 门</span>
+prepareRuntimeProviderRequest()  <span class="c">// ④ 投影 + cache control（前缀稳定性！）</span>
+runModelBackedTurnStep()         <span class="c">// ⑤ 采样 + 工具 → "continue"|"break"</span></pre>
+  </div>
+  <h3>工具调度：组间串行、组内并行</h3>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>tool/executor/batch-runner.ts:73 · 节选</span><span>TypeScript</span></div>
+    <pre><span class="k">for</span> (<span class="k">let</span> groupIndex = 0; groupIndex &lt; schedule.parallelGroups.length; groupIndex++) {
+  <span class="k">const</span> groupResults = <span class="k">await</span> executeBatch(groupTools, {...});
+  <span class="c">// 组内 Promise.all + maxConcurrency 限流</span>
+}</pre>
+  </div>
+  <p>
+    调度器先按依赖与安全属性把工具调用分组成 <code>parallelGroups</code>，组间串行、组内并行限流——
+    与 hermes 的屏障段思路同源，但把"分组"做成了显式的调度器组件。
+    更进一步，<code>streaming-tool-coordinator</code> 允许<strong>流式输出尚未结束时，
+    就提前执行已被判定"安全"的工具</strong>——采样与执行的时间重叠再往前推了一步。
+  </p>
+  <h3>多端同核</h3>
+  <p>
+    因为同一个 core 要同时服务 TUI / desktop / web / android 四端，ZCode 把"循环与 UI 的边界"做成了硬契约：
+    core 不依赖任何 UI，一切经 <strong>RPC Channel</strong>（stdio 上的 LF 帧 JSON-RPC）+ 持久化事件流通信，
+    事件可回放，冷恢复后状态一致。审批走三级流水线：静态权限规则 → hook → broker 弹窗（内部是
+    <code>while(true)</code> 重判循环）。
+  </p>
+  <div class="insight">
+    <p class="insight-label">⚡ 本节洞察</p>
+    <p>ZCode 有两条值得直接抄进 olympus 的偏执细节：
+    <strong>① 前缀稳定性</strong>——注释里反复要求 resume/fork 后发给模型的请求字节级一致
+    （公告先落盘再提交、cache control 在投影后设置），这是 prompt cache 命中率的生命线；
+    <strong>② output_token_continuation</strong>——输出超限不报错，自动续写接着来。</p>
+  </div>
+
+  <h2 id="sec-7"><span class="sec-n">§ 07</span>opencode —— Effect fiber 三层架构</h2>
+  <p>
+    opencode 是五家中工程姿势最"激进"的：全面采用 <strong>Effect-TS</strong>（函数式效果系统），
+    loop 不再是单个函数，而是三层运行时——会话层 <code>drain</code> 循环（<code>runner/llm.ts</code>，611 行）、
+    单步 <code>attempt</code>（<code>step.ts</code>，517 行）、AI 层 <code>driveLoop</code>（自研 Effect 库，
+    非 Vercel AI SDK 主路径）。
+  </p>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>packages/core/src/session/runner/step.ts:147-151 · 节选</span><span>TypeScript</span></div>
+    <pre><span class="k">const</span> providerStream = llm.stream(input.prepared.request, ...)
+  .pipe(Stream.runForEach((event) =&gt; Effect.gen(<span class="k">function</span>* () {
+    <span class="k">yield</span>* publisher.publish(event)   <span class="c">// 每个流事件即发即传</span></pre>
+  </div>
+  <h3>fiber 并行 + Deferred 审批</h3>
+  <ul>
+    <li><strong>每个工具调用 fork 一个 fiber</strong>（<code>Effect.forkScoped</code>），并发度 unbounded，
+    取消靠 Effect 的 fiber interruption 原语（不是 AbortSignal）。</li>
+    <li><strong>审批即挂起</strong>：<code>Permission.ask</code> 用 <code>Deferred</code> 把 fiber 挂起等用户裁决，
+    拒绝则抛 <code>DeclinedError</code> 让整步收场；用户停止时对已响应 cancel 的工具给
+    <strong>5 秒协作停止窗口</strong>（<code>COOPERATIVE_STOP</code>），而不是粗暴 kill。</li>
+    <li><strong>插话分级 inbox</strong>：<code>SessionInbox</code> 把输入 delivery 分为 <code>steer</code> / <code>queue</code>——
+    <strong>mid-turn 的连续步只吃 steer，轮间或入口才可吃队首 prompt</strong>，提升规则显式成文。</li>
+  </ul>
+  <h3>持久化执行：崩溃后接着跑</h3>
+  <p>
+    opencode 把"执行状态"落进 SQLite：每个 step 可跨进程接力（<code>Position.Continue</code>），
+    崩溃恢复时 <code>settleStaleToolCalls</code> 清算悬而未决的工具调用；
+    自愈机制是一个 <code>Outcome</code> 联合类型——上下文溢出自动压缩（Compacted）、输出截断续写
+    （连续 3 次才报错）、媒体超限裁剪（TrimMedia）都是循环内的正常分支而非异常。
+  </p>
+  <h3>Rust 迁移进行到哪了</h3>
+  <p>
+    第一章的"迁移中"在这里可以量化：Rust 侧 <code>ai-rs</code> 的 <code>loop_runner.rs</code>（965 行）
+    已是<strong>可用实现</strong>，与 TS 的 AI 层逐函数对应；但会话层（runner / inbox / permission）
+    <strong>尚未迁移</strong>——即"模型调用循环"先行，"会话治理"仍在 TS。迁移顺序本身就是一个设计决策：
+    先换性能敏感的里层，后换状态敏感的外层。
+  </p>
+  <div class="insight">
+    <p class="insight-label">⚡ 本节洞察</p>
+    <p>opencode 把五家共有的所有治理机制做到了最完备：持久化执行、协作停止窗口、分级插话、
+    自愈分支、后台预压缩——<strong>代价是 Effect-TS 的学习曲线和三层间接</strong>。
+    它是"长期主义形态"的参考：olympus 不该第一天长成这样，但该知道终局长什么样。</p>
+  </div>
+
+  <h2 id="sec-8"><span class="sec-n">§ 08</span>横向对比：七个维度看穿五家</h2>
+  <p>把前面五节压进两张表。第一张看<strong>形态</strong>，第二张看<strong>治理</strong>。</p>
+
+  <h3>表 A · 形态：循环长什么样</h3>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead>
+      <tr><th>项目</th><th>循环本体</th><th>退出条件</th><th>UI 通知通道</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>pi</strong></td>
+        <td>双层 while（外层队列 / 内层 turn）</td>
+        <td>无工具调用 + 四重钩子出口</td>
+        <td>10 种 AgentEvent 事件流</td>
+      </tr>
+      <tr>
+        <td><strong>codex</strong></td>
+        <td>actor 信箱（tokio::select!）+ 显式 loop</td>
+        <td>needs_follow_up == false</td>
+        <td>EventMsg 巨枚举（TokenCount / ExecCommand* / Patch*…）</td>
+      </tr>
+      <tr>
+        <td><strong>hermes</strong></td>
+        <td>while + 阶段函数返回 verdict</td>
+        <td>finish_text_response / 预算耗尽 / guardrail</td>
+        <td>纯回调（stream_delta / reasoning / status）</td>
+      </tr>
+      <tr>
+        <td><strong>ZCode</strong></td>
+        <td>while(true) 循环骨架 + 单步分层</td>
+        <td>返回 "break" / stopTurnAfterResult / abort</td>
+        <td>RPC Channel + 持久化事件流（可回放）</td>
+      </tr>
+      <tr>
+        <td><strong>opencode</strong></td>
+        <td>三层：drain / attempt / driveLoop</td>
+        <td>needsContinuation=false / 用户拒绝 / StepFailed</td>
+        <td>进程内 Bus（PubSub）→ SSE + WebSocket</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>表 B · 治理：循环怎么管住自己</h3>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead>
+      <tr><th>项目</th><th>工具并发</th><th>插话机制</th><th>中断原语</th><th>审批门位置</th><th>压缩时机</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>pi</strong></td>
+        <td>顺序 prepare + 并发 execute</td>
+        <td>steer / followUp 双队列</td>
+        <td>AbortController + 逐步检查</td>
+        <td><code>beforeToolCall</code> 钩子</td>
+        <td>溢出自动（重试一次）+ 阈值预压</td>
+      </tr>
+      <tr>
+        <td><strong>codex</strong></td>
+        <td>FuturesOrdered + tokio::spawn</td>
+        <td>pending input → 重跑 run_turn</td>
+        <td>CancellationToken</td>
+        <td>工具执行路径内 ApprovalRuntime</td>
+        <td><span class="hl">限流中途 auto-compact 后 continue</span></td>
+      </tr>
+      <tr>
+        <td><strong>hermes</strong></td>
+        <td>并行段 / 串行屏障段 + 线程池</td>
+        <td>steer / redirect</td>
+        <td>流内轮询标志位</td>
+        <td>approval_callback + 并发审批门</td>
+        <td>每轮工具结果后 + 微压缩 + preflight 门</td>
+      </tr>
+      <tr>
+        <td><strong>ZCode</strong></td>
+        <td>parallelGroups：组间串行、组内限流</td>
+        <td>now / next / later 优先级队列</td>
+        <td>TurnAbortScope（每轮独立）</td>
+        <td>三级：规则 → hook → broker 弹窗</td>
+        <td>microcompact 两阶段 + autoCompact 门</td>
+      </tr>
+      <tr>
+        <td><strong>opencode</strong></td>
+        <td>每调用 fork fiber（unbounded）</td>
+        <td>inbox steer / queue 分级提升</td>
+        <td>Effect fiber interruption</td>
+        <td>Permission.ask（Deferred 挂起）</td>
+        <td>每步前估算 + 后台预压缩</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="sec-9"><span class="sec-n">§ 09</span>收敛：五条共性规律</h2>
+  <p>五套实现、五种语言风格，但在关键决策上惊人地一致——这些就是 agent loop 的"物理定律"：</p>
+  <div class="insight">
+    <p class="insight-label">⚡ 规律一 · 唯一的自然出口</p>
+    <p>五家的退出条件完全一致：<strong>"模型不再请求工具"是唯一的自然结束</strong>。
+    步数上限各家处理不同（hermes 默认无限、opencode 注入禁工具提示、ZCode 用 stopTurnAfterResult），
+    但都只是保险丝，不是驱动逻辑。</p>
+  </div>
+  <div class="insight">
+    <p class="insight-label">⚡ 规律二 · 插话必须分级</p>
+    <p>pi 的 steer/followUp、ZCode 的 now/next/later、opencode 的 inbox steer/queue——
+    <strong>四家显式区分"当轮消化"与"轮间消化"</strong>（codex 用 pending input 重跑整轮，是同一思想的粗粒度版）。
+    单一消息队列撑不起 agent 的交互语义。</p>
+  </div>
+  <div class="insight">
+    <p class="insight-label">⚡ 规律三 · 中断原语各随语言</p>
+    <p>CancellationToken（Rust）、AbortController（TS）、流内轮询（Python）、fiber interruption（Effect）——
+    <strong>没有一家自造取消机制</strong>，全部用语言的一等取消原语并把它贯穿到每个工具调用。
+    选型语言时等于连取消模型一起选了（Go 的答案：context.Context）。</p>
+  </div>
+  <div class="insight">
+    <p class="insight-label">⚡ 规律四 · 审批门在工具路径内，不在 loop 主体</p>
+    <p>五家的审批逻辑全部挂在"工具即将执行"这个点上（钩子 / runtime / broker / Deferred），
+    <strong>主循环看不到审批的存在</strong>。这保证了加审批、改审批策略永不触碰循环骨架。</p>
+  </div>
+  <div class="insight">
+    <p class="insight-label">⚡ 规律五 · 压缩是循环内联的检查点</p>
+    <p>没有一家把上下文压缩做成外挂后处理。时机从"每步前估算"（opencode）到"限流中途"（codex）各不相同，
+    但共同点是：<strong>压缩发生在循环内部、且压缩后循环继续而非终止</strong>。</p>
+  </div>
+
+  <h2 id="sec-10"><span class="sec-n">§ 10</span>Go 实现：olympus 的 agent-loop 架构推荐</h2>
+  <p>
+    把五家的答案翻译成 Go。核心判断：Go 的 goroutine + channel 就是 codex 那套
+    <strong>actor 模型的一等公民实现</strong>，而 loop 本体则应该抄 pi 的<strong>薄循环 + 厚组件</strong>。
+    推荐架构一句话：<strong>pi 的循环形态 + codex 的信箱结构 + ZCode 的工具调度 + opencode 的审批挂起</strong>。
+  </p>
+
+  <h3>机制映射：五家原语 → Go 原语</h3>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead>
+      <tr><th>机制</th><th>五家的实现</th><th>Go 对应物</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>中断</td><td>CancellationToken / AbortSignal / fiber interruption</td><td><code>context.Context</code>（贯穿每个工具调用）</td></tr>
+      <tr><td>事件流</td><td>EventStream / Bus / EventMsg 枚举</td><td>带缓冲 <code>chan Event</code> + 订阅分发</td></tr>
+      <tr><td>命令入口</td><td>codex submission_loop（tokio::select!）</td><td>goroutine + <code>select</code> 消费信箱</td></tr>
+      <tr><td>插话分级</td><td>steer / queue 双队列</td><td>两个带缓冲 channel，轮边界 drain</td></tr>
+      <tr><td>审批挂起</td><td>opencode 的 Effect Deferred</td><td>请求带 <code>reply chan Decision</code></td></tr>
+      <tr><td>并发工具</td><td>FuturesOrdered / parallelGroups / fiber</td><td><code>errgroup</code> + semaphore + 有序回填</td></tr>
+      <tr><td>持久化执行</td><td>opencode SQLite step + settle</td><td>每步 WAL 落库，启动时清算悬置调用</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>目录结构：internal/agent 六个文件</h3>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>olympus · backend/internal/agent/</span><span>Go</span></div>
+    <pre>internal/agent/
+├── loop.go       <span class="c"># runTurn：显式循环本体（照抄 pi 的"薄"）</span>
+├── mailbox.go    <span class="c"># 信箱：Submissions/Steer/Queue 三 channel（codex 式）</span>
+├── events.go     <span class="c"># 事件类型 + 发布订阅（pi 的 10 种事件为蓝本）</span>
+├── tools.go      <span class="c"># 调度器：并行组——组间串行、组内限流（ZCode 式）</span>
+├── approval.go   <span class="c"># 审批门：reply channel 挂起（opencode Deferred 的 Go 形态）</span>
+└── compact.go    <span class="c"># 压缩检查点：轮边界估算 + 中途触发（规律五）</span></pre>
+  </div>
+
+  <h3>核心骨架：runTurn 与 Mailbox</h3>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>internal/agent/loop.go · 循环骨架</span><span>Go</span></div>
+    <pre><span class="k">func</span> (s *Session) runTurn(ctx context.Context, in Message) error {
+    ctx, cancel := context.WithCancel(ctx)
+    <span class="k">defer</span> cancel()                        <span class="c">// 本轮独立取消作用域（ZCode 式）</span>
+    <span class="k">for</span> {
+        <span class="c">// ① 采样：消费 SSE 流，delta 即刻转发 UI（pi 的"占位+替换"语义）</span>
+        resp, err := s.model.Stream(ctx, s.history.Messages())
+        <span class="k">if</span> err != nil { <span class="k">return</span> s.recover(ctx, err) }  <span class="c">// 压缩/续写等自愈分支</span>
+        <span class="k">for</span> ev := <span class="k">range</span> resp.Events { s.events.Publish(ev) }
+
+        <span class="c">// ② 唯一自然出口（规律一）</span>
+        calls := extractToolCalls(resp)
+        <span class="k">if</span> len(calls) == 0 { <span class="k">return</span> <span class="k">nil</span> }
+
+        <span class="c">// ③ 工具并发组：组间串行、组内限流（ZCode 式调度器）</span>
+        results := s.scheduler.Run(ctx, calls)        <span class="c">// 审批门在调度器内部（规律四）</span>
+        s.history.Append(results...)
+
+        <span class="c">// ④ 轮边界检查点：消化插话 + 估算压缩（规律二、五）</span>
+        <span class="k">if</span> msgs := s.mailbox.DrainSteer(); len(msgs) &gt; 0 { s.history.Append(msgs...) }
+        <span class="k">if</span> done := s.compact.Maybe(ctx, s.history); done { <span class="k">continue</span> }
+    }
+}</pre>
+  </div>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>internal/agent/mailbox.go · 信箱与审批门</span><span>Go</span></div>
+    <pre><span class="c">// 信箱：三条 channel 对应三种输入语义（规律二）</span>
+<span class="k">type</span> Mailbox <span class="k">struct</span> {
+    Submissions <span class="k">chan</span> Submission  <span class="c">// 新任务 / 控制命令（轮间处理）</span>
+    Steer       <span class="k">chan</span> Message     <span class="c">// 插话：当前轮边界消化</span>
+    Queue       <span class="k">chan</span> Message     <span class="c">// 排队：下一轮消化</span>
+}
+
+<span class="c">// 审批门：opencode Deferred 的 Go 形态——请求自带回信 channel</span>
+<span class="k">func</span> (g *Gate) Ask(ctx context.Context, call ToolCall) (Decision, error) {
+    req := ApprovalRequest{Call: call, Reply: <span class="k">make</span>(<span class="k">chan</span> Decision, <span class="n">1</span>)}
+    <span class="k">select</span> {
+    <span class="k">case</span> g.requests &lt;- req:            <span class="c">// 推给 UI</span>
+    <span class="k">case</span> &lt;-ctx.Done():                 <span class="k">return</span> Denied, ctx.Err()  <span class="c">// Esc = 拒绝</span>
+    }
+    <span class="k">select</span> {
+    <span class="k">case</span> d := &lt;-req.Reply:            <span class="k">return</span> d, <span class="k">nil</span>             <span class="c">// 等用户裁决</span>
+    <span class="k">case</span> &lt;-ctx.Done():                 <span class="k">return</span> Denied, ctx.Err()
+    }
+}</pre>
+  </div>
+
+  <h3>从各家各抄一笔</h3>
+  <ul>
+    <li><strong>抄 pi</strong>：薄循环 + 厚钩子；截断保护（stopReason=length 时工具全判失败）；流式消息"占位 + 替换"的同源语义。</li>
+    <li><strong>抄 codex</strong>：信箱让中断与输入同路；token 限流时中途压缩后 continue；Stop hook 的防死循环标志位。</li>
+    <li><strong>抄 hermes</strong>：提示词与工具 schema 全部配置化（让编译器远离迭代频繁层）；先持久化再执行；并行段 / 串行屏障段切分。</li>
+    <li><strong>抄 ZCode</strong>：前缀稳定性纪律（resume/fork 请求字节一致，保 prompt cache 命中）；输出超限自动续写；并行组调度器。</li>
+    <li><strong>抄 opencode</strong>：审批即挂起（reply channel）；协作停止窗口（先给工具 5 秒善后，再硬取消）；持久化执行留作二期——<strong>MVP 不做，但 history 的每步落库接口要预留</strong>。</li>
+  </ul>
+  <div class="insight">
+    <p class="insight-label">⚡ 演进路线 · 别一天长成 opencode</p>
+    <p><strong>一期（MVP）</strong>：loop.go + mailbox.go + events.go——单会话单轮循环、双队列插话、context 取消，
+    约六百行 Go。<strong>二期</strong>：tools.go 并发组调度 + approval.go 审批门。
+    <strong>三期</strong>：compact.go 压缩检查点 + 每步持久化与崩溃清算（opencode 形态）。
+    每一期都对应五家中的一个成熟形态：pi → ZCode → opencode。</p>
+  </div>
+
+  <p style="margin-top:32px">
+    循环讲完，下一章拆油路——模型调用：五家如何兼容所有厂商，从 pi 的 compat 开关到 codex 删掉 Chat Completions，以及 olympus 该抄谁的答案。
+  </p>
+
+</main>
+
+<aside class="side-toc" aria-label="本章目录">
+  <p class="side-toc-heading">本页大纲</p>
+  <ol>
+    <li><a href="#sec-1"><span class="n">01</span>什么是 Agent Loop</a></li>
+    <li><a href="#sec-2"><span class="n">02</span>总览：五家 loop 的位置与形态</a></li>
+    <li><a href="#sec-3"><span class="n">03</span>pi —— 纯函数循环 + 有状态外壳</a></li>
+    <li><a href="#sec-4"><span class="n">04</span>codex —— actor 信箱 + 显式 turn loop</a></li>
+    <li><a href="#sec-5"><span class="n">05</span>hermes —— 阶段函数 + verdict 粘合</a></li>
+    <li><a href="#sec-6"><span class="n">06</span>ZCode —— 循环骨架 + 单步分层</a></li>
+    <li><a href="#sec-7"><span class="n">07</span>opencode —— Effect fiber 三层架构</a></li>
+    <li><a href="#sec-8"><span class="n">08</span>横向对比：七个维度看穿五家</a></li>
+    <li><a href="#sec-9"><span class="n">09</span>收敛：五条共性规律</a></li>
+    <li><a href="#sec-10"><span class="n">10</span>Go 实现：olympus 的架构推荐</a></li>
+  </ol>
+</aside>
+</div>
+
+<nav class="pager">
+  <a class="pager-card" href="01-language.html">
+    <span class="dir">← 上一章</span>
+    <span class="name">第1章 · 语言选型</span>
+  </a>
+  <a class="pager-card is-next" href="03-model.html">
+    <span class="dir">下一章 →</span>
+    <span class="name">第3章 · 模型调用</span>
+  </a>
+</nav>
+
+<footer class="footer">
+  <span>Agent 内核拆解 · 源码学习笔记</span>
+  <span>数据快照 2026-12-15 · 基于本地克隆仓库实测</span>
+</footer>
+
+<script>
+(function(){
+  var btn=document.getElementById('themeToggle');
+  btn.addEventListener('click',function(){
+    var root=document.documentElement;
+    var next=root.getAttribute('data-theme')==='dark'?'light':'dark';
+    root.setAttribute('data-theme',next);
+    try{localStorage.setItem('agent-notes-theme',next)}catch(e){}
+  });
+})();
+</script>
+</body>
+</html>

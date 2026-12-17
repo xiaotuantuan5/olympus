@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="第3章 模型调用 —— 五家智能体如何兼容多厂商：Provider 层的源码级拆解与 Go 架构推荐">
+<title>第3章 模型调用 · Agent 内核拆解</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+(function(){var t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}
+if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
+document.documentElement.setAttribute('data-theme',t)})();
+</script>
+<style>
+:root{
+  --paper:#f5f5f5;--paper-raised:#ffffff;--paper-sunken:#ececec;--topbar-bg:rgb(245 245 245 / .85);
+  --ink:#2d3142;--ink-strong:#1a1d28;--muted:#4f5d75;--soft:#7a8399;
+  --rule:rgba(45,49,66,.12);--rule-strong:#bfc0c0;
+  --accent:#eb6c36;--accent-soft:rgba(235,108,54,.08);
+  --code-bg:#1e2130;--code-fg:#e8eaf2;--code-keyword:#c792ea;--code-string:#c3e88d;
+  --code-comment:#6b7089;--code-number:#f78c6c;--code-fn:#82aaff;
+  --font-display:"Instrument Serif","Songti SC","STSong",serif;
+  --font-body:"Geist","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --font-mono:"Geist Mono","JetBrains Mono",Consolas,monospace;
+  --fs-h2:32px;--fs-h3:22px;--fs-body:18px;--fs-small:14px;--fs-xs:12px;--fs-code:14px;
+  --lh-tight:1.15;--lh-prose:1.75;
+  --read-width:720px;--toc-width:240px;--page-max:1296px;--pad-x:16px;--topbar-h:56px;
+  --radius-sm:4px;--radius-md:8px;--radius-lg:16px;
+  --shadow-1:0 1px 2px rgba(45,49,66,.04);--shadow-2:0 4px 12px rgba(45,49,66,.06);
+  --ease:cubic-bezier(.4,0,.2,1);--dur-fast:.15s;--dur-base:.24s;
+  --c-rust:#eb6c36;--c-ts:#4a7fd4;--c-tsx:#8fb3e8;--c-py:#26a69a;--c-go:#3d9ab8;
+}
+:root[data-theme=dark]{
+  --paper:#1a1d28;--paper-raised:#232636;--paper-sunken:#14161f;--topbar-bg:rgb(26 29 40 / .85);
+  --ink:#e8eaf2;--ink-strong:#ffffff;--muted:#b8bfd1;--soft:#7a8399;
+  --rule:rgba(232,234,242,.12);--rule-strong:#3a3f52;
+  --accent-soft:rgba(235,108,54,.16);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:var(--fs-body);line-height:var(--lh-prose);
+  -webkit-font-smoothing:antialiased;transition:background var(--dur-base) var(--ease),color var(--dur-base) var(--ease);
+}
+a{color:var(--accent);text-decoration:none}
+::selection{background:var(--accent);color:#fff}
+
+/* ── 顶栏 ─────────────────────────── */
+.topbar{
+  position:fixed;top:0;left:0;right:0;height:var(--topbar-h);z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 var(--pad-x);
+  background:var(--topbar-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--rule);
+}
+.crumb{display:flex;align-items:center;gap:10px;font-size:var(--fs-small);color:var(--muted);min-width:0}
+.crumb .home{font-family:var(--font-display);font-size:19px;color:var(--ink-strong);white-space:nowrap}
+.crumb .home b{color:var(--accent);font-weight:400}
+.crumb .sep{color:var(--soft)}
+.crumb .here{font-family:var(--font-mono);font-size:var(--fs-xs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.theme-toggle{
+  width:36px;height:36px;border:1px solid var(--rule);border-radius:var(--radius-sm);
+  background:transparent;color:var(--ink);cursor:pointer;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  transition:border-color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease);
+}
+.theme-toggle:hover{border-color:var(--accent);background:var(--accent-soft)}
+.theme-toggle svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
+:root[data-theme=light] .icon-sun{display:none}
+:root[data-theme=dark] .icon-moon{display:none}
+
+/* ── 章首 ─────────────────────────── */
+.chapter-head{max-width:var(--page-max);margin:0 auto;padding:calc(var(--topbar-h) + 56px) var(--pad-x) 8px}
+.eyebrow{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  color:var(--accent);text-transform:uppercase;margin:0 0 12px;
+}
+.chapter-title{
+  font-family:var(--font-display);font-weight:400;
+  font-size:clamp(44px,6vw,76px);line-height:1;letter-spacing:-.02em;
+  margin:0 0 16px;color:var(--ink-strong);
+}
+.chapter-sub{
+  font-family:var(--font-display);font-style:italic;font-weight:400;
+  font-size:clamp(19px,2.2vw,26px);color:var(--muted);margin:0 0 24px;line-height:1.35;
+}
+.chapter-sub em{font-style:normal;color:var(--accent)}
+.chapter-meta{
+  display:flex;flex-wrap:wrap;gap:8px 20px;
+  font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);
+  border-top:1px solid var(--rule);padding-top:16px;
+}
+
+/* ── 布局 ─────────────────────────── */
+.chapter-layout{
+  max-width:1440px;margin:0 auto;padding:8px var(--pad-x) 64px;
+  display:grid;grid-template-columns:var(--toc-width) minmax(0,1fr) var(--toc-width);
+  column-gap:40px;justify-content:center;
+}
+.prose{min-width:0;width:100%}
+/* 左栏：章节目录 */
+.chapter-toc{
+  position:sticky;top:calc(var(--topbar-h) + 32px);align-self:start;
+  background:var(--paper-raised);border:1px solid var(--rule);border-radius:var(--radius-md);
+  padding:18px 10px 12px;box-shadow:var(--shadow-1);
+}
+.chapter-toc-heading{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--soft);margin:0 0 10px;padding:0 12px;
+}
+.chapter-toc ol{list-style:none;margin:0;padding:0}
+.chapter-toc a{
+  display:flex;gap:10px;align-items:baseline;
+  padding:8px 12px;border-radius:var(--radius-sm);font-size:var(--fs-small);color:var(--muted);
+  transition:color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease);
+}
+.chapter-toc a:hover{background:var(--paper-sunken);color:var(--ink)}
+.chapter-toc a .n{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);flex:none}
+.chapter-toc li.is-current a{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.chapter-toc li.is-current a .n{color:var(--accent)}
+.chapter-toc .toc-more{padding:8px 12px;font-size:var(--fs-xs);color:var(--soft);font-family:var(--font-mono)}
+.side-toc{
+  position:sticky;top:calc(var(--topbar-h) + 32px);align-self:start;
+  font-size:var(--fs-small);
+}
+.side-toc-heading{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--soft);margin:0 0 12px;
+}
+.side-toc ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--rule)}
+.side-toc li a{
+  display:block;padding:6px 0 6px 16px;color:var(--muted);
+  border-left:2px solid transparent;margin-left:-1px;
+  transition:color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease);
+}
+.side-toc li a:hover{color:var(--accent);border-left-color:var(--accent)}
+.side-toc li a .n{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);margin-right:8px}
+
+/* ── 正文元素 ─────────────────────── */
+.prose h2{
+  font-family:var(--font-display);font-weight:400;
+  font-size:var(--fs-h2);line-height:var(--lh-tight);color:var(--ink-strong);
+  margin:72px 0 8px;scroll-margin-top:calc(var(--topbar-h) + 24px);
+}
+.prose h2 .sec-n{
+  display:block;font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:500;
+  letter-spacing:.14em;color:var(--accent);margin-bottom:10px;
+}
+.prose h3{
+  font-size:var(--fs-h3);font-weight:600;color:var(--ink-strong);
+  margin:40px 0 8px;scroll-margin-top:calc(var(--topbar-h) + 24px);
+}
+.prose p{margin:16px 0}
+.prose strong{color:var(--ink-strong)}
+.prose a{border-bottom:1px solid transparent;transition:border-color var(--dur-fast) var(--ease)}
+.prose a:hover{border-bottom-color:var(--accent)}
+.prose code{
+  font-family:var(--font-mono);font-size:.82em;
+  background:var(--paper-sunken);border:1px solid var(--rule);
+  border-radius:var(--radius-sm);padding:1px 6px;word-break:break-word;
+}
+.prose ul,.prose ol{padding-left:24px;margin:16px 0}
+.prose li{margin:6px 0}
+.prose li::marker{color:var(--accent)}
+
+/* 代码块 */
+.codeblock{
+  background:var(--code-bg);color:var(--code-fg);
+  border-radius:var(--radius-md);margin:24px 0;overflow:hidden;
+  box-shadow:var(--shadow-1);
+}
+.codeblock-head{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:8px 16px;border-bottom:1px solid rgba(255,255,255,.08);
+  font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--code-comment);
+}
+.codeblock pre{
+  margin:0;padding:16px;overflow-x:auto;
+  font-family:var(--font-mono);font-size:var(--fs-code);line-height:1.6;
+}
+.k{color:var(--code-keyword)}.s{color:var(--code-string)}.c{color:var(--code-comment)}
+.n{color:var(--code-number)}.f{color:var(--code-fn)}
+
+/* 洞察框 */
+.insight{
+  border-left:4px solid var(--accent);background:var(--paper-raised);
+  border-radius:0 var(--radius-md) var(--radius-md) 0;
+  box-shadow:var(--shadow-2);padding:20px 24px;margin:28px 0;
+}
+.insight-label{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px;
+}
+.insight p{margin:8px 0;font-size:var(--fs-body)}
+.insight p:last-child{margin-bottom:0}
+
+/* 表格 */
+.tbl-wrap{overflow-x:auto;margin:24px 0;border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised)}
+table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-width:640px}
+.tbl th{
+  font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:500;letter-spacing:.06em;
+  color:var(--soft);text-align:left;padding:10px 14px;border-bottom:1px solid var(--rule-strong);
+  white-space:nowrap;
+}
+.tbl td{padding:10px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:nth-child(even) td{background:var(--paper)}
+.tbl .num{font-family:var(--font-mono);white-space:nowrap}
+.tbl .lang-tag{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--muted)}
+.tbl td .hl{color:var(--accent);font-weight:600}
+
+/* 图例 */
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 20px;font-size:var(--fs-xs);color:var(--muted);font-family:var(--font-mono)}
+.legend .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+
+/* 底部翻页 */
+.pager{
+  max-width:var(--page-max);margin:0 auto;padding:0 var(--pad-x) 72px;
+  display:grid;grid-template-columns:1fr 1fr;gap:16px;
+}
+.pager-card{
+  border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised);
+  padding:16px 20px;box-shadow:var(--shadow-1);
+  display:block;transition:border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease);
+}
+.pager-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pager-card .dir{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);display:block;margin-bottom:6px}
+.pager-card .name{color:var(--ink-strong);font-size:var(--fs-body)}
+.pager-card.is-disabled{opacity:.45;pointer-events:none}
+.pager-card.is-next{text-align:right}
+
+.footer{
+  border-top:1px solid var(--rule);padding:32px var(--pad-x) 48px;
+  max-width:var(--page-max);margin:0 auto;
+  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  font-size:var(--fs-xs);color:var(--soft);font-family:var(--font-mono);
+}
+
+@media(max-width:1100px){
+  .chapter-layout{grid-template-columns:1fr;gap:32px}
+  .chapter-toc{display:none}
+  .side-toc{position:static;border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised);padding:20px 24px}
+  .side-toc ol{border-left:none}
+  .side-toc li a{padding:5px 0;margin-left:0;border-left:none}
+}
+@media(max-width:640px){
+  .pager{grid-template-columns:1fr}
+  .crumb .here{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <nav class="crumb">
+    <a class="home" href="index.html">Agent 内核拆解<b>.</b></a>
+    <span class="sep">/</span>
+    <span class="here">M03 · 模型调用</span>
+  </nav>
+  <button class="theme-toggle" id="themeToggle" aria-label="切换明暗主题" title="切换明暗主题">
+    <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+    <svg class="icon-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+  </button>
+</header>
+
+<header class="chapter-head">
+  <p class="eyebrow">M03 · 源码学习</p>
+  <h1 class="chapter-title">模型调用</h1>
+  <p class="chapter-sub">各家如何兼容所有厂商 —— 五个 Provider 层的源码级拆解，与一份 <em>Go 架构推荐</em></p>
+  <div class="chapter-meta">
+    <span id="ch-meta-words">7058 字</span>
+    <span>阅读约 <span id="ch-meta-min">14</span> 分钟</span>
+    <span>数据快照 2026-12-15</span>
+    <span>样本：codex · hermes-agent · pi · ZCode · opencode</span>
+  </div>
+</header>
+
+<div class="chapter-layout">
+<aside class="chapter-toc" aria-label="章节目录">
+  <p class="chapter-toc-heading">章节目录</p>
+  <ol>
+    <li><a href="01-language.html"><span class="n">M01</span>第1章 · 语言选型</a></li>
+    <li><a href="02-agent-loop.html"><span class="n">M02</span>第2章 · Agent Loop</a></li>
+    <li class="is-current"><a href="03-model.html"><span class="n">M03</span>第3章 · 模型调用</a></li>
+    <li class="toc-more">第4章 工具系统 · 写作中</li>
+  </ol>
+</aside>
+<main class="prose">
+
+  <h2 id="sec-1"><span class="sec-n">§ 01</span>一个模型接口，N 家厂商</h2>
+  <p>
+    第二章的循环伪代码里，模型调用只有一行——<code>resp := model.stream(history)</code>。
+    但就是这一行，背后站着几家到几百家厂商、两三种到五十六种 wire 协议、以及三大方言差异：
+    <strong>工具调用格式</strong>（OpenAI 的 <code>tool_calls</code> vs Anthropic 的 <code>tool_use</code> 块）、
+    <strong>思考内容</strong>（<code>reasoning_content</code> vs <code>thinking</code> 签名块 vs <code>encrypted_content</code>）、
+    <strong>流式事件</strong>（五家的 SSE 帧格式没有两家完全相同）。
+  </p>
+  <p>模型层的本质，是在这堆方言之上立一块"你说了算"的统一接口：</p>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>模型层的本质</span><span>伪代码</span></div>
+    <pre><span class="c">// 统一接口：上面是 agent loop（你说了算），下面是 N 家厂商（他们说了算）</span>
+<span class="k">type</span> Provider <span class="k">interface</span> {
+    Stream(ctx, Request) StreamOf[Event]
+}
+
+Request = 内部统一消息格式   <span class="c">// ← 你的 agent 历史长什么样，你说了算</span>
+Event   = 归一化后的流事件   <span class="c">// ← text/thinking/toolcall/usage/error，你说了算</span>
+
+<span class="c">// 难度全在中间这一段：</span>
+<span class="c">//   下行：把 Request 编码成每家厂商的 wire 格式（消息、工具、system、缓存标记）</span>
+<span class="c">//   上行：把每家的 SSE 解码回统一的 Event（增量拼接、partial JSON、错误分类）</span></pre>
+  </div>
+  <p>要兼容所有厂商，实际要回答六个子问题：<strong>统一抽象长什么样、协议怎么翻译、流式怎么归一、
+  鉴权怎么管、模型目录怎么维护、错误怎么重试</strong>。五家用五种截然不同的策略回答了同一组问题，
+  而且策略光谱的两极正好是两个极端——</p>
+  <div class="insight">
+    <p class="insight-label">⚡ 阅读指引 · 一条从"迁就市场"到"让市场迁就我"的光谱</p>
+    <p>本章五节按兼容策略的光谱排列：<strong>hermes</strong>（OpenAI 形状当通用语，翻译器放边缘）
+    → <strong>pi</strong>（一个协议内用声明式开关吸收差异）→ <strong>ZCode</strong>（厂商全是数据，收敛到 3 个 SDK 工厂）
+    → <strong>opencode</strong>（自研 56 个协议栈，把租来的 AI SDK 降级为桥）
+    → <strong>codex</strong>（反向操作：删掉兼容协议，只说自家的 Responses）。
+    走完这条光谱，你会发现"兼容"两个字有完全不同的定义。</p>
+  </div>
+
+  <h2 id="sec-2"><span class="sec-n">§ 02</span>总览：五家模型层的规模与策略</h2>
+  <p>先看全景。所有行数与 file:line 均为本站克隆快照的实测值。</p>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead>
+      <tr><th>项目</th><th>模型层位置</th><th>规模</th><th>兼容策略</th><th>协议 × 厂商</th><th>语言</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>hermes</strong></td>
+        <td><code>agent/transports/</code> + <code>plugins/model-providers/</code>（40 插件）</td>
+        <td class="num">约 4 万行</td>
+        <td>OpenAI 形状当通用语，翻译在边缘</td>
+        <td class="num">4 transport × 40 provider</td>
+        <td><span class="lang-tag">Python</span></td>
+      </tr>
+      <tr>
+        <td><strong>pi</strong></td>
+        <td><code>packages/ai/</code>（独立 npm 包）</td>
+        <td class="num">21,429 行</td>
+        <td>数据驱动的 compat 开关 + 纯函数 adapter</td>
+        <td class="num">10 协议 × 38 工厂</td>
+        <td><span class="lang-tag">TS</span></td>
+      </tr>
+      <tr>
+        <td><strong>ZCode</strong></td>
+        <td><code>adapters/src/model/</code> + <code>packages/provider*</code></td>
+        <td class="num">21,000+ 行</td>
+        <td>版本化数据目录 + 3 个 SDK 工厂</td>
+        <td class="num">3 kind × 34 模板</td>
+        <td><span class="lang-tag">TS</span></td>
+      </tr>
+      <tr>
+        <td><strong>opencode</strong></td>
+        <td><code>packages/ai/</code>（自研协议栈）+ <code>models-dev/</code></td>
+        <td class="num">39,068 行 TS</td>
+        <td>自研协议栈 + models.dev 目录驱动</td>
+        <td class="num">56 协议 × 336 目录条目</td>
+        <td><span class="lang-tag">TS</span></td>
+      </tr>
+      <tr>
+        <td><strong>codex</strong></td>
+        <td><code>codex-rs/{model-provider*,codex-api,login,models-manager}</code></td>
+        <td class="num">约 2.9 万行</td>
+        <td>单协议收敛（只说 Responses）</td>
+        <td class="num">1 协议 × 6 内置</td>
+        <td><span class="lang-tag">Rust</span></td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <p>
+    两个先声夺人的事实。第一，<strong>代码量与厂商数完全不成正比</strong>：
+    opencode 支撑 336 家厂商靠的是 56 个协议（厂商共享协议），pi 支撑 38 家靠 10 个协议，
+    ZCode 的 34 个厂商模板收敛到 3 个 SDK 工厂——兼容层的设计目标从来不是"支持更多厂商"，
+    而是<strong>"新增一家厂商时不写代码"</strong>。第二，opencode 的主运行时已经
+    <strong>不再使用 Vercel AI SDK</strong>（这是本次实测最意外的发现，§06 详述），
+    它用 2 万行手写协议栈换来了别人租 SDK 换不来的方言控制力。
+  </p>
+
+  <h2 id="sec-3"><span class="sec-n">§ 03</span>hermes —— OpenAI 形状是通用语，翻译在边缘</h2>
+  <p>
+    hermes 的选择最"传统"也最务实：<strong>内部消息历史永远是 OpenAI Chat Completions 形状的 dict 列表</strong>，
+    <code>chat_completions</code> transport 近似恒等（只需消毒），
+    另外三个 transport（<code>anthropic</code> / <code>codex</code> / <code>bedrock</code>，
+    注册表在 <code>agent/transports/__init__.py:18</code>）负责"进方向转换 + 出方向归一化"。
+    transport 基类只约定四个方法（<code>agent/transports/base.py:12</code>）：
+  </p>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>ProviderTransport：只管格式转换与归一化</span><span>agent/transports/base.py:12</span></div>
+    <pre><span class="k">class</span> <span class="f">ProviderTransport</span>(ABC):
+    <span class="c"># provider stop_reason → OpenAI finish_reason；None = 本来就说 OpenAI 词汇</span>
+    _STOP_REASON_MAP: Optional[Dict[str, str]] = <span class="k">None</span>
+
+    <span class="k">def</span> <span class="f">convert_messages</span>(<span class="k">self</span>, messages, **kwargs) -&gt; Any: ...   <span class="c"># OpenAI 格式 → 厂商格式</span>
+    <span class="k">def</span> <span class="f">convert_tools</span>(<span class="k">self</span>, tools) -&gt; Any: ...                   <span class="c"># 工具定义 → 厂商格式</span>
+    <span class="k">def</span> <span class="f">build_kwargs</span>(<span class="k">self</span>, model, messages, tools=<span class="k">None</span>, **params): ...
+    <span class="k">def</span> <span class="f">normalize_response</span>(<span class="k">self</span>, response, **kwargs) -&gt; NormalizedResponse: ...</pre>
+  </div>
+  <p>
+    厂商差异不写 if/else，而是收进<strong>声明式 Profile</strong>：一家厂商 = 一个
+    <code>ProviderProfile</code> dataclass（<code>providers/base.py:38</code>），
+    auth、endpoint、quirk、钩子全在一处。内置 40 个插件躺在
+    <code>plugins/model-providers/</code> 下，从 nous、anthropic、openrouter 到 ollama（并入
+    <code>custom</code> Profile，靠 11434 端口嗅探）、copilot、qwen-oauth、kimi-coding 应有尽有。
+    注册发现三级叠加且 last-writer-wins，pip entry_points 永远最低优先
+    ——防第三方抢注官方名（<code>providers/__init__.py:327</code>）。
+  </p>
+  <p>
+    这条路线的真实成本全在细节里。发给严格端点前要先<strong>消毒</strong>：
+    内部旁路字段（<code>codex_reasoning_items</code>、<code>anthropic_content_blocks</code> 等 9 个键）
+    一律剥离，否则 HTTP 400（<code>agent/transports/chat_completions.py:36</code>）；
+    Anthropic 的 tool_result 必须搬进 user 消息、孤儿 tool_use 要配对修复
+    （<code>agent/anthropic_message_convert.py:443</code>, <code>:471</code>）；
+    GPT-5 系把 <code>system</code> 换成 <code>developer</code>；流式里还要处理
+    <code>choices=[]</code> 的帧——Nous Portal 用 <code>lastOne=true</code> 帧表示流结束、
+    DeepInfra 在流内发错误帧（<code>agent/chat_completion_helpers.py:2688</code>）。
+  </p>
+  <p>
+    治理层是 hermes 的强项。<strong>重试权收归会话循环</strong>：
+    <code>client_kwargs.setdefault("max_retries", 0)</code>，注释明说
+    "Retries belong to the outer conversation loop (honors Retry-After); SDK retries would
+    double-retry inside it"（<code>agent/agent_runtime_helpers.py:1766</code>）。
+    1062 行的 <code>agent/error_classifier.py</code> 把失败分类成带恢复提示位的
+    <code>ClassifiedError</code>——其中 <code>FailoverReason</code> 枚举的注释本身就是恢复策略手册，
+    比如把"聚合商上游 429"单独列为 <code>upstream_rate_limit</code>：key 是健康的，只换模型、不冷却凭据。
+    配套 60s→4h 指数冷却的 fallback 链（<code>agent/fallback_cooldown.py:13</code>）、
+    2758 行的凭据池轮换（<code>agent/credential_pool.py</code>）、以及
+    <code>~/.hermes/.env</code> <strong>刻意优先于</strong> <code>os.environ</code> 的密钥查找顺序
+    ——为了让 .env 里的主动换 key 不被过期的 shell export 遮蔽（<code>hermes_cli/auth.py:382</code>）。
+  </p>
+  <div class="insight">
+    <p class="insight-label">⚡ 通用语选型即架构</p>
+    <p>选 OpenAI 形状当通用语，收益立竿见影：chat_completions 路径近似零转换，45+ 处旧代码继续用
+    <code>tc.function.name</code> 访问器零改动。代价同样清楚：每加一个非 OpenAI 协议都要写全双工翻译器，
+    hermes 为此付出约 4 万行。这个选型对 olympus 有直接启发——稍后 §10 会回来兑现。</p>
+  </div>
+
+  <h2 id="sec-4"><span class="sec-n">§ 04</span>pi —— 数据驱动的 compat 开关</h2>
+  <p>
+    pi 把模型层做成独立 npm 包 <code>@earendil-works/pi-ai</code>（<code>packages/ai/</code>，21,429 行），
+    全部兼容性建立在<strong>一个函数契约</strong>上——错误不抛出，而是编码进流：
+  </p>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>StreamFunction：唯一的调用契约</span><span>packages/ai/src/types.ts:312</span></div>
+    <pre><span class="c">// Contract:</span>
+<span class="c">// - Must return an AssistantMessageEventStream.</span>
+<span class="c">// - Once invoked, request/model/runtime failures should be encoded in the</span>
+<span class="c">//   returned stream, not thrown.</span>
+<span class="c">// - Error termination must produce an AssistantMessage with stopReason</span>
+<span class="c">//   "error" or "aborted" and errorMessage, emitted via the stream protocol.</span>
+<span class="k">export type</span> <span class="f">StreamFunction</span>&lt;TApi <span class="k">extends</span> Api = Api&gt; = (
+    model: Model&lt;TApi&gt;, context: Context, options?: StreamOptions,
+) =&gt; AssistantMessageEventStream;</pre>
+  </div>
+  <p>
+    组织方式是"每协议一个纯函数模块"：10 个协议 adapter（anthropic-messages 1351 行、
+    openai-completions 1523 行、bedrock-converse 1173 行……）全部用官方 SDK，
+    没有 Provider 基类、没有继承树——38 个 provider 工厂
+    （<code>packages/ai/src/providers/all.ts:87</code>）只是把 <code>api</code> 字段指向共享实现。
+    <strong>约 25 家 OpenAI 兼容厂商共享同一个 <code>openai-completions</code> adapter</strong>，
+    差异全靠 <code>OpenAICompletionsCompat</code> 的 20+ 个声明式开关吸收
+    （<code>types.ts:519</code>）：<code>maxTokensField</code>、10 种取值的 <code>thinkingFormat</code>、
+    <code>requiresAssistantAfterToolResult</code>、<code>requiresToolResultName</code>……
+    <code>detectCompat()</code> 还能按 baseUrl 自动探测默认值，显式 <code>model.compat</code> 可覆盖
+    （<code>openai-completions.ts:1395</code>）。新增一家厂商 = 约 15 行工厂 + 一份生成的模型 JSON。
+  </p>
+  <p>
+    pi 独有的深度在<strong>跨厂商回放</strong>（<code>api/transform-messages.ts:64</code>）：
+    会话中途换模型时，thinking 块降级成纯文本并丢弃签名、
+    OpenAI Responses 生成的 450+ 字符带 <code>|</code> 的 tool call ID 规范化成
+    Anthropic 要求的 <code>^[a-zA-Z0-9_-]+$</code> ≤64 字符并同步改写对应 toolResult、
+    孤儿 tool call 自动补合成错误结果。这是五家中唯一把"历史消息不是来自当前模型"
+    当成一等公民处理的实现。
+  </p>
+  <p>
+    thinking 同样是数据驱动的：统一六档 <code>ThinkingLevel</code>，每个模型在目录里自带
+    <code>thinkingLevelMap</code> 映射到厂商具体值（GLM 的 <code>thinking.type</code>、
+    OpenAI 的 <code>reasoning.effort</code>、Anthropic 的 <code>budget_tokens</code>），
+    OpenAI 兼容侧的 <code>reasoning_content</code> / <code>reasoning</code> /
+    <code>reasoning_text</code> 三字段自动嗅探为 thinking delta
+    （<code>openai-completions.ts:484</code>）。
+    重试则完全自研：所有 SDK 调用 <code>maxRetries: 0</code>（实测
+    <code>anthropic-messages.ts:557</code>、<code>openai-completions.ts:240</code>），
+    包一层 125 行的 <code>provider-retry.ts</code>——尊重 <code>retry-after-ms</code>、
+    0.5s→8s 指数退避，服务端要求延迟超过 60s 直接失败上抛，
+    让上层以用户可见的方式重试。
+  </p>
+  <div class="insight">
+    <p class="insight-label">⚡ 为厂商写开关，不为厂商写代码</p>
+    <p>pi 证明了一件事：OpenAI 兼容生态里，厂商差异可以被压进一个声明式 struct，
+    而不是散落各处的 if/else。目录本身也是数据——构建期从 models.dev 抓取生成 486KB JSON
+    （<code>scripts/generate-models.ts:1093</code>），运行时动态 provider 还能 <code>refreshModels()</code> 热更。
+    这套"开关 + 目录"组合是 olympus 最值得整层抄走的。</p>
+  </div>
+
+  <h2 id="sec-5"><span class="sec-n">§ 05</span>ZCode —— 厂商全是数据，收敛到 3 个 SDK 工厂</h2>
+  <p>
+    ZCode 把"厂商是数据"推到了极致。34 个厂商模板全部躺在版本化 JSON
+    <code>config/provider/zcode-builtin.json</code>（当前 revision 44）里，
+    按协议归为三类：<code>anthropic-messages</code>、<code>openai-responses</code>、
+    <code>openai-chat-completions</code>——GLM、Kimi、DeepSeek、MiniMax、阿里百炼、
+    火山方舟、阶跃星辰等国产厂商赫然在列（不少走的是 Anthropic 兼容端点，
+    如 <code>api.deepseek.com/anthropic</code>）。三类协议映射到
+    <strong>Vercel AI SDK 的三个工厂</strong>（<code>apps/zcode-cli/packages/adapters/src/model/model-execution.ts:332</code>）：
+  </p>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>34 家厂商 → 3 个工厂</span><span>model-execution.ts:332</span></div>
+    <pre><span class="k">switch</span> (providerConfig.kind) {
+  <span class="k">case</span> <span class="s">"openai"</span>:            <span class="c">// openai-responses</span>
+    <span class="k">return</span> createOpenAI({ apiKey, baseURL, fetch: compatFetch }).responses;
+  <span class="k">case</span> <span class="s">"anthropic"</span>:          <span class="c">// anthropic-messages</span>
+    <span class="k">return</span> createAnthropic({ apiKey, baseURL, fetch: anthropicCompatFetch });
+  <span class="k">case</span> <span class="s">"openai-compatible"</span>:  <span class="c">// openai-chat-completions</span>
+    <span class="k">return</span> createOpenAICompatible({ name, baseURL, apiKey, fetch, includeUsage: <span class="k">true</span> });
+}</pre>
+  </div>
+  <p>
+    模型元数据也不是静态价格表，而是<strong>83 条正则规则</strong>叠加在目录上：
+    <code>".*GLM-5\.2.*"</code> → contextWindow 1,000,000、思考档位 [disabled, high, max]。
+    目录支持远端热更（从 <code>/api/v1/client/configs</code> 拉 release），
+    与个人配置、账号权益三层 Overlay 合并。
+  </p>
+  <p>
+    最精巧的设计是 <strong>Option Map DSL</strong>：每家厂商的思考参数翻译不写 if/else，
+    而是目录里的一段表达式，编译后对请求体打 merge patch——
+    <code>"thinking": { "type": reasoningLevel == "disabled" ? "disabled" : "enabled" }</code>、
+    <code>"reasoning_effort": reasoningLevel == "disabled" ? "none" : ...</code>。
+    上层只有一个抽象档位字符串，方言翻译全在数据里
+    （<code>packages/model-option-map/src/option-maps.ts:27</code>）。
+  </p>
+  <p>
+    可靠性层深度内建：AI SDK 同样 <code>maxRetries: 0</code>（<code>runner-options.ts:98</code>），
+    自研 runner 负责分类（429 / 529 过载 / 上下文超窗 / 签名拒签 / TLS / 代理）、
+    11 次指数退避（2s 起、60s 封顶）、SSE 空闲超时 600s 且每次重试 +30s。
+    fetch 管道甚至处理了<strong>HTTP 200 SSE 内的业务错误帧</strong>——部分 OpenAI 兼容厂商
+    用 200 状态码 + 流内 error frame 报额度错误，ZCode 用 <code>TransformStream</code> 分帧检测
+    （<code>model-execution.ts:903</code>），避免把额度问题误报成"模型没说话"。
+    Anthropic 的无签名 thinking 块也在 fetch 层摘除（网关返回未签名思考块会被 SDK 拒收），
+    签名拒签错误还会自动修复并重试一次（<code>runner-stream.ts:208</code>）。
+  </p>
+  <div class="insight">
+    <p class="insight-label">⚡ 执行与配置分离的模型路由</p>
+    <p>ZCode 没有独立"小模型"配置：标题、压缩摘要、网页提取等辅助调用复用会话当前模型，
+    但套 <code>auxiliaryModelOptions</code>——思考档位压到最低、输出上限 5000 token
+    （<code>core/src/model/auxiliary-model-options.ts:1</code>）。
+    "快"由执行作用域的加速卡 Selection + 声明式 <code>selectionFallback</code> 实现：
+    本轮失败就当轮退回会话模型继续跑。路由策略是发起方声明的契约，不是硬编码模型名。</p>
+  </div>
+
+  <h2 id="sec-6"><span class="sec-n">§ 06</span>opencode —— 自研协议栈，把 AI SDK 降级为桥</h2>
+  <p>
+    本次实测最大的意外：<strong>opencode 已经抛弃 Vercel AI SDK 运行时</strong>。
+    它自研了 <code>@opencode/ai</code>（<code>packages/ai/</code>，39,068 行 Effect-TS），
+    其中 <code>protocols/</code> 目录 55 个文件、20,848 行手写 wire 协议——
+    anthropic-messages、openai-chat、openai-responses、gemini、bedrock-converse、
+    zai-chat、cohere-chat 等文本协议加 30+ 媒体协议，共 56 个协议入口，
+    支撑 models.dev 目录里的 <strong>336 个 provider</strong>。
+    AI SDK 只剩一条向后兼容的桥：<code>aisdk:</code> 前缀的包走 <code>packages/core/src/aisdk.ts</code>，
+    把 <code>LanguageModelV3.doStream</code> 反向包装进自研事件流。
+  </p>
+  <p>
+    旧配置的迁移成本被三张重写表压到零（<code>packages/core/src/aisdk-native.ts:117</code>）：
+  </p>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>旧包名 → 原生包自动重写</span><span>aisdk-native.ts:117</span></div>
+    <pre><span class="k">const</span> PACKAGES: Readonly&lt;Record&lt;string, string&gt;&gt; = {
+  <span class="s">"@ai-sdk/anthropic"</span>:  <span class="s">"@opencode/ai/providers/anthropic"</span>,
+  <span class="s">"@ai-sdk/azure"</span>:      <span class="s">"@opencode/ai/providers/azure/responses"</span>,
+  <span class="s">"@ai-sdk/openai-compatible"</span>: <span class="s">"@opencode/ai/providers/openai-compatible"</span>,
+  <span class="s">"@openrouter/ai-sdk-provider"</span>: <span class="s">"@opencode/ai/providers/openrouter"</span>,
+  ...
+}
+<span class="c">// 外加 HOSTS 表按 host 细化协议形态（alibaba/zai/moonshot 走各自 /messages 入口）</span>
+<span class="c">// 外加 OPTIONS 表翻译旧风格的 provider options 方言</span></pre>
+  </div>
+  <p>
+    目录体系是三题的标准答案：models.dev v2 API 一份 JSON 声明
+    baseURL、协议、npm 包选择、上下文窗口、价格、reasoning 能力；
+    加载走三级降级——用户自定义文件 → KV 缓存 → <strong>构建期打包的 10.9MB 快照</strong>
+    （336 providers，<code>models-dev/snapshot.txt</code>），全部未命中才发网络请求，
+    之后每 5 分钟后台刷新、ETag 条件请求。模型本身是纯数据：
+    <code>Model</code> 类型无类无方法，注释原话 "Copy one with a spread; there is no class to
+    construct"（<code>packages/ai/src/model.ts:22</code>）。
+  </p>
+  <p>
+    错误处理是五家中语义化最彻底的：<code>classifyProviderFailure</code>
+    （<code>packages/ai/src/provider-error.ts:267</code>）按状态码、错误 code、
+    <strong>多语言正则文本</strong>（连 <code>/prompt (?:too long|exceeds max length|超长)/i</code> 都覆盖）
+    三层证据分级；429 恒判限流（哪怕文本像超窗），但文本含 quota/余额就升级为
+    <code>QuotaExceeded</code> 不再重试；默认 unknown 可重试。
+    分类结果直接驱动 session 层恢复动作：<code>ContextOverflow</code> → 触发压缩后重试
+    （接第二章的 compact）、<code>MediaLimit</code> → 降媒体预算重试、
+    <code>Retry-After</code> 被采纳但钳制在 15 分钟内。超时哲学同样来源于实战：
+    chunk 间空闲默认 900s——DeepSeek 官方允许 reasoning 模型 15 分钟无输出。
+  </p>
+  <p>
+    两条补充观察。其一，<strong>凭据存 SQLite 表而不是 OS keychain</strong>
+    （<code>database/migration/20260611035744_credential.ts</code>），
+    44 个 auth 插件负责各家 OAuth（GitHub Copilot 走 RFC 8628 设备码流）。
+    其二，Rust 侧的 <code>packages/ai-rs</code> 有 81,675 行逐文件对位移植（连错误正则都逐条对应），
+    发布在 crates.io，但 cli-rs 的 README 明说 "it does not ship yet"——
+    <strong>Rust 是建好的平行宇宙，产品主轨 100% 还在 TS</strong>。
+  </p>
+  <div class="insight">
+    <p class="insight-label">⚡ 从租借到自研的迁移样本</p>
+    <p>opencode 用亲身经历标出了 AI SDK 路线的天花板：当每家协议的方言细节
+    （Anthropic 的 <code>block_binding</code>、OpenAI 的 <code>reasoning_opaque</code>、
+    Bedrock 的 <code>additionalModelRequestFields</code>）需要精确建模时，租来的抽象开始漏。
+    但它的迁移姿势同样值得学——桥 + 三张重写表让旧配置零成本过渡，而不是一刀切换血。</p>
+  </div>
+
+  <h2 id="sec-7"><span class="sec-n">§ 07</span>codex —— 单协议收敛：把 Chat Completions 删掉</h2>
+  <p>
+    光谱的另一极。codex 的旧版本还支持 <code>wire_api = "chat"</code>（Chat Completions），
+    当前版本<strong>已整体删除</strong>——实测全仓无任何 <code>chat_completions</code> 请求构造代码，
+    <code>WireApi</code> 枚举只剩一个变体，并且用 serde 在反序列化时显式拒绝旧配置
+    （<code>codex-rs/model-provider-info/src/lib.rs:112</code>）：
+  </p>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>WireApi：只剩 Responses，"chat" 直接报错指路</span><span>model-provider-info/src/lib.rs:112</span></div>
+    <pre><span class="k">pub enum</span> WireApi {
+    <span class="c">/// The Responses API exposed by OpenAI at `/v1/responses`.</span>
+    <span class="n">#[default]</span>
+    Responses,
+}
+
+<span class="k">match</span> value.as_str() {
+    <span class="s">"responses"</span> =&gt; <span class="f">Ok</span>(<span class="k">Self</span>::Responses),
+    <span class="s">"chat"</span> =&gt; <span class="f">Err</span>(serde::de::Error::<span class="f">custom</span>(CHAT_WIRE_API_REMOVED_ERROR)),
+    <span class="c">// 报错文案里直接给迁移链接：github.com/openai/codex/discussions/7782</span>
+    _ =&gt; <span class="f">Err</span>(serde::de::Error::<span class="f">unknown_variant</span>(&amp;value, &amp;[<span class="s">"responses"</span>])),
+}</pre>
+  </div>
+  <p>
+    为什么敢删？因为 OpenAI 是 Responses 协议的制定者：openrouter、ollama、LM Studio、
+    Azure、Bedrock Mantle（<code>bedrock-mantle.api.aws/openai/v1</code>）如今都提供
+    Responses 兼容端点。"兼容"的定义在这里发生了倒转——
+    <strong>不再是"我实现你的协议"，而是"你实现我的协议"</strong>。
+    剩余差异全部下沉为布尔能力位：<code>ModelProviderCapabilities</code>、
+    <code>supports_websockets</code>（只有内置 openai 开启）、
+    <code>supports_standalone_web_search</code>，加上一个 <code>is_openai()</code> 分支
+    在请求构造时"清场"：第三方 provider 一律清除加密推理内容与内部 metadata
+    （<code>codex-rs/core/src/client.rs:1090</code>）。
+  </p>
+  <p>
+    codex 对"无状态优先"的坚持值得单独立传：HTTP 路径 <code>store: false</code> 恒定
+    （<code>client.rs:1161</code>），每轮全量重发 input，
+    跨轮思维链连续性靠 <code>include: ["reasoning.encrypted_content"]</code> 把加密推理内容
+    回传给服务端。<code>previous_response_id</code> 与 Responses-over-WebSocket
+    只是第一方路径上的加速优化，且带"新请求必须是上一请求的纯追加"的保守判定，
+    重试预算耗尽自动降级 HTTP 且整会话不再回 WS
+    （<code>core/src/responses_retry.rs:121</code>）。
+  </p>
+  <p>
+    鉴权是一张决策表而非管道：<code>resolve_provider_auth</code> 按
+    env_key → bearer token → command auth → 无鉴权（ollama/lmstudio 不带头）
+    → CodexAuth 的顺序短路（<code>model-provider/src/auth.rs:284</code>）。
+    <code>CodexAuth</code> 枚举八种形态——API key、ChatGPT OAuth（PKCE + 本地回环服务器、
+    auth.json 持久化、8 小时刷新、401 后乐观并发刷新）、AWS SigV4（Bedrock 一等公民，
+    专属 619 行鉴权模块）、GCP ADC、网关 OAuth……自定义 provider 显式不继承环境凭据
+    （ambient auth 隔离，有测试固化）。重试按层分权：
+    传输层只管 5xx/网络（200ms 指数退避，<strong>429 刻意不在传输层重试</strong>），
+    语义层 <code>CodexErr::retry_delay</code> 尊重服务器 retry-after，
+    会话层管预算与 WS→HTTP 降级。
+  </p>
+  <div class="insight">
+    <p class="insight-label">⚡ 协议即权力</p>
+    <p>删协议是协议制定者的特权。其余四家都要迁就市场现有方言，只有 codex 可以让市场迁就自己。
+    对 olympus 的启示是真实的：如果未来自带推理网关或自建端点，同样可以单协议收敛，
+    把兼容问题整个转移给服务端——前提是，你的端点足够多人用。</p>
+  </div>
+
+  <h2 id="sec-8"><span class="sec-n">§ 08</span>横向对比：六个维度看穿五家</h2>
+  <p>先看抽象与翻译层——五家的"通用语"选择与差异吸收机制：</p>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead>
+      <tr><th>维度</th><th>hermes</th><th>pi</th><th>ZCode</th><th>opencode</th><th>codex</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>内部通用语</strong></td>
+        <td>OpenAI Chat dict</td>
+        <td>自定 Context（3 字段）</td>
+        <td>自定 ModelMessage</td>
+        <td>自定 LLMRequest</td>
+        <td>Responses 协议形状本身</td>
+      </tr>
+      <tr>
+        <td><strong>wire 协议数</strong></td>
+        <td class="num">4 transport</td>
+        <td class="num">10 adapter</td>
+        <td class="num">3 kind</td>
+        <td class="num">56 协议</td>
+        <td class="num">1（Responses）</td>
+      </tr>
+      <tr>
+        <td><strong>厂商规模</strong></td>
+        <td class="num">40 插件</td>
+        <td class="num">38 工厂</td>
+        <td class="num">34 模板</td>
+        <td class="num">336 目录条目</td>
+        <td class="num">6 内置 + custom</td>
+      </tr>
+      <tr>
+        <td><strong>差异吸收机制</strong></td>
+        <td>Profile dataclass + 4 钩子</td>
+        <td><span class="hl">compat 开关 20+</span> + baseUrl 探测</td>
+        <td>目录 JSON + Option Map DSL</td>
+        <td>目录 v2 + Overlay 叠加</td>
+        <td>布尔能力位 + is_openai 清场</td>
+      </tr>
+      <tr>
+        <td><strong>流式事件形态</strong></td>
+        <td>4 显示回调 + NormalizedResponse</td>
+        <td>start/delta/end 三段 + done/error</td>
+        <td>15 种 ModelStreamEvent</td>
+        <td>18 变体 tagged union</td>
+        <td>ResponseEvent 17 变体</td>
+      </tr>
+      <tr>
+        <td><strong>SDK 依赖</strong></td>
+        <td>openai / anthropic SDK</td>
+        <td>官方 SDK ×4，SSE 半手写</td>
+        <td><span class="hl">Vercel AI SDK ×3 工厂</span></td>
+        <td><span class="hl">AI SDK 降级为桥</span>，全手写</td>
+        <td>无，reqwest 手写传输</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <p>再看治理层——目录、鉴权、重试与 thinking 方言：</p>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead>
+      <tr><th>维度</th><th>hermes</th><th>pi</th><th>ZCode</th><th>opencode</th><th>codex</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>模型目录</strong></td>
+        <td>live fetch → curated → models.dev 三层兜底</td>
+        <td>构建期生成 486KB JSON + 运行时刷新</td>
+        <td>JSON revision 44 <span class="hl">远端热更</span> + 83 条正则规则</td>
+        <td>models.dev 336 家 + <span class="hl">10.9MB 内置快照</span> + 5min 刷新</td>
+        <td>catalog 端点运行时拉取 + 本地 fallback</td>
+      </tr>
+      <tr>
+        <td><strong>鉴权存储</strong></td>
+        <td>.env 优先 + 凭据池轮换 + Bitwarden/1P</td>
+        <td>env 30+ 键 + OAuth 6 家 + credential store</td>
+        <td>系统级 AES-256-GCM 加密</td>
+        <td>SQLite 表 + 44 auth 插件</td>
+        <td>auth.json + PKCE OAuth + SigV4/ADC</td>
+      </tr>
+      <tr>
+        <td><strong>重试策略</strong></td>
+        <td>分类器 + fallback 链 + 60s→4h 冷却</td>
+        <td>125 行自研，retry-after 优先，&gt;60s 上抛</td>
+        <td>11 次退避 + idle 超时递增 +30s</td>
+        <td>语义分类驱动 + Retry-After 钳 15min</td>
+        <td>三层分权，429 不在传输层</td>
+      </tr>
+      <tr>
+        <td><strong>thinking 方言</strong></td>
+        <td>reasoning_content 嗅探 + 逐 provider 参数表</td>
+        <td><span class="hl">thinkingLevelMap 数据映射</span> + 10 种格式</td>
+        <td><span class="hl">Option Map DSL 表达式</span></td>
+        <td>7 档 effort + variants 生成</td>
+        <td>encrypted_content 回传</td>
+      </tr>
+      <tr>
+        <td><strong>独门武器</strong></td>
+        <td>Nous 双上游 wire 探测</td>
+        <td>transformMessages 跨厂商回放</td>
+        <td>200-SSE 业务错误帧检测</td>
+        <td>Rust 平行镜像 8 万行（未接管）</td>
+        <td>WS→HTTP 一键降级</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="sec-9"><span class="sec-n">§ 09</span>收敛：五条共性规律</h2>
+  <p>五种策略殊途同归，收敛出五条可以放心当设计定律用的规律。</p>
+  <ol>
+    <li><strong>内部通用语必须唯一，翻译只发生在边缘。</strong>五家五种选择（OpenAI dict / 自定 Context /
+      自定 ModelMessage / 自定 LLMRequest / 直接用 Responses 形状），但没有一家搞双轨——
+      agent loop 永远只面对一种消息格式，厂商方言被挡在 adapter 里。通用语选什么不重要，
+      只有一个才重要。</li>
+    <li><strong>厂商差异是数据，不是代码。</strong>compat 开关（pi）、JSON 目录（ZCode / opencode）、
+      Profile dataclass（hermes）、能力位（codex）——形态各异，本质相同：
+      代码只认识协议，不认识厂商；新增一家厂商 = 新增一行数据。
+      反例也一致：凡是写死 if provider == "x" 的地方，后来都变成了最痛的债。</li>
+    <li><strong>SDK 重试全部归零。</strong>pi 实测 <code>maxRetries: 0</code>（两处）、
+      hermes <code>max_retries=0</code> 带注释、ZCode <code>maxRetries: 0</code>（两处）、
+      codex 把 429 刻意排除在传输层重试之外、opencode 干脆手写传输。
+      五家不约而同：只有自研层同时知道 Retry-After、凭据池和 fallback 链，
+      SDK 的黑盒重试只会帮倒忙。</li>
+    <li><strong>thinking 回放是跨厂商第一难题。</strong>Anthropic 的 thinking 签名丢了历史就作废
+      （pi 允许空签名、ZCode 发 <code>signature: ""</code> 占位、opencode 自动修复重试）、
+      OpenAI 的 encrypted_content 要主动 include 回传（codex）、
+      国产模型的 reasoning_content 要逐字段嗅探（pi 三字段、ZCode fetch 层）。
+      每家都为"上一步的思考怎么喂给下一步"写了专门一层。</li>
+    <li><strong>错误先语义分类，再决定恢复动作。</strong>429 ≠ 余额耗尽（hermes 的
+      upstream_rate_limit / opencode 的 quota 文本识别）、
+      ContextOverflow → 压缩后重试（opencode，正好接第二章的 compact）、
+      签名拒签 → 修复重试（ZCode）。恢复策略挂在语义分类上，不挂在 HTTP 状态码上。</li>
+  </ol>
+  <div class="insight">
+    <p class="insight-label">⚡ 五条定律的共同指向</p>
+    <p>模型层的目标从来不是"能调通 API"，而是<strong>"厂商契约漂移时，agent 还活着"</strong>。
+    消毒、降级、修复、分类、钳制——全都是防御性工程。五家加起来约 13 万行模型层代码，
+    其中真正"调 API"的部分不足两成，其余都在为漂移兜底。</p>
+  </div>
+
+  <h2 id="sec-10"><span class="sec-n">§ 10</span>Go 实现：olympus 的架构推荐</h2>
+  <p>
+    先面对生态现实：<strong>Go 没有可租的 AI SDK</strong>。sashabaranov/go-openai 年久失修且只覆盖
+    Chat Completions，langchaingo 太重且抽象不对口。五家样本给出的答案反而让人安心：
+    pi 半手写（Anthropic SSE 自己解）、opencode 全手写（2 万行）、hermes/ZCode 租 SDK
+    只是因为 TS 生态恰好有现成品。在 Go 里，<code>net/http</code> +
+    <code>bufio.Scanner</code> 读 SSE 是舒适区，<strong>手写协议是常态而非劣势</strong>。
+  </p>
+  <p>
+    但别学 opencode 写 56 个协议——它为 336 家目录服务才需要那么多；olympus 一期只需要两个。
+    组合五家的答案，olympus 的公式是：
+    <strong>「hermes 的通用语策略 + pi 的 compat 开关 + ZCode 的目录数据化 + opencode 的错误分类」</strong>。
+  </p>
+  <p>
+    通用语选 <strong>OpenAI Chat 形状</strong>（与 hermes 同款），理由硬：
+    国产模型（GLM、Qwen、Kimi、DeepSeek、Moonshot、MiniMax）全部提供 OpenAI 兼容端点，
+    方言集中在 <code>reasoning_content</code> 一处；JSON 序列化天然友好；
+    tool call 结构最简单。目录形态抄 ZCode：<strong>内置 JSON + 正则规则叠加 + 远端热更留接口</strong>。
+    落到包结构，就是 <code>internal/model/</code> 八个文件：
+  </p>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>olympus 模型层包结构</span><span>backend/internal/model/</span></div>
+    <pre>backend/internal/model/
+├── types.go      <span class="c"># Message/Event/Usage/StopReason 统一类型（通用语 = OpenAI 形状）</span>
+├── openai.go     <span class="c"># openai-chat-completions：SSE 解析 + tool_calls 拼接 + reasoning_content 嗅探</span>
+├── anthropic.go  <span class="c"># anthropic-messages：tool_result 进 user 消息 + thinking 签名 + cache_control</span>
+├── compat.go     <span class="c"># 厂商差异声明式开关（抄 pi）+ baseUrl 自动探测</span>
+├── catalog.go    <span class="c"># 模型目录：go:embed 内置 JSON + 远端热更（抄 ZCode）</span>
+├── auth.go       <span class="c"># env → config → OAuth 解析链（抄 hermes 的优先级）</span>
+├── errors.go     <span class="c"># 语义错误分类（抄 opencode）</span>
+└── retry.go      <span class="c"># 退避 + Retry-After + 重试预算</span></pre>
+  </div>
+  <p>四个核心件的样子。统一事件流（对齐第二章 loop 消费的事件）：</p>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>统一流事件：五家事件的最大公约数</span><span>types.go</span></div>
+    <pre><span class="k">type</span> Event <span class="k">interface</span>{ isEvent() }
+
+<span class="k">type</span> (
+    TextDelta     <span class="k">struct</span>{ Delta string }
+    ThinkingDelta <span class="k">struct</span>{ Delta string; Signature string } <span class="c">// 签名原样带回放</span>
+    ToolCallEnd   <span class="k">struct</span>{ Call ToolCall }                   <span class="c">// 增量已拼好</span>
+    Done          <span class="k">struct</span>{ Stop StopReason; Usage Usage }
+    StreamError   <span class="k">struct</span>{ Kind ErrKind; RetryAfter time.Duration; Err error }
+)
+
+<span class="c">// 契约与 pi 相同：错误编码进流，不抛出</span>
+<span class="k">type</span> Provider <span class="k">func</span>(ctx context.Context, req Request) &lt;-chan Event</pre>
+  </div>
+  <p>厂商差异开关（抄 pi 的 <code>OpenAICompletionsCompat</code>）：</p>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>compat 开关：新增厂商 = 一份 JSON + 若干开关</span><span>compat.go</span></div>
+    <pre><span class="k">type</span> Compat <span class="k">struct</span> {
+    MaxTokensField        string <span class="c">// "max_tokens" | "max_completion_tokens"</span>
+    SystemRole            string <span class="c">// "system" | "developer"（o 系/GPT-5）</span>
+    ThinkingField         string <span class="c">// "reasoning_content" | "reasoning" | "chat_template_kwargs" | ""</span>
+    RequiresToolResultName <span class="k">bool</span>
+    AssistantAfterToolResult <span class="k">bool</span> <span class="c">// 部分网关要求的桥接消息</span>
+    ToolCallIDLimit       <span class="k">int</span>    <span class="c">// 0 = 不截断</span>
+}
+
+<span class="c">// DetectCompat 按 baseUrl 探测默认值；目录 JSON 里的显式 compat 覆盖探测值</span>
+<span class="k">func</span> <span class="f">DetectCompat</span>(baseURL string) Compat</pre>
+  </div>
+  <p>语义错误分类（抄 opencode，这是与第二章 loop 的握手点）：</p>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>错误分类：恢复策略挂在语义上，不挂在状态码上</span><span>errors.go</span></div>
+    <pre><span class="k">type</span> ErrKind <span class="k">int</span>
+<span class="k">const</span> (
+    ErrRateLimit ErrKind = <span class="k">iota</span> <span class="c">// 429：尊重 Retry-After 退避</span>
+    ErrQuota                     <span class="c">// 429 但文本含 quota/余额：不重试，提示用户</span>
+    ErrContextOverflow           <span class="c">// → 触发 compact.Maybe 后重试（接第二章）</span>
+    ErrAuth                      <span class="c">// → 换凭据再试</span>
+    ErrOverloaded                <span class="c">// 5xx/529：指数退避</span>
+    ErrInvalidRequest            <span class="c">// 不重试，直接报给用户</span>
+)
+
+<span class="c">// 三层证据分级：状态码 → 错误 code → 错误文本（含中文"超长/余额不足"）</span>
+<span class="k">func</span> <span class="f">Classify</span>(status <span class="k">int</span>, body []byte, retryAfter time.Duration) StreamError</pre>
+  </div>
+  <p>
+    两个协议的体量预估：<code>openai.go</code> 约 600 行（SSE 扫描、delta 归一、
+    tool_calls 双 Map 拼接、reasoning_content 嗅探），<code>anthropic.go</code> 约 800 行
+    ——后者有三个坑要提前记住：tool_result 必须搬进 user 消息且连续结果要合并、
+    thinking 带签名必须原序回放、<code>cache_control</code> 标记跟随具体内容块。
+    这两个文件就是 olympus 的全部"厂商代码"。
+  </p>
+  <ul>
+    <li><strong>抄 hermes</strong>：通用语即 OpenAI 形状；重试权收归 loop 层（SDK/传输层一律不重试）；
+      密钥查找链 env → config → OAuth，config 优先于 env。</li>
+    <li><strong>抄 pi</strong>：compat 开关 + baseUrl 探测；错误编码进流的契约；
+      thinkingLevelMap 数据映射（想支持思考档位时再加，一期可硬编码）。</li>
+    <li><strong>抄 ZCode</strong>：目录是数据（<code>go:embed</code> 内置 + 远端热更接口预留）；
+      200-SSE 业务错误帧检测（国产厂商高发）。</li>
+    <li><strong>抄 opencode</strong>：语义错误分类驱动恢复；Retry-After 钳上限；
+      chunk 空闲超时放宽（reasoning 模型 15 分钟无输出是官方行为）。</li>
+  </ul>
+  <div class="insight">
+    <p class="insight-label">⚡ 演进路线 · 两个协议起步</p>
+    <p><strong>一期（MVP）</strong>：openai.go + compat.go + catalog.go（静态 embed）+ errors.go + retry.go
+    ——一个协议通吃国产与聚合商（GLM/Qwen/Kimi/DeepSeek/OpenRouter/Ollama），约千行 Go。
+    <strong>二期</strong>：anthropic.go + thinkingLevelMap + 目录远端热更。
+    <strong>三期</strong>：OAuth（ChatGPT/Claude 中转登录）+ 多凭据池轮换（抄 hermes）+ 
+    responses 协议（确有自建端点时再上，抄 codex 的 store:false + encrypted_content 回传）。</p>
+  </div>
+
+  <p style="margin-top:32px">
+    模型层讲完，agent 已经有了引擎（第二章）和油路（本章）。下一章进入工具系统：
+    五家如何注册、校验、沙箱化那些让 agent 真正"有手"的能力。
+  </p>
+
+</main>
+
+<aside class="side-toc" aria-label="本章目录">
+  <p class="side-toc-heading">本页大纲</p>
+  <ol>
+    <li><a href="#sec-1"><span class="n">01</span>一个模型接口，N 家厂商</a></li>
+    <li><a href="#sec-2"><span class="n">02</span>总览：五家模型层的规模与策略</a></li>
+    <li><a href="#sec-3"><span class="n">03</span>hermes —— OpenAI 形状是通用语</a></li>
+    <li><a href="#sec-4"><span class="n">04</span>pi —— 数据驱动的 compat 开关</a></li>
+    <li><a href="#sec-5"><span class="n">05</span>ZCode —— 3 个 SDK 工厂 + 数据目录</a></li>
+    <li><a href="#sec-6"><span class="n">06</span>opencode —— 自研协议栈</a></li>
+    <li><a href="#sec-7"><span class="n">07</span>codex —— 单协议收敛</a></li>
+    <li><a href="#sec-8"><span class="n">08</span>横向对比：六个维度看穿五家</a></li>
+    <li><a href="#sec-9"><span class="n">09</span>收敛：五条共性规律</a></li>
+    <li><a href="#sec-10"><span class="n">10</span>Go 实现：olympus 的架构推荐</a></li>
+  </ol>
+</aside>
+</div>
+
+<nav class="pager">
+  <a class="pager-card" href="02-agent-loop.html">
+    <span class="dir">← 上一章</span>
+    <span class="name">第2章 · Agent Loop</span>
+  </a>
+  <span class="pager-card is-next is-disabled">
+    <span class="dir">下一章 →</span>
+    <span class="name">第4章 · 工具系统（写作中）</span>
+  </span>
+</nav>
+
+<footer class="footer">
+  <span>Agent 内核拆解 · 源码学习笔记</span>
+  <span>数据快照 2026-12-15 · 基于本地克隆仓库实测</span>
+</footer>
+
+<script>
+(function(){
+  var btn=document.getElementById('themeToggle');
+  btn.addEventListener('click',function(){
+    var root=document.documentElement;
+    var next=root.getAttribute('data-theme')==='dark'?'light':'dark';
+    root.setAttribute('data-theme',next);
+    try{localStorage.setItem('agent-notes-theme',next)}catch(e){}
+  });
+})();
+</script>
+</body>
+</html>

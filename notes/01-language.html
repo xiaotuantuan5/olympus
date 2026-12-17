@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="第1章 语言选型 —— Codex/Hermes/Pi/ZCode/OpenCode 五个主流智能体的语言构成实测分析">
+<title>第1章 语言选型 · Agent 内核拆解</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+(function(){var t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}
+if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
+document.documentElement.setAttribute('data-theme',t)})();
+</script>
+<style>
+:root{
+  --paper:#f5f5f5;--paper-raised:#ffffff;--paper-sunken:#ececec;--topbar-bg:rgb(245 245 245 / .85);
+  --ink:#2d3142;--ink-strong:#1a1d28;--muted:#4f5d75;--soft:#7a8399;
+  --rule:rgba(45,49,66,.12);--rule-strong:#bfc0c0;
+  --accent:#eb6c36;--accent-soft:rgba(235,108,54,.08);
+  --code-bg:#1e2130;--code-fg:#e8eaf2;--code-keyword:#c792ea;--code-string:#c3e88d;
+  --code-comment:#6b7089;--code-number:#f78c6c;--code-fn:#82aaff;
+  --font-display:"Instrument Serif","Songti SC","STSong",serif;
+  --font-body:"Geist","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --font-mono:"Geist Mono","JetBrains Mono",Consolas,monospace;
+  --fs-h2:32px;--fs-h3:22px;--fs-body:18px;--fs-small:14px;--fs-xs:12px;--fs-code:14px;
+  --lh-tight:1.15;--lh-prose:1.75;
+  --read-width:720px;--toc-width:240px;--page-max:1296px;--pad-x:16px;--topbar-h:56px;
+  --radius-sm:4px;--radius-md:8px;--radius-lg:16px;
+  --shadow-1:0 1px 2px rgba(45,49,66,.04);--shadow-2:0 4px 12px rgba(45,49,66,.06);
+  --ease:cubic-bezier(.4,0,.2,1);--dur-fast:.15s;--dur-base:.24s;
+  --c-rust:#eb6c36;--c-ts:#4a7fd4;--c-tsx:#8fb3e8;--c-py:#26a69a;--c-other:#9aa3b5;
+}
+:root[data-theme=dark]{
+  --paper:#1a1d28;--paper-raised:#232636;--paper-sunken:#14161f;--topbar-bg:rgb(26 29 40 / .85);
+  --ink:#e8eaf2;--ink-strong:#ffffff;--muted:#b8bfd1;--soft:#7a8399;
+  --rule:rgba(232,234,242,.12);--rule-strong:#3a3f52;
+  --accent-soft:rgba(235,108,54,.16);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:var(--fs-body);line-height:var(--lh-prose);
+  -webkit-font-smoothing:antialiased;transition:background var(--dur-base) var(--ease),color var(--dur-base) var(--ease);
+}
+a{color:var(--accent);text-decoration:none}
+::selection{background:var(--accent);color:#fff}
+
+/* ── 顶栏 ─────────────────────────── */
+.topbar{
+  position:fixed;top:0;left:0;right:0;height:var(--topbar-h);z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 var(--pad-x);
+  background:var(--topbar-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--rule);
+}
+.crumb{display:flex;align-items:center;gap:10px;font-size:var(--fs-small);color:var(--muted);min-width:0}
+.crumb .home{font-family:var(--font-display);font-size:19px;color:var(--ink-strong);white-space:nowrap}
+.crumb .home b{color:var(--accent);font-weight:400}
+.crumb .sep{color:var(--soft)}
+.crumb .here{font-family:var(--font-mono);font-size:var(--fs-xs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.theme-toggle{
+  width:36px;height:36px;border:1px solid var(--rule);border-radius:var(--radius-sm);
+  background:transparent;color:var(--ink);cursor:pointer;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  transition:border-color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease);
+}
+.theme-toggle:hover{border-color:var(--accent);background:var(--accent-soft)}
+.theme-toggle svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
+:root[data-theme=light] .icon-sun{display:none}
+:root[data-theme=dark] .icon-moon{display:none}
+
+/* ── 章首 ─────────────────────────── */
+.chapter-head{max-width:var(--page-max);margin:0 auto;padding:calc(var(--topbar-h) + 56px) var(--pad-x) 8px}
+.eyebrow{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  color:var(--accent);text-transform:uppercase;margin:0 0 12px;
+}
+.chapter-title{
+  font-family:var(--font-display);font-weight:400;
+  font-size:clamp(44px,6vw,76px);line-height:1;letter-spacing:-.02em;
+  margin:0 0 16px;color:var(--ink-strong);
+}
+.chapter-sub{
+  font-family:var(--font-display);font-style:italic;font-weight:400;
+  font-size:clamp(19px,2.2vw,26px);color:var(--muted);margin:0 0 24px;line-height:1.35;
+}
+.chapter-sub em{font-style:normal;color:var(--accent)}
+.chapter-meta{
+  display:flex;flex-wrap:wrap;gap:8px 20px;
+  font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);
+  border-top:1px solid var(--rule);padding-top:16px;
+}
+
+/* ── 布局：正文 + 侧栏目录 ────────── */
+.chapter-layout{
+  max-width:1440px;margin:0 auto;padding:8px var(--pad-x) 64px;
+  display:grid;grid-template-columns:var(--toc-width) minmax(0,1fr) var(--toc-width);
+  column-gap:40px;justify-content:center;
+}
+.prose{min-width:0;width:100%}
+/* 左栏：章节目录 */
+.chapter-toc{
+  position:sticky;top:calc(var(--topbar-h) + 32px);align-self:start;
+  background:var(--paper-raised);border:1px solid var(--rule);border-radius:var(--radius-md);
+  padding:18px 10px 12px;box-shadow:var(--shadow-1);
+}
+.chapter-toc-heading{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--soft);margin:0 0 10px;padding:0 12px;
+}
+.chapter-toc ol{list-style:none;margin:0;padding:0}
+.chapter-toc a{
+  display:flex;gap:10px;align-items:baseline;
+  padding:8px 12px;border-radius:var(--radius-sm);font-size:var(--fs-small);color:var(--muted);
+  transition:color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease);
+}
+.chapter-toc a:hover{background:var(--paper-sunken);color:var(--ink)}
+.chapter-toc a .n{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);flex:none}
+.chapter-toc li.is-current a{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.chapter-toc li.is-current a .n{color:var(--accent)}
+.chapter-toc .toc-more{padding:8px 12px;font-size:var(--fs-xs);color:var(--soft);font-family:var(--font-mono)}
+.side-toc{
+  position:sticky;top:calc(var(--topbar-h) + 32px);align-self:start;
+  font-size:var(--fs-small);
+}
+.side-toc-heading{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--soft);margin:0 0 12px;
+}
+.side-toc ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--rule)}
+.side-toc li a{
+  display:block;padding:6px 0 6px 16px;color:var(--muted);
+  border-left:2px solid transparent;margin-left:-1px;
+  transition:color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease);
+}
+.side-toc li a:hover{color:var(--accent);border-left-color:var(--accent)}
+.side-toc li a .n{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);margin-right:8px}
+
+/* ── 正文元素 ─────────────────────── */
+.prose h2{
+  font-family:var(--font-display);font-weight:400;
+  font-size:var(--fs-h2);line-height:var(--lh-tight);color:var(--ink-strong);
+  margin:72px 0 8px;padding-top:0;scroll-margin-top:calc(var(--topbar-h) + 24px);
+}
+.prose h2 .sec-n{
+  display:block;font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:500;
+  letter-spacing:.14em;color:var(--accent);margin-bottom:10px;
+}
+.prose h3{
+  font-size:var(--fs-h3);font-weight:600;color:var(--ink-strong);
+  margin:40px 0 8px;scroll-margin-top:calc(var(--topbar-h) + 24px);
+}
+.prose p{margin:16px 0}
+.prose strong{color:var(--ink-strong)}
+.prose a{border-bottom:1px solid transparent;transition:border-color var(--dur-fast) var(--ease)}
+.prose a:hover{border-bottom-color:var(--accent)}
+.prose code{
+  font-family:var(--font-mono);font-size:.82em;
+  background:var(--paper-sunken);border:1px solid var(--rule);
+  border-radius:var(--radius-sm);padding:1px 6px;word-break:break-word;
+}
+.prose ul,.prose ol{padding-left:24px;margin:16px 0}
+.prose li{margin:6px 0}
+.prose li::marker{color:var(--accent)}
+
+/* 代码块 */
+.codeblock{
+  background:var(--code-bg);color:var(--code-fg);
+  border-radius:var(--radius-md);margin:24px 0;overflow:hidden;
+  box-shadow:var(--shadow-1);
+}
+.codeblock-head{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:8px 16px;border-bottom:1px solid rgba(255,255,255,.08);
+  font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--code-comment);
+}
+.codeblock pre{
+  margin:0;padding:16px;overflow-x:auto;
+  font-family:var(--font-mono);font-size:var(--fs-code);line-height:1.6;
+}
+.k{color:var(--code-keyword)}.s{color:var(--code-string)}.c{color:var(--code-comment)}
+.n{color:var(--code-number)}.f{color:var(--code-fn)}
+
+/* 洞察框 */
+.insight{
+  border-left:4px solid var(--accent);background:var(--paper-raised);
+  border-radius:0 var(--radius-md) var(--radius-md) 0;
+  box-shadow:var(--shadow-2);padding:20px 24px;margin:28px 0;
+}
+.insight-label{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px;
+}
+.insight p{margin:8px 0;font-size:var(--fs-body)}
+.insight p:last-child{margin-bottom:0}
+
+/* 表格 */
+.tbl-wrap{overflow-x:auto;margin:24px 0;border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised)}
+table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-width:640px}
+.tbl th{
+  font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:500;letter-spacing:.06em;
+  color:var(--soft);text-align:left;padding:10px 14px;border-bottom:1px solid var(--rule-strong);
+  white-space:nowrap;
+}
+.tbl td{padding:10px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:nth-child(even) td{background:var(--paper)}
+.tbl .num{font-family:var(--font-mono);white-space:nowrap}
+.tbl .lang-tag{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--muted)}
+
+/* 图例与条形图 */
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 20px;font-size:var(--fs-xs);color:var(--muted);font-family:var(--font-mono)}
+.legend .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.chart{margin:16px 0 32px}
+.chart-row{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:center;margin:10px 0}
+.chart-label{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--muted);text-align:right;white-space:nowrap}
+.chart-track{background:var(--paper-sunken);border-radius:var(--radius-sm);height:26px;overflow:hidden;display:flex}
+.chart-seg{height:100%;min-width:2px;position:relative}
+.chart-seg span{
+  position:absolute;right:6px;top:50%;transform:translateY(-50%);
+  font-family:var(--font-mono);font-size:10px;color:#fff;white-space:nowrap;
+}
+.chart-value{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);white-space:nowrap;margin-top:2px}
+.single-chart-row{display:grid;grid-template-columns:110px 1fr 72px;gap:12px;align-items:center;margin:10px 0}
+.single-bar{background:var(--paper-sunken);border-radius:var(--radius-sm);height:24px;overflow:hidden;position:relative}
+.single-fill{height:100%;background:var(--accent);border-radius:var(--radius-sm) 0 0 var(--radius-sm);opacity:.9}
+.single-num{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);white-space:nowrap}
+
+/* 快照表 */
+.snapshot-note{font-size:var(--fs-small);color:var(--muted)}
+
+/* 底部翻页 */
+.pager{
+  max-width:var(--page-max);margin:0 auto;padding:0 var(--pad-x) 72px;
+  display:grid;grid-template-columns:1fr 1fr;gap:16px;
+}
+.pager-card{
+  border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised);
+  padding:16px 20px;box-shadow:var(--shadow-1);
+  display:block;transition:border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease);
+}
+.pager-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pager-card .dir{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);display:block;margin-bottom:6px}
+.pager-card .name{color:var(--ink-strong);font-size:var(--fs-body)}
+.pager-card.is-disabled{opacity:.45;pointer-events:none}
+.pager-card.is-next{text-align:right}
+
+.footer{
+  border-top:1px solid var(--rule);padding:32px var(--pad-x) 48px;
+  max-width:var(--page-max);margin:0 auto;
+  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  font-size:var(--fs-xs);color:var(--soft);font-family:var(--font-mono);
+}
+
+@media(max-width:1100px){
+  .chapter-layout{grid-template-columns:1fr;gap:32px}
+  .chapter-toc{display:none}
+  .side-toc{position:static;border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised);padding:20px 24px}
+  .side-toc ol{border-left:none}
+  .side-toc li a{padding:5px 0;margin-left:0;border-left:none}
+}
+@media(max-width:640px){
+  .chart-row,.single-chart-row{grid-template-columns:84px 1fr;gap:8px}
+  .single-num{grid-column:2;justify-self:start}
+  .chart-label{font-size:10px}
+  .pager{grid-template-columns:1fr}
+  .crumb .here{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <nav class="crumb">
+    <a class="home" href="index.html">Agent 内核拆解<b>.</b></a>
+    <span class="sep">/</span>
+    <span class="here">M01 · 语言选型</span>
+  </nav>
+  <button class="theme-toggle" id="themeToggle" aria-label="切换明暗主题" title="切换明暗主题">
+    <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+    <svg class="icon-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+  </button>
+</header>
+
+<header class="chapter-head">
+  <p class="eyebrow">M01 · 源码学习</p>
+  <h1 class="chapter-title">语言选型</h1>
+  <p class="chapter-sub">五种语言的五条路线 —— <em>270 万行</em>实测代码给出的答案</p>
+  <div class="chapter-meta">
+    <span id="ch-meta-words">7930 字</span>
+    <span>阅读约 <span id="ch-meta-min">16</span> 分钟</span>
+    <span>数据快照 2026-12-14</span>
+    <span>样本：codex · hermes-agent · pi · ZCode · opencode</span>
+  </div>
+</header>
+
+<div class="chapter-layout">
+<aside class="chapter-toc" aria-label="章节目录">
+  <p class="chapter-toc-heading">章节目录</p>
+  <ol>
+    <li class="is-current"><a href="01-language.html"><span class="n">M01</span>第1章 · 语言选型</a></li>
+    <li><a href="02-agent-loop.html"><span class="n">M02</span>第2章 · Agent Loop</a></li>
+    <li><a href="03-model.html"><span class="n">M03</span>第3章 · 模型调用</a></li>
+    <li class="toc-more">第4章 工具系统 · 写作中</li>
+  </ol>
+</aside>
+<main class="prose">
+
+  <h2 id="sec-1"><span class="sec-n">§ 01</span>为什么第一课是语言选型</h2>
+  <p>
+    选语言从来不只是"哪个顺手"的问题。对智能体这类产品，语言在第一天就决定了四件事：
+    <strong>分发形态</strong>（用户怎么拿到你的程序）、<strong>性能上限</strong>（长会话跑几小时会不会越来越卡）、
+    <strong>生态位</strong>（离模型厂商的 SDK 和社区工具有多近）、以及<strong>团队模型</strong>（招什么人、社区怎么参与）。
+  </p>
+  <p>
+    幸运的是，这道题不存在"唯一正确答案"，但存在五个高质量的参考答案。
+    本章把五个当前主流的智能体——OpenAI 的 <strong>codex</strong>、Nous Research 的 <strong>hermes-agent</strong>、
+    earendil-works 的 <strong>pi</strong>、多端平台 <strong>ZCode</strong>，以及正在换语言的 <strong>opencode</strong>——
+    逐个拆开看它们的语言构成。结论先说：<strong>Rust、TypeScript、Python 三足鼎立，且没有一家是"纯"单语言项目</strong>，
+    连最纯粹的 pi 也留了一道 TSX 的细缝。
+  </p>
+
+  <h2 id="sec-2"><span class="sec-n">§ 02</span>五家总览：一张表看清选型</h2>
+  <p>先上数据。以下行数全部来自对本地克隆仓库的实测统计（口径见 <a href="#sec-8">§ 08</a>），不是 GitHub Language 页面的近似值。</p>
+
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead>
+      <tr><th>项目</th><th>总行数</th><th>主力语言</th><th>次级语言构成</th><th>工程组织</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>codex</strong><br><span class="lang-tag">openai</span></td>
+        <td class="num">327,472</td>
+        <td><span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c-rust);margin-right:6px;vertical-align:-1px"></span>Rust <span class="num">76.8%</span><br><span class="num">251,371 行</span></td>
+        <td>Python <span class="num">64,208</span>（官方 SDK + CI 脚本）<br>TypeScript <span class="num">11,893</span>（npm 安装壳）</td>
+        <td>Cargo workspace<br>数十个 crate</td>
+      </tr>
+      <tr>
+        <td><strong>hermes-agent</strong><br><span class="lang-tag">nousresearch</span></td>
+        <td class="num">578,221</td>
+        <td><span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c-py);margin-right:6px;vertical-align:-1px"></span>Python <span class="num">55.2%</span><br><span class="num">319,461 行</span></td>
+        <td>TSX <span class="num">253,427</span>（桌面端界面）<br>Rust <span class="num">5,228</span>（Tauri 安装器）</td>
+        <td>uv + pyproject<br>apps/ 多应用</td>
+      </tr>
+      <tr>
+        <td><strong>pi</strong><br><span class="lang-tag">earendil-works</span></td>
+        <td class="num">237,948</td>
+        <td><span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c-ts);margin-right:6px;vertical-align:-1px"></span>TypeScript <span class="num">99.6%</span><br><span class="num">237,094 行</span></td>
+        <td>TSX <span class="num">854</span>（几乎为零）</td>
+        <td>npm workspaces<br>9 个包</td>
+      </tr>
+      <tr>
+        <td><strong>ZCode</strong></td>
+        <td class="num">614,442</td>
+        <td><span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c-ts);margin-right:6px;vertical-align:-1px"></span>TypeScript <span class="num">51.8%</span> + TSX <span class="num">45.3%</span><br><span class="num">596,950 行</span></td>
+        <td>Python <span class="num">17,492</span>（构建/测试脚本）<br>Kotlin / Swift 各零星</td>
+        <td>pnpm monorepo<br>22 个包</td>
+      </tr>
+      <tr>
+        <td><strong>opencode</strong><br><span class="lang-tag">sst</span></td>
+        <td class="num">944,398</td>
+        <td><span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c-rust);margin-right:6px;vertical-align:-1px"></span>Rust <span class="num">59.1%</span><br><span class="num">558,468 行</span></td>
+        <td>TypeScript <span class="num">219,751</span> + TSX <span class="num">164,215</span>（现役实现）<br>Python <span class="num">1,964</span></td>
+        <td>Bun + turbo<br>30 个包</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>语言构成：100% 堆叠图</h3>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--c-rust)"></span>Rust</span>
+    <span><span class="sw" style="background:var(--c-ts)"></span>TypeScript</span>
+    <span><span class="sw" style="background:var(--c-tsx)"></span>TSX</span>
+    <span><span class="sw" style="background:var(--c-py)"></span>Python</span>
+    <span><span class="sw" style="background:var(--c-other)"></span>其他</span>
+  </div>
+  <div class="chart">
+    <div class="chart-row">
+      <span class="chart-label">codex</span>
+      <div class="chart-track">
+        <div class="chart-seg" style="width:76.8%;background:var(--c-rust)"><span>76.8%</span></div>
+        <div class="chart-seg" style="width:19.6%;background:var(--c-py)"></div>
+        <div class="chart-seg" style="width:3.6%;background:var(--c-ts)"></div>
+      </div>
+    </div>
+    <div class="chart-row">
+      <span class="chart-label">hermes-agent</span>
+      <div class="chart-track">
+        <div class="chart-seg" style="width:55.2%;background:var(--c-py)"><span>55.2%</span></div>
+        <div class="chart-seg" style="width:43.8%;background:var(--c-tsx)"><span>43.8%</span></div>
+        <div class="chart-seg" style="width:1.0%;background:var(--c-rust)"></div>
+      </div>
+    </div>
+    <div class="chart-row">
+      <span class="chart-label">pi</span>
+      <div class="chart-track">
+        <div class="chart-seg" style="width:99.6%;background:var(--c-ts)"><span>99.6%</span></div>
+        <div class="chart-seg" style="width:0.4%;background:var(--c-tsx)"></div>
+      </div>
+    </div>
+    <div class="chart-row">
+      <span class="chart-label">ZCode</span>
+      <div class="chart-track">
+        <div class="chart-seg" style="width:51.8%;background:var(--c-ts)"><span>51.8%</span></div>
+        <div class="chart-seg" style="width:45.3%;background:var(--c-tsx)"><span>45.3%</span></div>
+        <div class="chart-seg" style="width:2.9%;background:var(--c-py)"></div>
+      </div>
+    </div>
+    <div class="chart-row">
+      <span class="chart-label">opencode</span>
+      <div class="chart-track">
+        <div class="chart-seg" style="width:59.1%;background:var(--c-rust)"><span>59.1%</span></div>
+        <div class="chart-seg" style="width:23.3%;background:var(--c-ts)"><span>23.3%</span></div>
+        <div class="chart-seg" style="width:17.4%;background:var(--c-tsx)"><span>17.4%</span></div>
+        <div class="chart-seg" style="width:0.2%;background:var(--c-py)"></div>
+      </div>
+    </div>
+  </div>
+
+  <h3>代码体量对比</h3>
+  <div class="chart">
+    <div class="single-chart-row">
+      <span class="chart-label">opencode</span>
+      <div class="single-bar"><div class="single-fill" style="width:100%"></div></div>
+      <span class="single-num">94.4 万行</span>
+    </div>
+    <div class="single-chart-row">
+      <span class="chart-label">ZCode</span>
+      <div class="single-bar"><div class="single-fill" style="width:65%"></div></div>
+      <span class="single-num">61.4 万行</span>
+    </div>
+    <div class="single-chart-row">
+      <span class="chart-label">hermes-agent</span>
+      <div class="single-bar"><div class="single-fill" style="width:61.2%"></div></div>
+      <span class="single-num">57.8 万行</span>
+    </div>
+    <div class="single-chart-row">
+      <span class="chart-label">codex</span>
+      <div class="single-bar"><div class="single-fill" style="width:34.7%"></div></div>
+      <span class="single-num">32.7 万行</span>
+    </div>
+    <div class="single-chart-row">
+      <span class="chart-label">pi</span>
+      <div class="single-bar"><div class="single-fill" style="width:25.2%"></div></div>
+      <span class="single-num">23.8 万行</span>
+    </div>
+  </div>
+
+  <div class="insight">
+    <p class="insight-label">⚡ 速览结论</p>
+    <p>三个语言阵营恰好对应三种产品形态：<strong>做 CLI 工具的选了 Rust</strong>（codex，以及 opencode 的迁移方向），
+    <strong>做平台的选了 TypeScript</strong>（pi、ZCode），<strong>贴着 AI 生态做扩展性的选了 Python</strong>（hermes-agent）。
+    而 opencode 两头都有——因为它正在从后者迁往前者。</p>
+  </div>
+
+  <h2 id="sec-3"><span class="sec-n">§ 03</span>codex —— Rust 本体，三语言外壳</h2>
+  <p>
+    打开 codex 仓库，第一眼是 <code>codex-rs/</code>：一个包含数十个 crate 的 Cargo workspace。
+    切分粒度值得注意——不是"一个大 crate"，而是按职责切成基础设施、协议、功能三层：
+  </p>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>codex-rs/Cargo.toml · workspace members（节选）</span><span>Rust</span></div>
+    <pre><span class="c"># 基础设施：自己造的底层轮子</span>
+<span class="s">"ansi-escape"</span>  <span class="s">"apply-patch"</span>  <span class="s">"async-utils"</span>  <span class="s">"bwrap"</span>
+<span class="c"># 协议与服务边界</span>
+<span class="s">"app-server"</span>  <span class="s">"app-server-protocol"</span>  <span class="s">"backend-client"</span>  <span class="s">"cloud-client"</span>
+<span class="c"># Agent 功能域</span>
+<span class="s">"agent-graph-store"</span>  <span class="s">"agent-identity"</span>  <span class="s">"agent-roles"</span>  <span class="s">"code-mode"</span></pre>
+  </div>
+  <p>
+    另外 7.6 万行非 Rust 代码各司其职，没有一行参与内核逻辑：
+  </p>
+  <ul>
+    <li>
+      <strong>TypeScript 1.2 万行</strong>——只存在于 <code>codex-cli/</code>。
+      这个 <code>@openai/codex</code> npm 包的 bin 入口是一个下载器：检测平台后拉取预编译的 Rust 二进制。
+      <strong>用生态最广的分发渠道，装性能最强的本体</strong>，这是 Rust CLI 产品的标准发布姿势。
+    </li>
+    <li>
+      <strong>Python 6.4 万行</strong>——主体是 <code>sdk/python/</code> 下的官方 Python SDK，
+      其余是 CI 脚本和 <code>third_party/voice</code>。Python 在这里不是实现语言，
+      而是<strong>面向 AI 生态的"外交语言"</strong>：模型厂商的生态说 Python，codex 就递上一份 Python SDK。
+    </li>
+  </ul>
+  <div class="insight">
+    <p class="insight-label">⚡ 本节洞察</p>
+    <p>codex 的语言策略是<strong>核心与外壳彻底分离</strong>：Rust 只做内核（性能、内存安全、单二进制），
+    TypeScript 只做分发壳，Python 只做生态接口。每种语言都被限制在它最擅长的那一层，不越界。</p>
+  </div>
+
+  <h2 id="sec-4"><span class="sec-n">§ 04</span>hermes-agent —— Python 内核 + TSX 界面</h2>
+  <p>
+    hermes-agent（Nous Research，自述"会自我改进的 AI agent"）是五家中唯一的 Python 内核。
+    31.9 万行 <code>.py</code> 构成 agent 主体，依赖管理非常有特点——pyproject.toml 里所有直接依赖
+    <strong>全部精确锁版本（<code>==x.y.z</code>，不接受范围）</strong>，注释里写明了原因：PyPI 曾出现过供应链投毒事件，
+    范围版本会在无人工审查的情况下把新版本带进来。连 Python 版本上限 <code>&lt;3.14</code> 都是刻意卡死的：
+  </p>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>pyproject.toml · 节选</span><span>Python / uv</span></div>
+    <pre><span class="c"># Upper bound is load-bearing, not cosmetic.</span>
+<span class="c"># ... otherwise [uv] will select 3.14, where Rust-backed transitives</span>
+<span class="c"># (e.g. pydantic-core) have no cp314 wheel yet and fall back to a</span>
+<span class="c"># maturin source build that fails.</span>
+<span class="k">requires-python</span> = <span class="s">"&gt;=3.11,&lt;3.14"</span>
+<span class="c"># Core — every direct dep is exact-pinned to ==X.Y.Z (no ranges).</span></pre>
+  </div>
+  <p>
+    界面部分则完全是另一个世界：<strong>25.3 万行 TSX</strong> 集中在 <code>apps/desktop</code>，
+    是一个完整的桌面应用前端；而全仓库仅有的 5,228 行 Rust，
+    全部位于 <code>apps/bootstrap-installer/src-tauri</code>——用 Tauri 做的安装引导器。
+    也就是说，hermes 里的 Rust 不是为了性能，而是为了<strong>桌面分发的工程惯例</strong>。
+  </p>
+  <div class="insight">
+    <p class="insight-label">⚡ 本节洞察</p>
+    <p>hermes 展示了<strong>"内核语言"与"产品语言"分治</strong>：内核用 Python（AI 生态亲和、迭代快、技能系统用 Python 写最自然），
+    界面用 TSX（组件生态成熟）。两者分属不同目录、不同构建链、互不渗透。
+    看架构时先问：<strong>agent loop 跑在哪门语言里？</strong>她的答案是 Python。</p>
+  </div>
+
+  <h2 id="sec-5"><span class="sec-n">§ 05</span>pi —— 一门 TypeScript 走到底</h2>
+  <p>
+    pi 是五家中<strong>唯一接近纯单语言</strong>的项目：23.7 万行 TypeScript 占 99.6%，
+    TSX 只有 854 行——连终端 UI（<code>packages/tui</code>）都是纯 TS 写的。
+    工程上是 9 个包的 npm workspaces monorepo，切分逻辑同样值得细看：
+  </p>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>packages/ · 一条从协议到 UI 的完整链路</span><span>TypeScript</span></div>
+    <pre>agent        <span class="c"># agent loop：让模型转起来的引擎</span>
+ai           <span class="c"># 模型调用层：多 provider 适配</span>
+protocol     <span class="c"># 协议与类型：全链路共享的类型定义</span>
+client       <span class="c"># 协议的客户端实现</span>
+server       <span class="c"># 服务端</span>
+coding-agent <span class="c"># 编码智能体主体（pi 本体）</span>
+storage      <span class="c"># 会话存储（sqlite-node）</span>
+tui          <span class="c"># 终端界面：纯 TS 实现</span>
+evals        <span class="c"># 评测</span></pre>
+  </div>
+  <p>
+    单一语言的红利在这里兑现得非常彻底：<code>protocol</code> 包定义的类型，
+    从服务端一路复用到 TUI，<strong>一份类型贯通全链路</strong>，不存在跨语言接口的转换层与失真。
+    代价同样明确：放弃了原生执行性能，也放弃了"发一个二进制"的分发方式——用户必须先有 Node/Bun 运行时。
+  </p>
+  <div class="insight">
+    <p class="insight-label">⚡ 本节洞察</p>
+    <p>pi 证明了一件事：<strong>如果产品形态是"可嵌入的 SDK/运行时"而非"独立桌面/CLI 工具"，
+    全栈同构 TypeScript 的开发效率优势压倒一切</strong>。23.8 万行的总规模是五家中最小的——
+    单语言 + 强类型 + monorepo，本身就是一种控制复杂度的架构手段。</p>
+  </div>
+
+  <h2 id="sec-6"><span class="sec-n">§ 06</span>ZCode —— TypeScript 多端全家桶</h2>
+  <p>
+    ZCode 是五家中<strong>体量最大</strong>（61.4 万行）的，也是 TS 阵营的"重量级代表"：
+    TS + TSX 合计 59.7 万行（97%），跑在一个 22 包的 pnpm monorepo 里。
+    它和 pi 的差别在于<strong>产品形态</strong>：pi 是单一 CLI/SDK，ZCode 是平台——
+    包结构里同时存在 server、web、desktop、android、cli：
+  </p>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>packages/ · 22 个包（节选）</span><span>TypeScript</span></div>
+    <pre>server   desktop   web   android      <span class="c"># 多端形态</span>
+rpc      plugin-api   provider   protocol   <span class="c"># 协议与扩展层</span>
+ui       shared   design-runtime   stream-animate  <span class="c"># 共享 UI 资产</span>
+zcode-cua   session-control   services   e2e-report  <span class="c"># 能力域</span></pre>
+  </div>
+  <p>
+    TSX 占比高达 45%（27.9 万行），直观反映出多端 UI 的体量。而那 1.7 万行 Python 只是构建与测试脚本；
+    Kotlin、Swift 加起来不到 10 个文件（Android 壳）。
+    <strong>除了必须原生的端壳，一切皆 TS</strong>——类型、协议、组件在四个端之间全量复用，
+    这是 TS 多端红利兑现到极致的样子。
+  </p>
+  <div class="insight">
+    <p class="insight-label">⚡ 本节洞察</p>
+    <p>pi 和 ZCode 是 TS 阵营的两极：<strong>pi 用 TS 做减法（最小单语言内核），ZCode 用 TS 做乘法（多端全量复用）</strong>。
+    选择哪一极，取决于你的产品是一把"工具"，还是一个"平台"。</p>
+  </div>
+
+  <h2 id="sec-7"><span class="sec-n">§ 07</span>opencode —— 一场正在发生的迁移</h2>
+  <p>
+    opencode 是本章最珍贵的样本：它<strong>同时保留了新旧两代实现</strong>，让我们能同屏观察一次语言选型的"翻盘"。
+    Bun + turbo 管着 30 个包；生产实现至今仍是 TypeScript（core / server / sdk / protocol / tui，合计 38.4 万行），
+    但 Rust 侧已经堆到了 55.8 万行——<strong>总量上后来居上</strong>：
+  </p>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>packages/ · 新旧同仓</span><span>TS → Rust</span></div>
+    <pre>ai        <span class="c"># TS 现役：模型调用层</span>
+<span class="k">ai-rs</span>     <span class="c"># Rust 重写：opencode-ai crate（providers / protocols）</span>
+cli       <span class="c"># TS 现役 CLI</span>
+<span class="k">cli-rs</span>    <span class="c"># Rust 重写：CLI + TUI（dialogs / 全新终端 UI）</span>
+core  server  sdk  protocol  tui   <span class="c"># TS 现役核心栈</span></pre>
+  </div>
+  <p>
+    迁移的节奏可以从提交历史里读出来：自 2025 年 9 月以来，提交信息中提及 rust 的次数超过 90 次，
+    <code>ai-rs</code> 与 <code>cli-rs</code> 持续吸收原 TS 包的职责。值得注意的是迁移的<strong>手法</strong>——
+    不是另起仓库推倒重来，而是<strong>新旧同仓、按包替换</strong>：<code>ai</code> 与 <code>ai-rs</code> 并存，
+    消费方逐个切换，TS 版在替换完成前始终是可回退的保底。
+  </p>
+  <div class="insight">
+    <p class="insight-label">⚡ 本节洞察</p>
+    <p>opencode 用真金白银投了两次票：<strong>先选 TS 快速起跑，再迁 Rust 换取分发与性能</strong>。
+    这条"TS 起步、Rust 收尾"的路径隐含一个判断——agent 产品的护城河在迭代速度（早期）和单机体验（成熟期）分两阶段变化，
+    语言也应该跟着换。同时它示范了大规模换语言的安全姿势：同仓共存、增量替换、随时可回退。</p>
+  </div>
+
+  <h2 id="sec-8"><span class="sec-n">§ 08</span>统计口径：数字是怎么来的</h2>
+  <p>本章所有数字可在本地一分钟内复现。统计方法：</p>
+  <div class="codeblock">
+    <div class="codeblock-head"><span>统计命令</span><span>bash</span></div>
+    <pre><span class="c"># 以 hermes-agent 的 Python 为例</span>
+find hermes-agent -type f -name <span class="s">"*.py"</span> \
+  -not -path <span class="s">"*/node_modules/*"</span> -not -path <span class="s">"*/.git/*"</span> \
+  -not -path <span class="s">"*/dist/*"</span>     -not -path <span class="s">"*/target/*"</span> \
+  -not -path <span class="s">"*/.venv/*"</span>    -not -path <span class="s">"*/build/*"</span> \
+  | xargs wc -l</pre>
+  </div>
+  <ul>
+    <li><strong>排除项</strong>：node_modules、.git、dist、target、.venv、build、release 等依赖目录与构建产物。</li>
+    <li><strong>快照时间</strong>：各仓库为本地克隆时点，非同一天——codex 2026-10-30、hermes-agent 2026-09-23、pi 2026-08-21、ZCode 2026-11-11、opencode 2026-12-14。跨仓对比看的是量级与构成，不追精确排名。</li>
+    <li><strong>已知误差</strong>：opencode 的 Rust 行数包含少量生成代码（如 desktop 插件运行时的 <code>src/generated/services</code>）；codex 的 Python 含约三分之一 CI 脚本。行数永远不等于工作量，本系列只把它当<strong>工程重心的指南针</strong>用。</li>
+    <li><strong>TSX 处理</strong>：TSX 是 TypeScript 的方言，图表中单独着色、统计中计入 TS 阵营。</li>
+  </ul>
+
+  <h2 id="sec-9"><span class="sec-n">§ 09</span>选型洞察：四条规律</h2>
+  <p>把五家的选择放回一张桌子上，规律自己浮出来：</p>
+  <div class="insight">
+    <p class="insight-label">⚡ 规律一 · 分发形态决定内核语言</p>
+    <p>要"发一个二进制塞给用户"→ Rust（codex 现役、opencode 迁移方向）：启动快、内存安全、无运行时依赖。
+    要"平台化、多端复用"→ TypeScript（pi、ZCode）。
+    要"贴着 AI 生态做库与扩展"→ Python（hermes-agent）：<strong>模型厂商的生态说 Python</strong>。</p>
+  </div>
+  <div class="insight">
+    <p class="insight-label">⚡ 规律二 · 区分内核语言与产品语言</p>
+    <p>hermes 的 TSX 大头、ZCode 的 TSX 半壁，都是<strong>界面</strong>而非 agent 内核。
+    判断一个智能体真正的语言底色，去看 agent loop 所在的那门语言，而不是仓库首页的 Language 占比饼图。</p>
+  </div>
+  <div class="insight">
+    <p class="insight-label">⚡ 规律三 · 三门语言是分工，不是竞争</p>
+    <p>Rust 是<strong>分发与性能的保险单</strong>，TypeScript 是<strong>多端复用的最大公约数</strong>，
+    Python 是<strong>AI 生态的普通话</strong>。codex 三者全用且各安其位，是这套分工论最好的注脚。</p>
+  </div>
+  <div class="insight">
+    <p class="insight-label">⚡ 规律四 · 换语言的正确姿势是渐进迁移</p>
+    <p>opencode 的"新旧同仓、按包替换"把换语言的风险拆成了可回退的小步。
+    直接推倒重写仓的方案，在五家样本中没有出现——<strong>头部项目不做大爆炸重写</strong>。</p>
+  </div>
+
+  <h2 id="sec-10"><span class="sec-n">§ 10</span>给 olympus 的启示</h2>
+  <p>
+    这套笔记诞生于 olympus（AI 智能体开发项目）的启动阶段，所以每一章收尾都会回答同一个问题：
+    <strong>这一章对 olympus 意味着什么？</strong>
+  </p>
+  <ul>
+    <li><strong>先定分发形态，再定语言</strong>。olympus 是 CLI 工具、常驻服务，还是桌面产品？
+    答案不同，内核语言的选择完全不同——这一步没有默认选项。</li>
+    <li><strong>内核与界面分开选型</strong>。哪怕界面用 TS/TSX，也不代表 agent 内核要跟着选；
+    hermes 已经示范了两者分治可以走多远。</li>
+    <li><strong>协议与类型尽早独立成包</strong>。pi 的 <code>protocol</code> 包是全链路复用的枢纽；
+    无论 olympus 最终选什么语言，这个结构决策都值得照抄。</li>
+    <li><strong>为换语言留后路</strong>。opencode 的同仓迁移说明：选型不是终身制，
+    但要迁移得起，前提是模块边界从第一天就切干净。</li>
+  </ul>
+  <h2 id="sec-11"><span class="sec-n">§ 11</span>我的选型：Go 后端 + TypeScript 前端</h2>
+  <p>
+    前面十节都在读别人的答案，这一节给出 olympus 自己的：<strong>后端 Go，前端 TypeScript</strong>。
+    这个组合不在五家样本里——结构上最接近的参照是 hermes 的「内核 + 界面分治」，只是把 Python 换成 Go；
+    而 Go 恰好是五家头部样本中唯一缺席的主流语言。缺席的原因值得复读一遍：
+    <strong>头部 agent 的核心资产是内核，内核拼迭代速度，所以它们倒向了 TS/Python；
+    而 Go 在 LLM 世界赢的是服务层（Ollama 后端即 Go）</strong>——olympus 的「服务 + Web」形态，
+    恰好站在这两个事实的交集上。
+  </p>
+
+  <h3>决策矩阵：四个候选，五个维度</h3>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead>
+      <tr><th>候选方案</th><th>参照样本</th><th>内核迭代</th><th>前端协同</th><th>部署形态</th><th>并发模型</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>TypeScript 全栈</td>
+        <td><span class="lang-tag">pi / ZCode</span></td>
+        <td>★★★★★</td>
+        <td>同构最优</td>
+        <td>Node 服务</td>
+        <td>够用</td>
+      </tr>
+      <tr>
+        <td>Python 内核 + TS 前端</td>
+        <td><span class="lang-tag">hermes</span></td>
+        <td>★★★★★</td>
+        <td>跨语言</td>
+        <td>Python 服务</td>
+        <td>一般</td>
+      </tr>
+      <tr>
+        <td><strong>Go 后端 + TS 前端（选定）</strong></td>
+        <td><span class="lang-tag">结构参照 hermes</span></td>
+        <td>★★★☆</td>
+        <td>跨语言 · codegen</td>
+        <td><strong>单二进制</strong></td>
+        <td><strong>最强</strong></td>
+      </tr>
+      <tr>
+        <td>Rust 内核</td>
+        <td><span class="lang-tag">codex / opencode</span></td>
+        <td>★★</td>
+        <td>跨语言</td>
+        <td>单二进制</td>
+        <td>强</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="insight">
+    <p class="insight-label">⚡ 为什么放弃「默认最优」的 TS 全栈</p>
+    <p><strong>① 部署体验即产品卖点</strong>——自部署场景下「一条命令、一个 20MB 镜像」是杀手锏，
+    <code>go:embed</code> 还能把前端构建产物打进同一个二进制，TS 全栈没有这个形态。
+    <strong>② 并发是核心负载</strong>——多会话 × 每会话 SSE 长连接 × 后台工具任务，goroutine 是主场。
+    <strong>③ 主观偏好是正当权重</strong>——写自己想写的语言本身就是可持续的开发动力；
+    单人项目里，这一条的权重不比任何技术参数低。</p>
+  </div>
+
+  <h3>两笔税，和它们的缓解方案</h3>
+  <p>选 Go 相对 TS 全栈要交两笔税，都必须在架构上预置缓解，而不是事后补救：</p>
+  <ul>
+    <li>
+      <strong>跨语言协议税</strong>——pi 靠一个 <code>protocol</code> 包让类型全链路共享，这里做不到。
+      缓解：<strong>OpenAPI / JSON Schema 作为单一事实源</strong>，codegen 生成 Go 与 TS 两侧类型；
+      协议变更固定走「改 schema → 生成 → 两端对齐」的流水线，<strong>禁止手写两侧类型</strong>。
+    </li>
+    <li>
+      <strong>内核迭代节奏税</strong>——Go 改一行要过编译器。缓解：把 agent 内核写成<strong>不碰 HTTP 的纯库</strong>
+      （<code>go test</code> 秒级反馈，配合 air 热重载），并把「天天改」的提示词、工具 schema 放进
+      <strong>配置与数据</strong>而非硬编码——让编译器远离迭代最频繁的那一层。
+    </li>
+  </ul>
+
+  <div class="codeblock">
+    <div class="codeblock-head"><span>olympus · 目标仓库结构</span><span>Go + TypeScript</span></div>
+    <pre>olympus/
+├── protocol/              <span class="c"># 单一事实源：OpenAPI / JSON Schema → codegen 两侧类型</span>
+├── backend/               <span class="c"># Go</span>
+│   ├── cmd/olympus/       <span class="c"># 入口：HTTP/SSE 服务 + go:embed(frontend/dist)</span>
+│   ├── internal/agent/    <span class="c"># agent loop 纯库：不碰 HTTP，可独立测试</span>
+│   ├── internal/tool/     <span class="c"># 工具注册与执行</span>
+│   └── internal/store/    <span class="c"># 会话持久化</span>
+└── frontend/              <span class="c"># TypeScript + React + Vite</span>
+    └── src/api/           <span class="c"># codegen 产物：类型与客户端，禁止手改</span></pre>
+  </div>
+
+  <div class="insight">
+    <p class="insight-label">⚡ 翻转条款 · 何时重审这个选型</p>
+    <p><strong>①</strong> 若「自进化技能系统」类卖点成立、深度依赖 Python ML 生态 → 内核重审 Python（hermes 路线）。
+    <strong>②</strong> 若内核迭代速度真成为瓶颈、而部署诉求弱化 → 收敛回 TS 全栈（协议 schema 可平移，沉没成本有限）。
+    <strong>③</strong> 长期演进选项：agent 逻辑稳定后，按 opencode 模式对稳定层做静态语言替换——
+    <strong>今天切干净的包边界，就是那天的换语言自由</strong>。</p>
+  </div>
+
+  <p style="margin-top:32px">
+    选型已定，下一章钻进让模型转动起来的引擎——agent loop：五家各自的循环长什么样，以及 olympus 该怎么抄。
+  </p>
+
+</main>
+
+<aside class="side-toc" aria-label="本章目录">
+  <p class="side-toc-heading">本页大纲</p>
+  <ol>
+    <li><a href="#sec-1"><span class="n">01</span>为什么第一课是语言选型</a></li>
+    <li><a href="#sec-2"><span class="n">02</span>五家总览：一张表看清选型</a></li>
+    <li><a href="#sec-3"><span class="n">03</span>codex —— Rust 本体，三语言外壳</a></li>
+    <li><a href="#sec-4"><span class="n">04</span>hermes-agent —— Python 内核 + TSX 界面</a></li>
+    <li><a href="#sec-5"><span class="n">05</span>pi —— 一门 TypeScript 走到底</a></li>
+    <li><a href="#sec-6"><span class="n">06</span>ZCode —— TypeScript 多端全家桶</a></li>
+    <li><a href="#sec-7"><span class="n">07</span>opencode —— 一场正在发生的迁移</a></li>
+    <li><a href="#sec-8"><span class="n">08</span>统计口径：数字是怎么来的</a></li>
+    <li><a href="#sec-9"><span class="n">09</span>选型洞察：四条规律</a></li>
+    <li><a href="#sec-10"><span class="n">10</span>给 olympus 的启示</a></li>
+    <li><a href="#sec-11"><span class="n">11</span>我的选型：Go 后端 + TS 前端</a></li>
+  </ol>
+</aside>
+</div>
+
+<nav class="pager">
+  <a class="pager-card" href="index.html">
+    <span class="dir">← 上一页</span>
+    <span class="name">返回书目录</span>
+  </a>
+  <span class="pager-card is-next is-disabled">
+    <span class="dir">下一页 →</span>
+    <span class="name">第2章 · 写作中</span>
+  </span>
+</nav>
+
+<footer class="footer">
+  <span>Agent 内核拆解 · 源码学习笔记</span>
+  <span>数据快照 2026-12-14 · 基于本地克隆仓库实测</span>
+</footer>
+
+<script>
+(function(){
+  var btn=document.getElementById('themeToggle');
+  btn.addEventListener('click',function(){
+    var root=document.documentElement;
+    var next=root.getAttribute('data-theme')==='dark'?'light':'dark';
+    root.setAttribute('data-theme',next);
+    try{localStorage.setItem('agent-notes-theme',next)}catch(e){}
+  });
+})();
+</script>
+</body>
+</html>
