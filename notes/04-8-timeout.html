@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="第4章 工具系统 4.8 超时、取消与长任务 —— 五家智能体源码级拆解与 olympus 决策">
-<title>4.8 超时、取消与长任务 · 第4章 工具系统</title>
+<meta name="description" content="第4章 工具系统 4.8 超时与取消 —— 五家智能体的做法与 olympus 决策">
+<title>4.8 超时与取消 · 第4章 工具系统</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -297,6 +297,38 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 .sec-card .name{display:block;color:var(--ink-strong);font-size:var(--fs-body);margin:2px 0 6px}
 .sec-card .desc{display:block;font-size:var(--fs-xs);color:var(--muted);line-height:1.6;margin-bottom:8px}
 @media(max-width:760px){.sec-nav{grid-template-columns:1fr}}
+
+/* section 12: 小章组件 */
+/* 小章页：阅读路线与小结 */
+.takeaways{margin:20px 0 28px;padding:18px 22px;background:var(--paper-raised);
+  border:1px solid var(--rule);border-radius:var(--radius-md)}
+.takeaways-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.takeaways ol,.takeaways ul{margin:0;padding-left:1.4em}
+.takeaways li{margin:6px 0}
+
+/* 流派标题与项目标签 */
+.prose h4{font-size:var(--fs-body);font-weight:600;color:var(--ink-strong);
+  margin:36px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}
+.proj{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  color:var(--soft);border:1px solid var(--rule-strong);border-radius:3px;
+  padding:0 6px;margin-left:4px;vertical-align:middle;font-weight:400}
+
+/* 流派字段：做法 / 为什么 / 关键细节 / 代价 */
+.fields{margin:12px 0 0;padding:0}
+.fields dt{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.06em;
+  color:var(--soft);margin-top:12px}
+.fields dd{margin:4px 0 0;font-size:var(--fs-body)}
+.fields dd ul{margin:6px 0 0;padding-left:1.4em}
+
+/* 本节小结 */
+.recap{margin:32px 0 8px;padding:18px 22px;border-top:2px solid var(--accent)}
+.recap-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.recap ol{margin:0;padding-left:1.4em}
+.recap .next{margin-top:12px;color:var(--muted);font-size:var(--fs-small)}
+.side-toc li.sub{padding-left:14px}
+.side-toc li.sub a{font-size:var(--fs-small)}
 </style>
 </head>
 <body>
@@ -305,7 +337,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   <nav class="crumb">
     <a class="home" href="index.html">Agent 内核拆解<b>.</b></a>
     <span class="sep">/</span>
-    <span class="here">M04 · 4.8 超时、取消与长任务</span>
+    <span class="here">M04 · 4.8 超时与取消</span>
   </nav>
   <button class="theme-toggle" id="themeToggle" aria-label="切换明暗主题" title="切换明暗主题">
     <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
@@ -313,13 +345,14 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   </button>
 </header>
 
+
 <header class="chapter-head">
   <p class="eyebrow">M04 · 第4章 工具系统 · 小章 4.8</p>
-  <h1 class="chapter-title">超时、取消与长任务</h1>
-  <p class="chapter-sub">长任务有三个归宿——<em>暂停计时</em>、<em>转后台</em>、<em>会话化</em>；取消信号必须逐层传播到子进程，ESC 按下要真的停。</p>
+  <h1 class="chapter-title">超时与取消</h1>
+  <p class="chapter-sub">长任务有三种归宿：暂停计时、转后台、会话化。取消信号要逐层传到子进程，按下 ESC 以后进程要真的停下。</p>
   <div class="chapter-meta">
-    <span id="ch-meta-words">1345 字</span>
-    <span>阅读约 <span id="ch-meta-min">3</span> 分钟</span>
+    <span id="ch-meta-words">2066 字</span>
+    <span>阅读约 <span id="ch-meta-min">4</span> 分钟</span>
     <span>第4章 · 17 个小章</span>
     <span>数据快照 2026-12-18</span>
   </div>
@@ -360,106 +393,157 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 </aside>
 <main class="prose">
 
+<div class="takeaways" id="sec-4-8-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>超时要区分“provider 挂了”和“我们自己在排队”。把排队时间计入超时，会把健康的请求误判为卡死。</li>
+    <li>长任务有三种归宿：暂停计时（ZCode）、转后台（hermes、opencode）、会话化（codex）。三种做法都要求基础设施替模型管理等待。</li>
+    <li>取消必须传到子进程。olympus 一期用 300 秒默认超时加转后台，会话式 shell 留到二期。</li>
+  </ol>
+</div>
+
 <h3 id="sec-4-8-why">问题</h3>
-  <p>
-    <code>npm install</code> 跑八分钟：前台干等浪费窗口，一刀切超时又会杀掉健康的慢任务。
-    用户按下 ESC，子进程还挂在后台占着端口——取消没有传播到底。
-    还有一种更隐蔽的误判：工具内部的模型请求在限流队列里排队，计时器却在照走——
-    把"我们的队列长"误判成"工具卡死"。ZCode 的注释里有真实事故：deep-research 场景
-    连续七次被 cancel，全是排队冤案。
-  </p>
+<p>一条 <code>npm install</code> 要跑八分钟。前台干等，窗口被占满；一刀切的超时又会杀掉还在正常工作的慢任务。用户按下 ESC，子进程却仍挂在后台占着端口，取消没有传到底。</p>
+<p>还有一种更隐蔽的误判。工具内部的模型请求在限流队列中排队，计时器照常走。超时于是把“我们的队列长”误判成“工具卡死”。ZCode 的代码注释记录了这类事故：deep-research 场景连续七次被取消，全是排队造成的误判。</p>
+<p>上一节的调度决定了调用何时开始。开始之后，这一节要回答三个问题：</p>
+<ul>
+  <li>超时应该计量工具的实际运行时间，还是把排队时间也算进去？</li>
+  <li>长任务超过上限时，是拒绝、杀掉，还是交给别的机制？</li>
+  <li>用户取消以后，取消信号怎样到达子进程？</li>
+</ul>
 
-  <h3 id="sec-4-8-fig">一图看懂</h3>
-  <figure class="figure" id="fig-4-8-1">
-    <p class="insight-label">图 4.8-1 · 一条跑八分钟的命令，三种归宿</p>
-    <svg viewBox="0 0 880 310" role="img" aria-label="长任务的三种归宿">
-      <defs>
-        <marker id="ah48" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-          <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
-        </marker>
-      </defs>
-      <rect x="25" y="122" width="130" height="56" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
-      <text x="90" y="145" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">npm install</text>
-      <text x="90" y="163" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">8 分钟</text>
-      <text x="240" y="48" style="fill:var(--ink);font-size:12.5px;font-weight:600">会话化（codex）</text>
-      <rect x="240" y="60" width="220" height="48" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="350" y="80" text-anchor="middle" style="fill:var(--ink);font-size:12px">exec_command 跑在 PTY</text>
-      <text x="350" y="98" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">立即返回输出或 session_id</text>
-      <rect x="560" y="60" width="260" height="48" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="690" y="80" text-anchor="middle" style="fill:var(--ink);font-size:12px">write_stdin 增量拉取</text>
-      <text x="690" y="98" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">yield_time_ms / max_output_tokens 分页</text>
-      <text x="240" y="143" style="fill:var(--ink);font-size:12.5px;font-weight:600">转后台（hermes · opencode）</text>
-      <rect x="240" y="155" width="220" height="48" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="350" y="175" text-anchor="middle" style="fill:var(--ink);font-size:12px">前台超时（600s / 10min）</text>
-      <text x="350" y="193" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">不拒绝，晋升后台进程</text>
-      <rect x="560" y="155" width="260" height="48" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
-      <text x="690" y="175" text-anchor="middle" style="fill:var(--ink);font-size:12px">受跟踪的后台任务</text>
-      <text x="690" y="193" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">结束再通知模型 · poll/wait 管理</text>
-      <text x="240" y="238" style="fill:var(--ink);font-size:12.5px;font-weight:600">暂停计时（ZCode）</text>
-      <rect x="240" y="250" width="220" height="48" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="350" y="270" text-anchor="middle" style="fill:var(--ink);font-size:12px">provider 排队中</text>
-      <text x="350" y="288" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">deadline 暂停</text>
-      <rect x="560" y="250" width="260" height="48" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="690" y="270" text-anchor="middle" style="fill:var(--ink);font-size:12px">拿到票再续跑</text>
-      <text x="690" y="288" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">"守的是 provider 挂了，不是队列长"</text>
-      <line x1="155" y1="140" x2="236" y2="140" style="stroke:var(--soft)" marker-end="url(#ah48)"/>
-      <line x1="460" y1="84" x2="556" y2="84" style="stroke:var(--soft)" marker-end="url(#ah48)"/>
-      <line x1="460" y1="179" x2="556" y2="179" style="stroke:var(--soft)" marker-end="url(#ah48)"/>
-      <line x1="460" y1="274" x2="556" y2="274" style="stroke:var(--soft)" marker-end="url(#ah48)"/>
-      <text x="25" y="36" style="fill:var(--soft);font-size:12px">取消共性：AbortSignal / CancellationToken 逐层传播——ESC 按下要真的停，含子进程。</text>
-    </svg>
-    <figcaption><strong>结论：</strong>超时不是唯一答案——会话化把等待变成交互，转后台把等待变成通知，暂停计时把等待排除出刑期。
-    依据：codex handlers/shell_spec.rs:88、hermes tools/terminal_tool.py:895、opencode tool/plugin/shell.ts:94、ZCode executor/timeout.ts:25。</figcaption>
-  </figure>
+<h3 id="sec-4-8-fig">一图看懂</h3>
+<figure class="figure" id="fig-4-8-1">
+  <p class="insight-label">图 4.8-1 · 一条跑八分钟的命令，三种归宿</p>
+  <svg viewBox="0 0 880 310" role="img" aria-label="长任务的三种归宿">
+    <defs>
+      <marker id="ah48" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
+      </marker>
+    </defs>
+    <rect x="25" y="122" width="130" height="56" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+    <text x="90" y="145" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">npm install</text>
+    <text x="90" y="163" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">8 分钟</text>
+    <text x="240" y="48" style="fill:var(--ink);font-size:12.5px;font-weight:600">会话化（codex）</text>
+    <rect x="240" y="60" width="220" height="48" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="350" y="80" text-anchor="middle" style="fill:var(--ink);font-size:12px">exec_command 跑在 PTY</text>
+    <text x="350" y="98" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">立即返回输出或 session_id</text>
+    <rect x="560" y="60" width="260" height="48" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="690" y="80" text-anchor="middle" style="fill:var(--ink);font-size:12px">write_stdin 增量拉取</text>
+    <text x="690" y="98" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">yield_time_ms / max_output_tokens 分页</text>
+    <text x="240" y="143" style="fill:var(--ink);font-size:12.5px;font-weight:600">转后台（hermes · opencode）</text>
+    <rect x="240" y="155" width="220" height="48" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="350" y="175" text-anchor="middle" style="fill:var(--ink);font-size:12px">前台超时后晋升</text>
+    <text x="350" y="193" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">不拒绝，转为后台进程</text>
+    <rect x="560" y="155" width="260" height="48" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+    <text x="690" y="175" text-anchor="middle" style="fill:var(--ink);font-size:12px">受跟踪的后台任务</text>
+    <text x="690" y="193" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">结束后通知模型 · poll / wait 管理</text>
+    <text x="240" y="238" style="fill:var(--ink);font-size:12.5px;font-weight:600">暂停计时（ZCode）</text>
+    <rect x="240" y="250" width="220" height="48" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="350" y="270" text-anchor="middle" style="fill:var(--ink);font-size:12px">provider 排队中</text>
+    <text x="350" y="288" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">deadline 暂停</text>
+    <rect x="560" y="250" width="260" height="48" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="690" y="270" text-anchor="middle" style="fill:var(--ink);font-size:12px">拿到票再续跑</text>
+    <text x="690" y="288" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">守的是 provider 挂了，不是队列长</text>
+    <line x1="155" y1="140" x2="236" y2="140" style="stroke:var(--soft)" marker-end="url(#ah48)"/>
+    <line x1="460" y1="84" x2="556" y2="84" style="stroke:var(--soft)" marker-end="url(#ah48)"/>
+    <line x1="460" y1="179" x2="556" y2="179" style="stroke:var(--soft)" marker-end="url(#ah48)"/>
+    <line x1="460" y1="274" x2="556" y2="274" style="stroke:var(--soft)" marker-end="url(#ah48)"/>
+    <text x="25" y="36" style="fill:var(--soft);font-size:12px">取消的共同要求：取消信号逐层传播，ESC 按下要真的停，包括子进程。</text>
+  </svg>
+  <figcaption><strong>结论：</strong>超时不是唯一答案。会话化把等待变成交互，转后台把等待变成通知，暂停计时把排队时间排除在超时之外。　依据：codex、hermes、opencode、ZCode 的 shell 与超时实现（示意）。</figcaption>
+</figure>
 
-  <h3 id="sec-4-8-how">各家怎么做</h3>
-  <p><strong>可暂停的 deadline（ZCode）。</strong><code>ToolDeadline</code> 是"剩余时长守恒"的计时器：
-  工具内部的模型请求在进程级准入闸门前排队时暂停计时、拿到票再续跑
-  （<code>core/src/tool/executor/timeout.ts:25-40</code>，<code>pause/pauseDepth</code>）。
-  注释点破语义：<strong>超时守的是 provider 挂了，不是我们自己的队列长</strong>；
-  超时错误的 context 还带累计排队时长，便于区分"慢"与"等"。
-  这是从真实生产事故（限流场景下越限流越吵）里长出来的设计。</p>
-  <p><strong>前台转后台（hermes · opencode）。</strong>
-  hermes 的 terminal 工具前台默认 180s、硬顶 600s；请求超过硬顶<strong>不拒绝，
-  而是自动晋升为受跟踪的后台进程</strong>（<code>tools/terminal_tool.py:895-897</code> 的
-  <code>promoted_from_foreground_timeout</code>），后台进程有 poll/wait 管理接口和清理线程。
-  opencode 的 shell 前台等待封顶 10 分钟（<code>tool/plugin/shell.ts:94-96</code>），
-  超时后命令转入后台、结束时通知模型——schema 的 description 里就写明了这个行为，
-  模型在调用前就知道会发生什么。</p>
-  <p><strong>会话式 shell（codex）。</strong><code>exec_command</code> 跑在 PTY 里，
-  返回输出或 <code>session_id</code>；<code>write_stdin</code> 以 <code>yield_time_ms</code> /
-  <code>max_output_tokens</code> 增量拉取（<code>core/src/tools/handlers/shell_spec.rs:88-98</code>）。
-  长驻进程变成流式分页工具——模型自己决定"先等 3 秒看看"，而不是被基础设施超时裁决。</p>
-  <p><strong>取消传播。</strong>pi 全程 AbortSignal（prepare 前后、执行中逐点检查）；
-  codex 的 CancellationToken 逐调用下发，取消后有 aborted_response 兜底；
-  opencode 每个调用一个 AbortController、随 fiber 中断触发；ZCode 的 abortSignal 进
-  ToolExecutionContext，turn 停止后剩余组内工具全部折叠为 ToolCancelled 结果——
-  取消也是结果，不是异常。</p>
+<h3 id="sec-4-8-how">各家怎么做</h3>
+<p>三种归宿回答的是同一个问题：超过窗口的任务交给谁处理。每一种都让模型不必自己盯着超时。</p>
 
-  <h3 id="sec-4-8-tradeoff">取舍对比</h3>
-  <div class="tbl-wrap">
-  <table class="tbl">
-    <thead>
-      <tr><th>维度</th><th>会话化（codex）</th><th>转后台（hermes/opencode）</th><th>可暂停 deadline（ZCode）</th></tr>
-    </thead>
-    <tbody>
-      <tr><td>解决的痛点</td><td>长驻进程交互</td><td>前台窗口被占死</td><td>限流排队误判超时</td></tr>
-      <tr><td>模型负担</td><td>要自己管 session_id</td><td class="hl">零（基础设施兜底）</td><td class="hl">零</td></tr>
-      <tr><td>实现复杂度</td><td>高（PTY + 分页协议）</td><td>中（后台任务管理）</td><td>中（计时器状态机）</td></tr>
-      <tr><td>适用前提</td><td>模型够聪明会用</td><td>—</td><td>有进程级排队闸门</td></tr>
-    </tbody>
-  </table>
-  </div>
+<h4 id="sec-4-8-how-1">流派一：可暂停的 deadline <span class="proj">ZCode</span></h4>
+<p>超时计时器在等待排队时暂停，拿到准入票后继续计时。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>ZCode 的 ToolDeadline 是“剩余时长守恒”的计时器。工具内部的模型请求在进程级准入闸门前排队时，计时器暂停；拿到准入票后续跑。计时器用暂停深度计数，支持嵌套暂停。超时错误里附带累计的排队时长，便于区分“慢”和“等”。</dd>
+  <dt>为什么</dt>
+  <dd>超时要守的是 provider 挂了，而不是我们自己的队列长。这个设计来自限流场景的生产事故：排队时间被计入超时，会造成大量误判。</dd>
+  <dt>代价</dt>
+  <dd>计时器是需要维护状态的状态机，实现复杂度中等。它依赖进程级的准入闸门，没有闸门就无从暂停。</dd>
+</dl>
 
-  <aside class="insight" id="sec-4-8-decision">
-    <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
-    <p>一期三件：<strong>取消逐层传播</strong>（Go 的 <code>exec.CommandContext</code> + context 级联天然顺手，
-    但要显式杀进程树）；<strong>默认 300s 超时 + 每工具可覆盖</strong>；
-    <strong>bash 前台超时转后台</strong>（学 hermes 的晋升语义：超限不拒绝、转受跟踪的后台任务、结束通知模型）。
-    会话式 shell 二期再做（等有真实的交互式任务需求）。可暂停 deadline 记入
-    <a href="04-tools.html#open">待解问题</a>——Go 的 time.Timer 需要 pause/resume 封装，等排队闸门出现再设计。
-    落点：loop 层 + <code>internal/tool/runner.go</code>。</p>
-  </aside>
+<h4 id="sec-4-8-how-2">流派二：前台转后台 <span class="proj">hermes</span> <span class="proj">opencode</span></h4>
+<p>前台等待超过上限时，命令不被拒绝，而是转为受跟踪的后台进程。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>
+    <ul>
+      <li>hermes 的 terminal 工具前台默认 180 秒，硬顶 600 秒。超过硬顶时，进程晋升为后台进程，由 poll、wait 接口管理，并有清理线程兜底。</li>
+      <li>opencode 的 shell 前台等待封顶 10 分钟。超时后命令转入后台，结束时通知模型。schema 的描述里写明了这一行为，模型调用前就知道会发生什么。</li>
+    </ul>
+  </dd>
+  <dt>为什么</dt>
+  <dd>一个慢命令不会把前台窗口占死，也不会因为超时被误杀。任务保留下来，结果以通知的形式回到模型。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>超限不拒绝，而是晋升。hermes 在返回信息里标记晋升来源。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>后台任务需要单独的管理：列出、查询、等待、清理。实现复杂度中等。</dd>
+</dl>
+
+<h4 id="sec-4-8-how-3">流派三：会话式 shell <span class="proj">codex</span></h4>
+<p>把长驻进程变成可以分页拉取输出的会话，而不是一次性的命令。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>exec_command 在 PTY 中运行，立即返回输出或一个 session_id。write_stdin 按 yield_time_ms 和 max_output_tokens 增量拉取输出。</dd>
+  <dt>为什么</dt>
+  <dd>模型自己决定“先等三秒看看”，而不是被基础设施的超时直接裁决。长驻进程变成流式分页的工具。</dd>
+  <dt>代价</dt>
+  <dd>模型要自己保存和使用 session_id。实现要同时维护 PTY 和分页协议，复杂度最高。这套做法的前提是模型能正确使用它。</dd>
+</dl>
+
+<p>所有流派都要处理取消。pi 在 prepare 前后和执行过程中逐点检查 AbortSignal。codex 的 CancellationToken 逐调用下发，取消后有 aborted_response 兜底。opencode 每个调用一个 AbortController，随 fiber 中断而触发。</p>
+<p>ZCode 的 abortSignal 进入工具执行上下文。turn 停止后，剩余组内的工具全部折叠为 ToolCancelled 结果。取消也是一种结果，不是异常。</p>
+
+<h3 id="sec-4-8-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>会话化（codex）</th><th>转后台（hermes/opencode）</th><th>可暂停 deadline（ZCode）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>解决的痛点</td><td>长驻进程的交互</td><td>前台窗口被占死</td><td>限流排队被误判为超时</td></tr>
+    <tr><td>模型负担</td><td>要自己管理 session_id</td><td><span class="hl">零，基础设施兜底</span></td><td><span class="hl">零</span></td></tr>
+    <tr><td>实现复杂度</td><td>高，PTY 加分页协议</td><td>中，后台任务管理</td><td>中，计时器状态机</td></tr>
+    <tr><td>适用前提</td><td>模型能正确使用会话接口</td><td>有后台任务管理</td><td>有进程级排队闸门</td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表看前两行：模型负担和解决的痛点决定了该选哪种归宿。三种做法都不是通用解。</p>
+
+<aside class="insight" id="sec-4-8-decision">
+  <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
+  <p><strong>结论：</strong>一期做三件事：取消逐层传播；默认 300 秒超时，每个工具可以覆盖；bash 前台超时后转后台。</p>
+  <p><strong>参考：</strong></p>
+  <ul>
+    <li>取消传播：pi、codex、opencode、ZCode 都用取消信号逐层下传，取消后的状态各自有处理。</li>
+    <li>转后台的晋升语义：hermes 的做法。超限不拒绝，转为受跟踪的后台任务，结束后通知模型。</li>
+  </ul>
+  <p><strong>为什么：</strong>转后台保住了慢任务，也不会因为超时而误杀。会话式 shell 等有真实交互需求时再做。</p>
+  <p><strong>改了什么：</strong>Go 的 exec.CommandContext 与 context 级联天然支持取消，但要显式杀掉整棵进程树。</p>
+  <p><strong>第一版范围：</strong>取消逐层传播。默认 300 秒超时，每个工具可覆盖。bash 前台超时后转后台，结束时通知模型。不做会话式 shell。可暂停 deadline 记入 <a href="04-tools.html#open">待解问题</a>：Go 的 time.Timer 需要 pause 和 resume 的封装，等排队闸门出现再设计。</p>
+  <p><strong>落点：</strong>loop 层与 <code>internal/tool/runner.go</code>。</p>
+</aside>
+
+<div class="recap" id="sec-4-8-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>超时要区分 provider 挂了和自己排队。把排队计入超时，会误判健康的请求。</li>
+    <li>长任务有暂停计时、转后台、会话化三种归宿，各自适用的前提不同。</li>
+    <li>olympus 一期做取消逐层传播、默认超时和转后台；会话式 shell 留到二期。</li>
+  </ol>
+  <p class="next">下一节：超时和取消决定了命令何时结束。结束之后，它的输出怎样进入上下文，这是结果处理要回答的问题。</p>
+</div>
+
 
 </main>
 
@@ -467,10 +551,12 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   <p class="side-toc-heading">本页大纲</p>
   <ol>
     <li><a href="#sec-4-8-why"><span class="n">01</span>问题</a></li>
-    <li><a href="#fig-4-8-1"><span class="n">02</span>一图看懂</a></li>
+    <li><a href="#sec-4-8-fig"><span class="n">02</span>一图看懂</a></li>
     <li><a href="#sec-4-8-how"><span class="n">03</span>各家怎么做</a></li>
+    <li class="sub"><a href="#sec-4-8-how-1">流派一：可暂停的 deadline ZCode</a></li>
+    <li class="sub"><a href="#sec-4-8-how-2">流派二：前台转后台 hermes opencode</a></li>
+    <li class="sub"><a href="#sec-4-8-how-3">流派三：会话式 shell codex</a></li>
     <li><a href="#sec-4-8-tradeoff"><span class="n">04</span>取舍对比</a></li>
-    <li><a href="#sec-4-8-decision"><span class="n">05</span>olympus 决策</a></li>
   </ol>
 </aside>
 </div>

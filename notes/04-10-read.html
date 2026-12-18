@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="第4章 工具系统 4.10 读文件与文件格式 —— 行号格式、预算闸门、图片/PDF 入口与读取状态">
-<title>读文件与文件格式 · 第4章 工具系统</title>
+<meta name="description" content="第4章 工具系统 4.10 读文件与文件格式 —— 五家智能体的做法与 olympus 决策">
+<title>4.10 读文件与文件格式 · 第4章 工具系统</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -297,6 +297,38 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 .sec-card .name{display:block;color:var(--ink-strong);font-size:var(--fs-body);margin:2px 0 6px}
 .sec-card .desc{display:block;font-size:var(--fs-xs);color:var(--muted);line-height:1.6;margin-bottom:8px}
 @media(max-width:760px){.sec-nav{grid-template-columns:1fr}}
+
+/* section 12: 小章组件 */
+/* 小章页：阅读路线与小结 */
+.takeaways{margin:20px 0 28px;padding:18px 22px;background:var(--paper-raised);
+  border:1px solid var(--rule);border-radius:var(--radius-md)}
+.takeaways-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.takeaways ol,.takeaways ul{margin:0;padding-left:1.4em}
+.takeaways li{margin:6px 0}
+
+/* 流派标题与项目标签 */
+.prose h4{font-size:var(--fs-body);font-weight:600;color:var(--ink-strong);
+  margin:36px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}
+.proj{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  color:var(--soft);border:1px solid var(--rule-strong);border-radius:3px;
+  padding:0 6px;margin-left:4px;vertical-align:middle;font-weight:400}
+
+/* 流派字段：做法 / 为什么 / 关键细节 / 代价 */
+.fields{margin:12px 0 0;padding:0}
+.fields dt{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.06em;
+  color:var(--soft);margin-top:12px}
+.fields dd{margin:4px 0 0;font-size:var(--fs-body)}
+.fields dd ul{margin:6px 0 0;padding-left:1.4em}
+
+/* 本节小结 */
+.recap{margin:32px 0 8px;padding:18px 22px;border-top:2px solid var(--accent)}
+.recap-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.recap ol{margin:0;padding-left:1.4em}
+.recap .next{margin-top:12px;color:var(--muted);font-size:var(--fs-small)}
+.side-toc li.sub{padding-left:14px}
+.side-toc li.sub a{font-size:var(--fs-small)}
 </style>
 </head>
 <body>
@@ -313,13 +345,14 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   </button>
 </header>
 
+
 <header class="chapter-head">
   <p class="eyebrow">M04 · 第4章 工具系统 · 小章 4.10</p>
   <h1 class="chapter-title">读文件与文件格式</h1>
-  <p class="chapter-sub">行号 gutter 连宽度都是 token 决策、PDF 有三种进上下文的范式——<em>read 的每个细节都在替模型省预算、防迷路</em>。</p>
+  <p class="chapter-sub">读文件工具是分发器。判型在读取之前，预算在格式化之后，截断时要给出续读的指令。</p>
   <div class="chapter-meta">
-    <span id="ch-meta-words">1670 字</span>
-    <span>阅读约 <span id="ch-meta-min">3</span> 分钟</span>
+    <span id="ch-meta-words">2809 字</span>
+    <span>阅读约 <span id="ch-meta-min">6</span> 分钟</span>
     <span>第4章 · 17 个小章</span>
     <span>数据快照 2026-12-18</span>
   </div>
@@ -360,18 +393,29 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 </aside>
 <main class="prose">
 
+<div class="takeaways" id="sec-4-10-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>读文件工具先判断文件类型，再决定以什么形状进入上下文。文本、图片、PDF 各走一条路。</li>
+    <li>文本读取同时受行数、字节数和 token 数三重预算约束。超出时截断，并告诉模型下一页怎么读。</li>
+    <li>读取状态表既能拦住重复读取的空转，也是 4.11 先读后改门禁的依据。</li>
+  </ol>
+</div>
 
 <h3 id="sec-4-10-why">问题</h3>
-  <p>"把文件内容给模型"看起来一个 <code>read()</code> 就能解决，实际处处是坑：
-  一个 5MB 的 JSON 整只灌进上下文，一轮预算直接见底；模型看到的是带行号的输出，
-  下一轮编辑时把行号前缀原样抄进 old_string；图片、PDF、notebook 这些非文本格式
-  要么被拒之门外，要么变成 base64 炸弹。读文件工具真正要回答的是：
-  <strong>什么格式能进上下文、以什么形状进、进了多少、读完之后怎么不留后患</strong>。</p>
+<p>上一节讲工具结果怎样回到模型那里。这一节回到输入端：工具要读的文件，以什么形状进入上下文。</p>
+<p>看起来一个 read() 就能解决。实际上一个 5MB 的 JSON 整个灌进上下文，一轮的预算就见底了。模型读到的是带行号的输出，下一轮编辑时可能把行号前缀原样抄进 old_string。图片、PDF、notebook 这类非文本格式，要么被整个拒绝，要么变成很大的 base64 块。</p>
+<p>读文件工具要回答三个问题：</p>
+<ul>
+  <li>什么格式能进上下文，以什么形状进？</li>
+  <li>一次读多少，超出之后怎么办？</li>
+  <li>读完之后，怎样避免模型重复读取，或者拿到已经过期的内容？</li>
+</ul>
 
-  <h3 id="sec-4-10-fig">一图看懂</h3>
-  <figure class="figure" id="fig-4-10-1">
-    <p class="insight-label">图 4.10-1 · 一次 read 调用的格式分发</p>
-    <svg viewBox="0 0 880 330" role="img" aria-label="read 工具按文件类型分发的处理管线">
+<h3 id="sec-4-10-fig">一图看懂</h3>
+<figure class="figure" id="fig-4-10-1">
+  <p class="insight-label">图 4.10-1 · 一次 read 调用的格式分发</p>
+<svg viewBox="0 0 880 330" role="img" aria-label="read 工具按文件类型分发的处理管线">
       <defs>
         <marker id="ah410" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
           <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
@@ -403,69 +447,135 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
       <polyline points="390,180 428,180 428,252 461,252" style="fill:none;stroke:var(--soft)" marker-end="url(#ah410)"/>
       <text x="25" y="312" style="fill:var(--soft);font-size:12px">读取状态：hermes 同区域连读 3 警 4 拦 · ZCode 记 mtime+size（供 edit 门禁）· pi / opencode 无状态现场重读</text>
     </svg>
-    <figcaption><strong>结论：</strong>判型在读取之前，预算在格式化之后，每一格都带"下一步指令"——读文件工具是个分发器，不是搬运工。
-    依据：ZCode contracts/src/tools/read.ts:15、core read-text/read-image/read-pdf handler 链；opencode tool/read-filesystem.ts:12；hermes tools/file_tools.py:636（示意，省略 notebook 与视频分支）。</figcaption>
-  </figure>
+  <figcaption><strong>结论：</strong>判型在读取之前，预算在格式化之后，每一种结果都带下一步的指令。读文件工具是分发器，不是搬运工。　依据：ZCode、opencode、hermes、pi（示意，省略了 notebook 与视频分支）。</figcaption>
+</figure>
 
-  <h3 id="sec-4-10-how">各家怎么做</h3>
-  <p><strong>流派一：行号 gutter 是契约，宽度都是 token 决策。</strong>
-  hermes 用 <code>N|</code> 竖线格式、刻意不做定宽填充——docstring 里留了 A/B 结论：
-  "padding cost ~16% more tokens per line for no accuracy gain in A/B, while dropping
-  numbers regressed line-referencing"（<code>tools/file_operations.py:310-313</code>）。
-  ZCode 用 cat -n 风格、tab 分隔（<code>handlers/read-text.ts</code> 的
-  <code>addReadLineNumbers</code>）；opencode 用 <code>N: </code> 并在描述里声明
-  "前缀仅供引用、不是文件内容的一部分"（<code>plugin/read.ts:41</code>）；
-  pi 是五家中唯一不给行号的——纯文本切片。行号是模型下一轮引用和编辑的锚点，
-  它的格式本身就是成本与精度的权衡。</p>
-  <p><strong>流派二：预算闸门与截断后的路标。</strong>默认行数三家收敛在 2000
-  （opencode <code>read-filesystem.ts:12</code>、ZCode <code>contracts/read.ts:17</code>），
-  但预算形状不同：ZCode 是 256KB 文件 + 25K token 双闸，超了不是硬截断而是"部分视图"
-  算法，横幅直接给出下一页的调用参数；hermes 是 100K 字符按行边界截断并返回
-  <code>next_offset</code>；opencode 独有负 offset——从文件尾部倒着读；pi 对单行超限
-  的文件直接指路 bash：<code>sed -n 'Np' file | head -c 50000</code>。
-  共同点：<strong>截断永远带续读指令，模型能自己翻页</strong>。</p>
-  <p><strong>流派三：非文本格式，三种入口哲学。</strong>图片：pi/ZCode/opencode 让
-  read 直接返回 image block（ZCode 有完整压缩管线：base64 ≤5MB、最长边 2000px、
-  token ≤25K，<code>contracts/read.ts:18-22</code>）；codex 单列 view_image 工具，
-  模型不支持图片输入时整个工具直接拒绝
-  （<code>handlers/view_image.rs:99-108</code>）；hermes 单列 vision_analyze，
-  read_file 描述明说 "Cannot read images/binary"。
-  PDF 三种范式：ZCode 无 pages 参数走 provider 原生直传、超过 10 页强制分页且每次
-  ≤20 页（<code>handlers/read-pdf.ts:147-152</code>）；opencode 把 PDF 当 20MB 上限的
-  媒体整块 base64（<code>tool/read-filesystem.ts:14</code>）；hermes 抽文本层，
-  并逐页检测扫描页——空文本页达阈值就在正文前注入 NEEDS OCR 警告和修复命令。</p>
-  <p><strong>流派四：读取状态与防复读机。</strong>hermes 给每次读取记三套状态
-  （mtime、时间戳、partial 标记），同一区域连读 3 次开始警告、第 4 次硬拦：
-  "BLOCKED: You have read this exact file region N times in a row… STOP re-reading"
-  （<code>tools/file_tools.py:636-642</code>）。ZCode 给每文件记一条 ReadFileState
-  （mtime + size + revision），重复读未变内容返回 "Wasted call" 存根——这份状态
-  同时是 4.11 先读后改门禁的依据。pi 和 opencode 无状态：edit 现场重读文件，
-  天然免疫 stale，也永远拿不到"文件被别人改过"的信号。</p>
+<h3 id="sec-4-10-how">各家怎么做</h3>
+<p>五家在这一小章上的分歧集中在四处：行号怎么写，截断后怎么办，非文本格式从哪里进，读取之后要不要记状态。下面按流派展开。</p>
 
-  <h3 id="sec-4-10-tradeoff">取舍对比</h3>
-  <div class="tbl-wrap">
-  <table class="tbl">
-    <thead>
-      <tr><th>维度</th><th>行号 gutter（不定宽）</th><th>多重重预算闸</th><th>图片 read 直吐</th><th>图片独立工具</th><th>读取状态表</th></tr>
-    </thead>
-    <tbody>
-      <tr><td>引用 / 编辑精度</td><td class="hl">行锚点可引用</td><td>—</td><td>—</td><td>—</td><td class="hl">支撑 stale 检测</td></tr>
-      <tr><td>token 成本</td><td class="hl">省（A/B 验证）</td><td>硬上限</td><td>压缩后可控</td><td>按需才付</td><td>—</td></tr>
-      <tr><td>上下文安全</td><td>—</td><td class="hl">防大文件炸轮</td><td class="hl">带尺寸上限</td><td class="hl">可按模型门控</td><td>防复读空转</td></tr>
-      <tr><td>实现成本</td><td class="hl">极低</td><td>中（部分视图算法）</td><td>中（压缩管线）</td><td class="hl">低</td><td>中（要防键覆盖）</td></tr>
-    </tbody>
-  </table>
-  </div>
+<h4 id="sec-4-10-how-1">流派一：行号是引用的锚点，格式是 token 决策 <span class="proj">hermes</span> <span class="proj">ZCode</span> <span class="proj">opencode</span> <span class="proj">pi</span></h4>
+<p>行号是模型下一轮引用和编辑的锚点。四家的格式各不相同，原因都落在 token 成本和定位精度之间。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>hermes 用 <code>N|</code> 竖线格式，不做定宽填充。ZCode 用 cat -n 风格，行号和内容之间用 tab 分隔。opencode 用 <code>N:</code> 格式，并在工具描述里声明前缀仅供引用，不是文件内容的一部分。pi 不给行号，直接返回纯文本切片。</dd>
+  <dt>为什么</dt>
+  <dd>行号让模型能指出具体位置，也让下一轮编辑有据可依。格式的选择，是在每行多付的 token 和定位精度之间权衡。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>hermes 的源码注释记录了一次 A/B 对比：定宽填充每行多花约 16% 的 token，准确率却没有提升。</li>
+      <li>同一段注释还记录：去掉行号会损害按行引用的效果。</li>
+      <li>opencode 在描述里声明行号前缀不属于文件内容，这是防止模型把前缀当成正文抄进编辑参数的边界说明。</li>
+      <li>pi 是五家中唯一不给行号的。推测它的编辑只能靠文本匹配定位，4.11 会对比这一点。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>每一行都要付前缀的 token。定宽对齐最贵，各家都在省 token 和便于引用之间取舍。</dd>
+</dl>
 
-  <aside class="insight" id="sec-4-10-decision">
-    <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
-    <p>落点 <code>internal/tool/readfile.go</code>。文本一期：cat -n tab gutter、
-    2000 行 + 256KB + 25K token 三重预算、截断横幅带 offset 指路、同视图去重存根；
-    图片 base64 内联 + 5MB / 2000px 压缩。读取状态表（mtime + size）一期就上——
-    它是 4.11 硬门禁的前置，hermes 的"同区域连读拦截"作为它的防呆补充。
-    PDF 暂缓：触发条件 = 出现真实 PDF 需求；届时先 provider 原生直传（≤10 页），
-    逐页渲染二期再议，Poppler 类依赖进服务端镜像要过部署评审。notebook 不做。</p>
-  </aside>
+<h4 id="sec-4-10-how-2">流派二：预算闸门与截断后的续读路标 <span class="proj">opencode</span> <span class="proj">ZCode</span> <span class="proj">hermes</span> <span class="proj">pi</span></h4>
+<p>默认行数收敛在 2000 行，但各家的预算形状不同。共同点是：截断之后永远带着续读的指令，模型能自己翻页。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>
+    <ul>
+      <li>ZCode 设 256KB 文件大小和 25K token 两道闸门。超出时不做硬截断，而是返回"部分视图"。</li>
+      <li>ZCode 的截断横幅直接给出下一页的调用参数。</li>
+      <li>hermes 按 100K 字符在行边界截断，并返回 next_offset。</li>
+      <li>opencode 支持负 offset，可以从文件末尾倒着读。</li>
+      <li>pi 对单行超限的文件，直接指向 sed 加 head 的 shell 命令。</li>
+    </ul>
+  </dd>
+  <dt>为什么</dt>
+  <dd>一次读完一个大文件，会吃掉这一轮的大部分上下文。预算放在格式化之后计算，才能对准最终进入上下文的大小。</dd>
+  <dt>关键细节</dt>
+  <dd>截断的损失可以被找回。续读指令让截断从"丢失"变成"分页"，模型不必猜下一步怎么调用。</dd>
+  <dt>代价</dt>
+  <dd>截断掉的内容要靠多轮续读拿回来，每一轮都占用上下文。</dd>
+</dl>
+
+<h4 id="sec-4-10-how-3">流派三：非文本格式的三种入口 <span class="proj">pi</span> <span class="proj">ZCode</span> <span class="proj">opencode</span> <span class="proj">codex</span> <span class="proj">hermes</span></h4>
+<p>图片和 PDF 的体积大，能不能读还取决于模型本身是否支持图片输入。各家把入口分成三种。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>
+    <ul>
+      <li>直接返回：pi、ZCode、opencode 让 read 直接返回图片块。ZCode 有完整的压缩管线：base64 不超过 5MB，最长边不超过 2000px，token 不超过 25K。</li>
+      <li>单列工具：codex 把图片做成独立的 view_image 工具。模型不支持图片输入时，整个工具直接拒绝。</li>
+      <li>单列工具：hermes 同样单列 vision_analyze，read_file 的描述明说图片和二进制文件不能读。</li>
+      <li>PDF 三种范式：ZCode 在没有 pages 参数时走 provider 原生直传，超过 10 页强制分页，每次最多 20 页。</li>
+      <li>PDF 三种范式：opencode 把 PDF 当作上限 20MB 的媒体整块 base64。</li>
+      <li>PDF 三种范式：hermes 抽取文本层，并逐页检测扫描页。空文本页达到阈值时，正文前注入 NEEDS OCR 警告和修复命令。</li>
+    </ul>
+  </dd>
+  <dt>为什么</dt>
+  <dd>图片和 PDF 的成本与模型能力相关。把入口分开，能让模型的能力决定工具是否可用。</dd>
+  <dt>代价</dt>
+  <dd>直接返回要自己维护压缩管线，实现成本最高。单列工具要多占一个工具定义的位置。</dd>
+</dl>
+
+<h4 id="sec-4-10-how-4">流派四：读取状态与防复读 <span class="proj">hermes</span> <span class="proj">ZCode</span> <span class="proj">pi</span> <span class="proj">opencode</span></h4>
+<p>模型容易反复读同一段内容，空转会烧掉 token。读取状态既能拦住空转，也能发现文件在读取之后被改过。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>hermes 为每次读取记录三套状态：mtime、时间戳和 partial 标记。同一区域连续读取 3 次开始警告，第 4 次直接拦截，文案写明 STOP re-reading。ZCode 为每个文件记一条读取状态（mtime、size、revision）。重复读取未变化的内容时，返回"Wasted call"存根。pi 和 opencode 没有读取状态，edit 时现场重读文件。</dd>
+  <dt>为什么</dt>
+  <dd>没有状态就无法判断模型是否在空转，也无法判断文件是否在读取之后变了。ZCode 的读取状态同时是 4.11 先读后改门禁的依据。</dd>
+  <dt>关键细节</dt>
+  <dd>pi 和 opencode 无状态，edit 每次都读到当前内容，天然不会用到过期的内容，但也永远拿不到"文件被别人改过"的信号。</dd>
+  <dt>代价</dt>
+  <dd>每个文件都要维护一份状态，并且要在文件变化时更新。无状态的方案省掉了这份工作，代价是看不到外部修改。</dd>
+</dl>
+
+<h3 id="sec-4-10-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>机制</th><th>引用与编辑精度</th><th>token 成本</th><th>上下文安全</th><th>实现成本</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>行号 gutter（hermes、ZCode、opencode）</td><td>行锚点，可引用</td><td>省，hermes 有 A/B 数据</td><td>—</td><td>极低</td></tr>
+    <tr><td>多重预算闸（ZCode、opencode）</td><td>—</td><td>有硬上限</td><td>防大文件撑爆一轮</td><td>中（部分视图算法）</td></tr>
+    <tr><td>图片直接返回（pi、ZCode、opencode）</td><td>—</td><td>压缩后可控</td><td>有尺寸上限</td><td>中（压缩管线）</td></tr>
+    <tr><td>独立工具（codex、hermes）</td><td>—</td><td>按需才付</td><td>可按模型门控</td><td>低</td></tr>
+    <tr><td>读取状态表（hermes、ZCode）</td><td>支撑陈旧检测</td><td>—</td><td>防复读空转</td><td>中（要防止键被覆盖）</td></tr>
+  </tbody>
+</table>
+</div>
+<p>怎么读这张表：每一行都是用一种成本换一种保护。行号和读取状态表买的是精度与防空转，预算闸门和图片压缩买的是上限。</p>
+
+<aside class="insight" id="sec-4-10-decision">
+  <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
+  <p><strong>结论：</strong>文本读取采用 ZCode 式的 cat -n 行号和三重预算，读取状态表第一版就做。图片以 base64 内联并压缩。PDF 暂缓，notebook 不做。</p>
+  <p><strong>参考：</strong></p>
+  <ul>
+    <li>行号格式：ZCode 的 cat -n 风格，tab 分隔</li>
+    <li>预算与截断：ZCode 的双闸与部分视图，截断横幅带 offset 续读参数</li>
+    <li>读取状态：ZCode 的 mtime 加 size 记录</li>
+    <li>同区域连读拦截：hermes，作为读取状态表的防呆补充</li>
+    <li>图片压缩：ZCode 的压缩管线</li>
+  </ul>
+  <p><strong>为什么：</strong>行号是下一轮编辑的锚点，必须有。三重预算防止单次读取撑爆一轮上下文。读取状态表是 4.11 硬门禁的前置，所以第一版就要做。PDF 的需求还没有出现，先不做。</p>
+  <p><strong>改了什么：</strong>和 ZCode 相比，一期另加 hermes 式的同区域连读拦截，作为读取状态表的补充。</p>
+  <p><strong>第一版范围：</strong></p>
+  <ul>
+    <li>做：文本读取（行号、三重预算、截断横幅带 offset、同一视图的去重存根）。</li>
+    <li>做：图片内联，加 5MB 和 2000px 的压缩。读取状态表（mtime 加 size）和同区域连读拦截。</li>
+    <li>不做 PDF。触发条件是出现真实的 PDF 需求，届时先用 provider 原生直传，每次最多 10 页。</li>
+    <li>PDF 逐页渲染留到二期再议，因为依赖要进服务端镜像，需要过部署评审。notebook 不做。</li>
+  </ul>
+  <p><strong>落点：</strong><code>internal/tool/readfile.go</code>。</p>
+</aside>
+
+<div class="recap" id="sec-4-10-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>读文件工具先判型再分发。文本、图片、PDF 各走一条路，判型发生在读取之前。</li>
+    <li>文本读取受行数、字节数和 token 数三重预算约束，截断时给出续读指令。</li>
+    <li>读取状态表既拦截空转，也为 4.11 的先读后改门禁提供依据。</li>
+  </ol>
+  <p class="next">下一节：模型读到内容之后要改回去。改文件是副作用最重的工具，它要回答的问题是怎样让编辑尽量一次成功，失败后又怎样一轮自纠。</p>
+</div>
 
 
 </main>
@@ -474,10 +584,13 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   <p class="side-toc-heading">本页大纲</p>
   <ol>
     <li><a href="#sec-4-10-why"><span class="n">01</span>问题</a></li>
-    <li><a href="#fig-4-10-1"><span class="n">02</span>一图看懂</a></li>
+    <li><a href="#sec-4-10-fig"><span class="n">02</span>一图看懂</a></li>
     <li><a href="#sec-4-10-how"><span class="n">03</span>各家怎么做</a></li>
+    <li class="sub"><a href="#sec-4-10-how-1">流派一：行号是引用的锚点，格式是 token 决策 hermes ZCode opencode pi</a></li>
+    <li class="sub"><a href="#sec-4-10-how-2">流派二：预算闸门与截断后的续读路标 opencode ZCode hermes pi</a></li>
+    <li class="sub"><a href="#sec-4-10-how-3">流派三：非文本格式的三种入口 pi ZCode opencode codex hermes</a></li>
+    <li class="sub"><a href="#sec-4-10-how-4">流派四：读取状态与防复读 hermes ZCode pi opencode</a></li>
     <li><a href="#sec-4-10-tradeoff"><span class="n">04</span>取舍对比</a></li>
-    <li><a href="#sec-4-10-decision"><span class="n">05</span>olympus 决策</a></li>
   </ol>
 </aside>
 </div>

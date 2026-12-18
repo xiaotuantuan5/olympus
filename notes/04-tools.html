@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="第4章 工具系统 —— 给模型一双手，再给它戴上手套：本章地图、九个小章导航、olympus 决策汇总与源码版本">
+<meta name="description" content="第4章 工具系统 总览 —— 五家智能体的工具系统与 olympus 决策">
 <title>第4章 工具系统 · Agent 内核拆解</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -296,6 +296,38 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   .crumb .here{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* section 12: 小章组件 */
+/* 小章页：阅读路线与小结 */
+.takeaways{margin:20px 0 28px;padding:18px 22px;background:var(--paper-raised);
+  border:1px solid var(--rule);border-radius:var(--radius-md)}
+.takeaways-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.takeaways ol,.takeaways ul{margin:0;padding-left:1.4em}
+.takeaways li{margin:6px 0}
+
+/* 流派标题与项目标签 */
+.prose h4{font-size:var(--fs-body);font-weight:600;color:var(--ink-strong);
+  margin:36px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}
+.proj{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  color:var(--soft);border:1px solid var(--rule-strong);border-radius:3px;
+  padding:0 6px;margin-left:4px;vertical-align:middle;font-weight:400}
+
+/* 流派字段：做法 / 为什么 / 关键细节 / 代价 */
+.fields{margin:12px 0 0;padding:0}
+.fields dt{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.06em;
+  color:var(--soft);margin-top:12px}
+.fields dd{margin:4px 0 0;font-size:var(--fs-body)}
+.fields dd ul{margin:6px 0 0;padding-left:1.4em}
+
+/* 本节小结 */
+.recap{margin:32px 0 8px;padding:18px 22px;border-top:2px solid var(--accent)}
+.recap-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.recap ol{margin:0;padding-left:1.4em}
+.recap .next{margin-top:12px;color:var(--muted);font-size:var(--fs-small)}
+.side-toc li.sub{padding-left:14px}
+.side-toc li.sub a{font-size:var(--fs-small)}
 </style>
 </head>
 <body>
@@ -304,7 +336,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   <nav class="crumb">
     <a class="home" href="index.html">Agent 内核拆解<b>.</b></a>
     <span class="sep">/</span>
-    <span class="here">M04 · 工具系统 · 总览</span>
+    <span class="here">M04 · 工具系统 总览</span>
   </nav>
   <button class="theme-toggle" id="themeToggle" aria-label="切换明暗主题" title="切换明暗主题">
     <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
@@ -312,16 +344,16 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   </button>
 </header>
 
+
 <header class="chapter-head">
-  <p class="eyebrow">M04 · 源码学习</p>
+  <p class="eyebrow">M04 · 第4章 工具系统 · 总览</p>
   <h1 class="chapter-title">工具系统</h1>
-  <p class="chapter-sub">给模型一双手，再给它戴上手套 —— 一次工具调用的一生，与一张 <em>olympus 设计清单</em></p>
+  <p class="chapter-sub">工具系统由一张目录和一条调用流水线组成，外加一层常用工具的细节打磨。十七个小章逐一拆解，每章给出 olympus 的决策。</p>
   <div class="chapter-meta">
-    <span id="ch-meta-words">3177 字</span>
+    <span id="ch-meta-words">3173 字</span>
     <span>阅读约 <span id="ch-meta-min">6</span> 分钟</span>
-    <span>17 个小章 · 机制层 4.1–4.9 · 工具细节层 4.10–4.17 · 各自独立成页</span>
+    <span>17 个小章</span>
     <span>数据快照 2026-12-18</span>
-    <span>样本：codex · hermes-agent · pi · ZCode · opencode</span>
   </div>
 </header>
 
@@ -344,7 +376,15 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
         <li><a href="04-7-scheduler.html"><span class="n">4.7</span>执行调度</a></li>
         <li><a href="04-8-timeout.html"><span class="n">4.8</span>超时与取消</a></li>
         <li><a href="04-9-output.html"><span class="n">4.9</span>结果处理</a></li>
-        <li><a href="#decisions"><span class="n">◆</span>决策汇总</a></li>
+        <li><a href="04-10-read.html"><span class="n">4.10</span>读文件与文件格式</a></li>
+        <li><a href="04-11-edit.html"><span class="n">4.11</span>改文件</a></li>
+        <li><a href="04-12-search.html"><span class="n">4.12</span>搜索工具</a></li>
+        <li><a href="04-13-web.html"><span class="n">4.13</span>Web 工具</a></li>
+        <li><a href="04-14-shell.html"><span class="n">4.14</span>Shell 进程模型</a></li>
+        <li><a href="04-15-plan.html"><span class="n">4.15</span>计划工具</a></li>
+        <li><a href="04-16-subagent.html"><span class="n">4.16</span>子代理作为工具</a></li>
+        <li><a href="04-17-describe.html"><span class="n">4.17</span>工具描述的写法</a></li>
+        <li><a href="04-tools.html#decisions"><span class="n">◆</span>决策汇总</a></li>
       </ol>
     </li>
     <li class="toc-more">第5章 · 写作中</li>
@@ -352,25 +392,12 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 </aside>
 <main class="prose">
 
-  <h2 id="map"><span class="sec-n">地图</span>本章地图：工具系统在 agent 里的位置</h2>
-  <p>
-    第二章的循环伪代码里，工具执行只有一行——<code>results := runTools(calls)</code>；
-    第三章的模型层把它编码成 API 请求里的 <code>tools</code> 数组。
-    但让 agent 真正"有手"的，是这一行背后完整的工具系统：
-    工具从哪来、模型看见什么、一次调用怎么过安检、怎么跑、跑完回什么。
-  </p>
-  <p>
-    本章共<strong>十七个小章，各自独立成页</strong>。4.1–4.9 是机制层，按<strong>一次工具调用的生命周期</strong>排列：
-    4.1–4.3 调用前的目录建设（定义、外部接入、规模治理），
-    4.4–4.8 调用中的流水线（校验 → 审批 → 沙箱 → 调度 → 超时取消），
-    4.9 调用后的结果回填；4.10–4.17 是细节层，<strong>逐个常用工具深挖</strong>——
-    读文件、改文件、搜索、Web、shell、计划、子代理、工具描述，看五家怎么打磨同一件小工具。
-    每个小章固定六段：
-    一句话结论（就在每页标题下方）→ 问题 → 一图看懂 → 各家怎么做（按流派，不按项目）→ 取舍对比 → olympus 决策。
-  </p>
-  <figure class="figure" id="fig-map">
-    <p class="insight-label">图 4.0-1 · 工具系统全景：一张目录 + 一条流水线</p>
-    <svg viewBox="0 0 900 480" role="img" aria-label="工具系统全景图：目录层与调用流水线">
+<h2 id="map">本章地图：工具系统在 agent 里的位置</h2>
+<p>第二章的循环里，工具执行只有一行，<code>results := runTools(calls)</code>。第三章的模型层把工具编码成 API 请求里的 tools 数组。真正让 agent 有"手"的，是这一行背后的完整工具系统，它要回答四个问题：工具从哪来，模型能看见什么，一次调用怎么过安检，跑完之后回什么。</p>
+
+<figure class="figure" id="fig-map">
+  <p class="insight-label">图 4.0-1 · 工具系统全景：一张目录 + 一条流水线</p>
+  <svg viewBox="0 0 900 480" role="img" aria-label="工具系统全景图：目录层与调用流水线">
       <defs>
         <marker id="ahm" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
           <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
@@ -436,257 +463,132 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
       <rect x="701" y="418" width="162" height="34" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
       <text x="782" y="440" text-anchor="middle" style="fill:var(--ink);font-size:12px">4.17 描述</text>
     </svg>
-    <figcaption><strong>结论：</strong>工具系统 = 一张目录（4.1–4.3，决定模型看见什么）+ 一条调用流水线（4.4–4.9，决定一次调用怎么安全落地）+ 一层常用工具的细节打磨（4.10–4.17，决定每件工具好不好用）。
-    依据：五家整体结构，示意省略了会话管理。</figcaption>
-  </figure>
-  <p>先看全景。工具数量与 file:line 均为本站克隆快照的实测值（路径口径见 4.1 页与本章「源码版本」）。</p>
-  <div class="tbl-wrap">
-  <table class="tbl">
-    <thead>
-      <tr><th>项目</th><th>工具系统位置</th><th>内置规模</th><th>审批</th><th>沙箱</th><th>MCP</th><th>并行模型</th></tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><strong>hermes</strong></td>
-        <td><code>tools/</code>（259 个文件）</td>
-        <td class="num">259 文件 · 核心约 60</td>
-        <td>危险检测 + guardian LLM + 熔断</td>
-        <td>环境级（docker/modal…）</td>
-        <td>✓ 注册表合流</td>
-        <td>段规划器 + 8 worker</td>
-      </tr>
-      <tr>
-        <td><strong>pi</strong></td>
-        <td><code>coding-agent/src/core/tools/</code></td>
-        <td class="num">7 内置 · 默认 4</td>
-        <td><span class="hl">无（信任门 + 钩子）</span></td>
-        <td>无</td>
-        <td>✗ 扩展 API 顶替</td>
-        <td>sequential/parallel 开关</td>
-      </tr>
-      <tr>
-        <td><strong>ZCode</strong></td>
-        <td><code>packages/{core,contracts}</code></td>
-        <td class="num">50 schema 文件</td>
-        <td>规则引擎 + 六档 mode</td>
-        <td>Bash 默认沙箱</td>
-        <td>✓ app__ 前缀</td>
-        <td>安全元数据 + 上限 10</td>
-      </tr>
-      <tr>
-        <td><strong>opencode</strong></td>
-        <td><code>core/src/tool/plugin/</code></td>
-        <td class="num">32 插件模块</td>
-        <td>规则引擎 + saved rules</td>
-        <td>无（规则顶）</td>
-        <td>✓ 命名空间 + reconcile</td>
-        <td class="hl">unbounded</td>
-      </tr>
-      <tr>
-        <td><strong>codex</strong></td>
-        <td><code>codex-rs/tools/</code>（handlers 53 文件）</td>
-        <td class="num">20+ 内置 handler</td>
-        <td>四档 AskForApproval + Amendment</td>
-        <td class="hl">OS 级全家桶</td>
-        <td>✓ mcp__ 前缀</td>
-        <td>读写锁闸门</td>
-      </tr>
-    </tbody>
-  </table>
-  </div>
-  <div class="insight">
-    <p class="insight-label">⚡ 阅读指引 · 只想看结论的话</p>
-    <p>每个小章标题下方的斜体副标题就是该章结论，可只看结论扫完本章；十七条 olympus 决策集中在下方<strong><a href="#decisions">决策汇总</a></strong>。
-    引用行号均按本章「源码版本」里的 commit SHA 实测；本地 codex 为深度改造 fork、本地 opencode 与公开主仓结构有差异，口径见「源码版本」一节。</p>
-  </div>
+  <figcaption><strong>结论：</strong>工具系统分三层。目录层（4.1 到 4.3）决定模型看见什么，流水线（4.4 到 4.9）决定一次调用怎么安全落地，细节层（4.10 到 4.17）决定常用工具好不好用。　依据：五家的整体结构，示意省略了会话管理。</figcaption>
+</figure>
 
-  <h2 id="subnav"><span class="sec-n">小章</span>十七个小章</h2>
-  <p>4.1–4.9 按调用生命周期从上到下，4.10–4.17 逐个工具深挖。建议顺序阅读，也可以从任意一张卡片进入——每个小章都能独立读。</p>
-  <div class="sec-nav">
-    <a class="sec-card" href="04-1-define.html">
-      <span class="num">4.1 · 调用前</span>
-      <span class="name">工具怎么定义与暴露</span>
-      <span class="desc">schema 单一事实源、错误挡在注册期，门控决定模型可见集</span>
-      <span class="dec-chip is-adapt">改造后采用</span>
-    </a>
-    <a class="sec-card" href="04-2-mcp.html">
-      <span class="num">4.2 · 调用前</span>
-      <span class="name">外部工具从哪来：MCP</span>
-      <span class="desc">收编进统一注册表、命名空间防撞名；pi 用进程内扩展顶替</span>
-      <span class="dec-chip is-defer">暂缓</span>
-    </a>
-    <a class="sec-card" href="04-3-scale.html">
-      <span class="num">4.3 · 调用前</span>
-      <span class="name">工具太多怎么办</span>
-      <span class="desc">懒加载目录 vs Code Mode；规模没到不用解</span>
-      <span class="dec-chip is-defer">暂缓</span>
-    </a>
-    <a class="sec-card" href="04-4-validate.html">
-      <span class="num">4.4 · 调用中</span>
-      <span class="name">参数校验</span>
-      <span class="desc">宽容修复 vs 硬校验纠错报告；截断参数能过校验也全废</span>
-      <span class="dec-chip is-adapt">改造后采用</span>
-    </a>
-    <a class="sec-card" href="04-5-approval.html">
-      <span class="num">4.5 · 调用中</span>
-      <span class="name">权限与审批</span>
-      <span class="desc">循环受控挂起再恢复；工具自报 alwaysAsk 压过一切模式</span>
-      <span class="dec-chip is-adapt">改造后采用</span>
-    </a>
-    <a class="sec-card" href="04-6-sandbox.html">
-      <span class="num">4.6 · 调用中</span>
-      <span class="name">沙箱</span>
-      <span class="desc">审批管要不要跑、沙箱管能碰什么；服务端形态容器隔离顶</span>
-      <span class="dec-chip is-defer">暂缓</span>
-    </a>
-    <a class="sec-card" href="04-7-scheduler.html">
-      <span class="num">4.7 · 调用中</span>
-      <span class="name">执行调度</span>
-      <span class="desc">并行资格由工具安全元数据声明；结果按源序回填</span>
-      <span class="dec-chip is-adapt">改造后采用</span>
-    </a>
-    <a class="sec-card" href="04-8-timeout.html">
-      <span class="num">4.8 · 调用中</span>
-      <span class="name">超时、取消与长任务</span>
-      <span class="desc">暂停计时、转后台、会话化三个归宿；取消传播到子进程</span>
-      <span class="dec-chip is-adapt">改造后采用</span>
-    </a>
-    <a class="sec-card" href="04-9-output.html">
-      <span class="num">4.9 · 调用后</span>
-      <span class="name">结果处理</span>
-      <span class="desc">2000 行/50KB 截断 + 落盘 marker；错误编码进 result 是五家公约数</span>
-      <span class="dec-chip is-adopt">采用</span>
-    </a>
-    <a class="sec-card" href="04-10-read.html">
-      <span class="num">4.10 · 细节层</span>
-      <span class="name">读文件与文件格式</span>
-      <span class="desc">行号 gutter 连宽度都是 token 决策；三重预算闸；图片直吐、PDF 三范式、防复读机</span>
-      <span class="dec-chip is-adapt">改造后采用</span>
-    </a>
-    <a class="sec-card" href="04-11-edit.html">
-      <span class="num">4.11 · 细节层</span>
-      <span class="name">改文件</span>
-      <span class="desc">str_replace 与 patch 合流成按模型路由；先读后改门禁三档；报错即教学</span>
-      <span class="dec-chip is-adapt">改造后采用</span>
-    </a>
-    <a class="sec-card" href="04-12-search.html">
-      <span class="num">4.12 · 细节层</span>
-      <span class="name">搜索工具</span>
-      <span class="desc">rg 获取策略光谱五种；买的不是 rg，是权限整合、结构化输出与可中断性</span>
-      <span class="dec-chip is-adapt">改造后采用</span>
-    </a>
-    <a class="sec-card" href="04-13-web.html">
-      <span class="num">4.13 · 细节层</span>
-      <span class="name">Web 工具</span>
-      <span class="desc">抽取 vs 整页直回定成本结构；SSRF 防御三档；search 三架构</span>
-      <span class="dec-chip is-adapt">改造后采用</span>
-    </a>
-    <a class="sec-card" href="04-14-shell.html">
-      <span class="num">4.14 · 细节层</span>
-      <span class="name">Shell 进程模型</span>
-      <span class="desc">持久的是环境快照不是进程；cwd 持久两手法；codex 进程级续接范本</span>
-      <span class="dec-chip is-adapt">改造后采用</span>
-    </a>
-    <a class="sec-card" href="04-15-plan.html">
-      <span class="num">4.15 · 细节层</span>
-      <span class="name">计划工具</span>
-      <span class="desc">分歧在回灌：压缩后只重注入未完成项；约束放文本，schema 硬约束被演进掉</span>
-      <span class="dec-chip is-adapt">改造后采用</span>
-    </a>
-    <a class="sec-card" href="04-16-subagent.html">
-      <span class="num">4.16 · 细节层</span>
-      <span class="name">子代理作为工具</span>
-      <span class="desc">四种嵌套硬护栏；只回 final message；hand-back 框架防报告注入</span>
-      <span class="dec-chip is-defer">暂缓</span>
-    </a>
-    <a class="sec-card" href="04-17-describe.html">
-      <span class="num">4.17 · 细节层</span>
-      <span class="name">工具描述的写法</span>
-      <span class="desc">82 到 1494 字符差 18 倍；教学三通道；字节稳定与 token 预算</span>
-      <span class="dec-chip is-adapt">改造后采用</span>
-    </a>
-  </div>
+<p>先看五家的整体差异。下表的数字是克隆快照中的实测值。</p>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>项目</th><th>工具系统的位置</th><th>内置规模</th><th>审批</th><th>沙箱</th><th>MCP</th><th>并行模型</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>hermes</td><td>tools 目录</td><td>259 个文件，核心约 60 个</td><td>危险检测 + guardian LLM + 熔断</td><td>环境级（docker、modal 等）</td><td>✓ 注册表合流</td><td>段规划器 + 8 个 worker</td></tr>
+    <tr><td>pi</td><td>coding-agent 的 tools 目录</td><td>7 个内置，默认启用 4 个</td><td>无（信任门 + 钩子）</td><td>无</td><td>✗ 扩展 API 顶替</td><td>sequential / parallel 开关</td></tr>
+    <tr><td>ZCode</td><td>core 与 contracts 包</td><td>50 个 schema 文件</td><td>规则引擎 + 六档模式</td><td>Bash 默认沙箱</td><td>✓ app__ 前缀</td><td>安全元数据，上限 10</td></tr>
+    <tr><td>opencode</td><td>core 的 tool 与 plugin 模块</td><td>32 个插件模块</td><td>规则引擎 + saved rules</td><td>无（规则兜底）</td><td>✓ 命名空间 + reconcile</td><td>不设上限</td></tr>
+    <tr><td>codex</td><td>codex-rs 的 tools 目录</td><td>20 个以上内置 handler</td><td>四档 AskForApproval + Amendment</td><td>OS 级沙箱</td><td>✓ mcp__ 前缀</td><td>读写锁闸门</td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表时，关注"审批"和"沙箱"两列。两者分工不同：审批决定要不要执行，沙箱决定执行时能碰到什么。五家都做了审批，但只有 codex 把两者耦合在一起。</p>
 
-  <h2 id="decisions"><span class="sec-n">汇总</span>本章决策汇总</h2>
-  <p>十七个小章的 olympus 决策一览。经你确认后，其中影响代码结构的条目将同步进 <code>AGENTS.md</code> 的「已定架构决策」。</p>
-  <div class="tbl-wrap">
-  <table class="tbl">
-    <thead>
-      <tr><th>小章</th><th>机制</th><th>决策</th><th>落点 / 触发条件</th></tr>
-    </thead>
-    <tbody>
-      <tr><td class="num">4.1</td><td>定义与暴露</td><td><span class="dec-chip is-adapt">改造后采用</span></td><td><code>internal/tool/schema.go</code>：单一事实源 + 注册期自检 + 固定 key 序</td></tr>
-      <tr><td class="num">4.2</td><td>MCP 接入</td><td><span class="dec-chip is-defer">暂缓</span></td><td>触发：首个真实 MCP 需求；现在只留命名规范与动态注册接口位</td></tr>
-      <tr><td class="num">4.3</td><td>工具规模治理</td><td><span class="dec-chip is-defer">暂缓</span></td><td>触发：工具 &gt;30 或 tools 段超预算；届时先做懒加载目录</td></tr>
-      <tr><td class="num">4.4</td><td>参数校验</td><td><span class="dec-chip is-adapt">改造后采用</span></td><td><code>internal/tool/validate.go</code>：硬校验报告 + 保守 coerce；截断即全废照抄</td></tr>
-      <tr><td class="num">4.5</td><td>权限与审批</td><td><span class="dec-chip is-adapt">改造后采用</span></td><td><code>internal/agent/approval.go</code> + Web 审批卡片；alwaysAsk 压过一切</td></tr>
-      <tr><td class="num">4.6</td><td>沙箱</td><td><span class="dec-chip is-defer">暂缓</span></td><td>一期每会话一容器顶；触发：容器成本成瓶颈再上 seccomp；留三字段接口位</td></tr>
-      <tr><td class="num">4.7</td><td>执行调度</td><td><span class="dec-chip is-adapt">改造后采用</span></td><td><code>internal/tool/scheduler.go</code>：三布尔元数据 + 分组 barrier；上限默认 8</td></tr>
-      <tr><td class="num">4.8</td><td>超时与取消</td><td><span class="dec-chip is-adapt">改造后采用</span></td><td>取消传播 + 300s 默认超时 + 前台转后台；会话化 shell 二期</td></tr>
-      <tr><td class="num">4.9</td><td>结果处理</td><td><span class="dec-chip is-adopt">采用</span></td><td><code>internal/tool/output.go</code>：2000 行/50KB + 落盘 marker + 错误进 result</td></tr>
-      <tr><td class="num">4.10</td><td>读文件与文件格式</td><td><span class="dec-chip is-adapt">改造后采用</span></td><td><code>internal/tool/readfile.go</code>：三重预算 + 部分视图 + 读取状态表；PDF 暂缓</td></tr>
-      <tr><td class="num">4.11</td><td>改文件</td><td><span class="dec-chip is-adapt">改造后采用</span></td><td><code>internal/tool/edit.go</code>：硬先读后改门禁 + 教学报错；fuzzy 深链与 V4A 暂缓</td></tr>
-      <tr><td class="num">4.12</td><td>搜索工具</td><td><span class="dec-chip is-adapt">改造后采用</span></td><td><code>internal/tool/search.go</code>：系统 rg + 三输出模式 + mtime 排序；下载器/WASM 暂缓</td></tr>
-      <tr><td class="num">4.13</td><td>Web 工具</td><td><span class="dec-chip is-adapt">改造后采用</span></td><td><code>internal/tool/webfetch.go</code>：SSRF 前置 + 整页直回 + 缓存；抽取与 WebSearch 暂缓</td></tr>
-      <tr><td class="num">4.14</td><td>Shell 进程模型</td><td><span class="dec-chip is-adapt">改造后采用</span></td><td><code>internal/tool/shell.go</code>：env 快照回放 + cwd 持久 + 边界 reset；PTY/续接暂缓</td></tr>
-      <tr><td class="num">4.15</td><td>计划工具</td><td><span class="dec-chip is-adapt">改造后采用</span></td><td><code>internal/agent/todo.go</code>：约束放文本 + 压缩后重注入未完成项；reminder 暂缓</td></tr>
-      <tr><td class="num">4.16</td><td>子代理作为工具</td><td><span class="dec-chip is-defer">暂缓</span></td><td>触发：单上下文装不下或需并行隔离；先留白名单裁剪 / 深度硬限 / hand-back 三个接口位</td></tr>
-      <tr><td class="num">4.17</td><td>工具描述的写法</td><td><span class="dec-chip is-adapt">改造后采用</span></td><td>注册约定：静态契约进描述、运行时规则后置、动态内容防打碎缓存</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <p>贯穿九条的公共取向只有一句话：<strong>把"模型可能错"当成默认假设</strong>——
-  参数要校验、副作用要审批、执行要隔离、并行要声明、超时要兜底、错误要回流。
-  工具系统的每一层，都是给这六个"可能"上的保险。</p>
+<h2 id="subnav">小章导航</h2>
+<p>十七个小章各自独立成页。4.1 到 4.9 按一次调用的生命周期从上往下读，4.10 到 4.17 逐个工具深挖。也可以直接点卡片进入，每个小章都能单独读。</p>
+<div class="sec-nav">
+  <a class="sec-card" href="04-1-define.html"><span class="num">4.1 · 调用前</span><span class="name">工具怎么定义与暴露</span><span class="desc">schema 单一事实源，错误挡在注册期，门控决定模型可见集</span><span class="dec-chip is-adapt">改造后采用</span></a>
+  <a class="sec-card" href="04-2-mcp.html"><span class="num">4.2 · 调用前</span><span class="name">外部工具从哪来：MCP</span><span class="desc">收编进统一注册表，命名空间防撞名；pi 用进程内扩展顶替</span><span class="dec-chip is-defer">暂缓</span></a>
+  <a class="sec-card" href="04-3-scale.html"><span class="num">4.3 · 调用前</span><span class="name">工具太多怎么办</span><span class="desc">懒加载目录 vs Code Mode；规模没到不用解</span><span class="dec-chip is-defer">暂缓</span></a>
+  <a class="sec-card" href="04-4-validate.html"><span class="num">4.4 · 调用中</span><span class="name">参数校验</span><span class="desc">宽容修复 vs 硬校验纠错报告；截断参数即使过了校验也要整体作废</span><span class="dec-chip is-adapt">改造后采用</span></a>
+  <a class="sec-card" href="04-5-approval.html"><span class="num">4.5 · 调用中</span><span class="name">权限与审批</span><span class="desc">循环受控挂起再恢复；工具自报 alwaysAsk 压过一切模式</span><span class="dec-chip is-adapt">改造后采用</span></a>
+  <a class="sec-card" href="04-6-sandbox.html"><span class="num">4.6 · 调用中</span><span class="name">沙箱</span><span class="desc">审批管要不要执行，沙箱管能碰什么；服务端形态的容器隔离胜出</span><span class="dec-chip is-defer">暂缓</span></a>
+  <a class="sec-card" href="04-7-scheduler.html"><span class="num">4.7 · 调用中</span><span class="name">执行调度</span><span class="desc">并行资格由工具的安全元数据声明；结果按源顺序回填</span><span class="dec-chip is-adapt">改造后采用</span></a>
+  <a class="sec-card" href="04-8-timeout.html"><span class="num">4.8 · 调用中</span><span class="name">超时、取消与长任务</span><span class="desc">暂停计时、转后台、会话化三个归宿；取消要传播到子进程</span><span class="dec-chip is-adapt">改造后采用</span></a>
+  <a class="sec-card" href="04-9-output.html"><span class="num">4.9 · 调用后</span><span class="name">结果处理</span><span class="desc">超长输出截断并落盘，错误编码进结果是五家的共同做法</span><span class="dec-chip is-adopt">采用</span></a>
+  <a class="sec-card" href="04-10-read.html"><span class="num">4.10 · 细节层</span><span class="name">读文件与文件格式</span><span class="desc">行号、预算和图片、PDF 的处理方式各不相同</span><span class="dec-chip is-adapt">改造后采用</span></a>
+  <a class="sec-card" href="04-11-edit.html"><span class="num">4.11 · 细节层</span><span class="name">改文件</span><span class="desc">查找替换与补丁两种格式的取舍；先读后改的门禁；报错即教学</span><span class="dec-chip is-adapt">改造后采用</span></a>
+  <a class="sec-card" href="04-12-search.html"><span class="num">4.12 · 细节层</span><span class="name">搜索工具</span><span class="desc">搜索的五种获取策略；选 rg 买的是权限整合、结构化输出和可中断性</span><span class="dec-chip is-adapt">改造后采用</span></a>
+  <a class="sec-card" href="04-13-web.html"><span class="num">4.13 · 细节层</span><span class="name">Web 工具</span><span class="desc">抽取还是整页直回决定成本结构；SSRF 防御三档；搜索三种架构</span><span class="dec-chip is-adapt">改造后采用</span></a>
+  <a class="sec-card" href="04-14-shell.html"><span class="num">4.14 · 细节层</span><span class="name">Shell 进程模型</span><span class="desc">持久的是环境快照，不是进程；cwd 持久有两种做法</span><span class="dec-chip is-adapt">改造后采用</span></a>
+  <a class="sec-card" href="04-15-plan.html"><span class="num">4.15 · 细节层</span><span class="name">计划工具</span><span class="desc">分歧在回灌：压缩后只重新注入未完成项；约束放在文本里</span><span class="dec-chip is-adapt">改造后采用</span></a>
+  <a class="sec-card" href="04-16-subagent.html"><span class="num">4.16 · 细节层</span><span class="name">子代理作为工具</span><span class="desc">四种嵌套护栏；只回传最终消息；hand-back 框架防止报告注入</span><span class="dec-chip is-defer">暂缓</span></a>
+  <a class="sec-card" href="04-17-describe.html"><span class="num">4.17 · 细节层</span><span class="name">工具描述的写法</span><span class="desc">描述长度相差 18 倍；教学分三个通道；字节稳定与 token 预算</span><span class="dec-chip is-adapt">改造后采用</span></a>
+</div>
 
-  <h2 id="open"><span class="sec-n">待解</span>待解问题</h2>
-  <ul>
-    <li><strong>可暂停 deadline 的 Go 实现</strong>——time.Timer 无原生 pause/resume，需要封装；且 olympus 一期没有进程级排队闸门，"暂停"的前提暂不存在。出现限流排队场景时再设计。</li>
-    <li><strong>权限规则的配置格式与热更</strong>——JSON 规则文件放仓库里，还是复用模型目录的远端热更通道？多端（Web/CLI）规则同步怎么做？</li>
-    <li><strong>审批缓存的作用域</strong>——"本次允许"是会话级还是项目级？Web 产品多标签页共享会话时怎么算"本次"？</li>
-    <li><strong>工具结果的流式增量上报</strong>——长任务执行中给前端的进度回传，是第二章事件流的 <code>onUpdate</code> 扩展（pi 有现成接口形态），还是独立的轮询通道？</li>
-    <li><strong>Code Mode 在 olympus 形态下的可行性</strong>——TS 前端能否充当执行环境？还是服务端跑脚本沙箱？与 4.6 的容器隔离如何叠加？</li>
-    <li><strong>MCP OAuth 凭据的服务端存储</strong>——若上 MCP，凭据放 SQLite（opencode）还是系统加密（ZCode），需结合部署形态重新评估。</li>
-    <li><strong>PDF / 图片渲染依赖的部署体积</strong>——Poppler、图像压缩库会进服务端镜像；一期先支持哪些 MIME，结合镜像体积一起评审（4.10）。</li>
-    <li><strong>子代理接口位的落地形态</strong>——profile 白名单裁剪、深度硬限、hand-back 框架三个形状先定（4.16），等"单上下文装不下"的真实任务出现再实现。</li>
-  </ul>
+<h2 id="decisions">本章决策汇总</h2>
+<p>十七个小章的 olympus 决策一览。确认后，其中影响代码结构的条目同步进 AGENTS.md 的"已定架构决策"。</p>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>小章</th><th>机制</th><th>决策</th><th>落点或触发条件</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>4.1</td><td>定义与暴露</td><td>改造后采用</td><td>internal/tool/schema.go：单一事实源 + 注册期自检 + 固定 key 顺序</td></tr>
+    <tr><td>4.2</td><td>MCP 接入</td><td>暂缓</td><td>触发：出现第一个真实的 MCP 需求。现在只留命名规范和动态注册接口位</td></tr>
+    <tr><td>4.3</td><td>工具规模治理</td><td>暂缓</td><td>触发：工具超过 30 个，或 tools 段超出预算。届时先做懒加载目录</td></tr>
+    <tr><td>4.4</td><td>参数校验</td><td>改造后采用</td><td>internal/tool/validate.go：硬校验报告 + 保守的类型修正；截断即整体作废</td></tr>
+    <tr><td>4.5</td><td>权限与审批</td><td>改造后采用</td><td>internal/agent/approval.go + Web 审批卡片；alwaysAsk 压过一切模式</td></tr>
+    <tr><td>4.6</td><td>沙箱</td><td>暂缓</td><td>一期每会话一个容器；触发：容器成本成为瓶颈时再加 seccomp。现在留三个字段的接口位</td></tr>
+    <tr><td>4.7</td><td>执行调度</td><td>改造后采用</td><td>internal/tool/scheduler.go：三个布尔元数据 + 分组 barrier；并发上限默认 8</td></tr>
+    <tr><td>4.8</td><td>超时与取消</td><td>改造后采用</td><td>取消要传播到子进程，默认超时 300 秒，前台可转后台；会话化 shell 放到二期</td></tr>
+    <tr><td>4.9</td><td>结果处理</td><td>采用</td><td>internal/tool/output.go：2000 行或 50KB 截断 + 落盘标记 + 错误进结果</td></tr>
+    <tr><td>4.10</td><td>读文件与文件格式</td><td>改造后采用</td><td>internal/tool/readfile.go：三重预算 + 部分视图 + 读取状态表；PDF 暂缓</td></tr>
+    <tr><td>4.11</td><td>改文件</td><td>改造后采用</td><td>internal/tool/edit.go：硬性的先读后改门禁 + 教学式报错；模糊匹配和补丁格式暂缓</td></tr>
+    <tr><td>4.12</td><td>搜索工具</td><td>改造后采用</td><td>internal/tool/search.go：调用系统 rg + 三种输出模式 + 按修改时间排序；下载器和 WASM 暂缓</td></tr>
+    <tr><td>4.13</td><td>Web 工具</td><td>改造后采用</td><td>internal/tool/webfetch.go：SSRF 前置检查 + 整页直回 + 缓存；抽取和 WebSearch 暂缓</td></tr>
+    <tr><td>4.14</td><td>Shell 进程模型</td><td>改造后采用</td><td>internal/tool/shell.go：环境快照回放 + cwd 持久 + 边界重置；PTY 和进程续接暂缓</td></tr>
+    <tr><td>4.15</td><td>计划工具</td><td>改造后采用</td><td>internal/agent/todo.go：约束放在文本里 + 压缩后重新注入未完成项；提醒机制暂缓</td></tr>
+    <tr><td>4.16</td><td>子代理作为工具</td><td>暂缓</td><td>触发：单个上下文装不下，或需要并行隔离。先留白名单裁剪、深度硬限、hand-back 三个接口位</td></tr>
+    <tr><td>4.17</td><td>工具描述的写法</td><td>改造后采用</td><td>注册约定：静态契约放进描述，运行时规则后置，动态内容不破坏缓存</td></tr>
+  </tbody>
+</table>
+</div>
+<p>十七个小章共用一条取向：把"模型可能出错"当成默认假设。参数要校验，副作用要审批，执行要隔离，并行要声明，超时要兜底，错误要回流。工具系统的每一层，都是为这六种可能加的保险。</p>
 
-  <h2 id="sources"><span class="sec-n">版本</span>源码版本</h2>
-  <p>本章所有 file:line 引用均实测自以下本地克隆（对应快照日期 2026-12-18）。
-  两点口径说明：本地 <strong>codex 为深度改造 fork</strong>，含上游没有的 code-mode、tool_search、
-  namespace、granular approval 等特性，相关结论以该 fork 为准；
-  本地 <strong>opencode 克隆与公开主仓结构有差异</strong>（无 <code>packages/opencode</code>），
-  工具系统在 <code>packages/core/src/</code>。</p>
-  <div class="tbl-wrap">
-  <table class="tbl">
-    <thead>
-      <tr><th>项目</th><th>上游仓库</th><th>commit SHA</th></tr>
-    </thead>
-    <tbody>
-      <tr><td><strong>codex</strong></td><td><code>openai/codex</code>（本地 fork）</td><td class="num">09db085f9456c608a7960fdd4c5c55a34c6a84ea</td></tr>
-      <tr><td><strong>hermes-agent</strong></td><td><code>NousResearch/hermes-agent</code></td><td class="num">5eb99eb2844b22ebb723711b8e6a0bbb80bb5f04</td></tr>
-      <tr><td><strong>pi</strong></td><td><code>earendil-works/pi</code></td><td class="num">0bb43a58c5926f4907cf270e9addcfdae2abdc85</td></tr>
-      <tr><td><strong>ZCode</strong></td><td>内部克隆</td><td class="num">b95ebaffeab641907b38652f45c1502bd762972d</td></tr>
-      <tr><td><strong>opencode</strong></td><td><code>sst/opencode</code>（本地克隆）</td><td class="num">c38ac733c22388d75c816c936dfc4acf581a7a56</td></tr>
-    </tbody>
-  </table>
-  </div>
+<h2 id="open">待解问题</h2>
+<p>写作中发现但尚未有结论的问题。每条标注了所属小章。</p>
+<ul>
+  <li><strong>写文件被中断后的状态（4.11）。</strong>写到一半被打断（进程被杀、用户取消），文件是半写还是原子替换？旧页没有覆盖这一点，需要读源码后决定是否单独成节。</li>
+  <li><strong>并发写同一文件（4.7、4.11）。</strong>两个写调用指向同一个文件时，谁覆盖谁，以及调度器如何避免冲突。目前只有 hermes 一处提到。</li>
+  <li><strong>浏览器自动化（4.13）。</strong>各家如何实现浏览器操作、登录态和 cookie 如何管理、浏览器实例由谁回收。旧页完全没有覆盖。</li>
+  <li><strong>流式输出的解析方式（4.4、4.9）。</strong>参数是边流边解析，还是攒完再解析？半截 JSON 怎么处理？olympus 的选择还没有定。</li>
+  <li><strong>路径与权限的边界（4.6、4.10 到 4.12）。</strong>符号链接、<code>..</code> 路径穿越、只读目录、被忽略的文件，这些情况在页面里都没有覆盖。</li>
+  <li><strong>重试与幂等（4.4、4.16）。</strong>校验失败后整条请求重发，或子代理失败后重新委派，会不会重复执行已生效的副作用。</li>
+  <li><strong>子代理的并发上限和可观测性（4.16）。</strong>并发数量上限，以及子代理的执行记录能否用于复盘。</li>
+  <li><strong>可暂停的超时（4.8）。</strong>Go 的计时器没有原生的暂停和恢复，需要自己封装。olympus 一期还没有进程级排队闸门，所以"暂停"的前提暂时不存在。</li>
+  <li><strong>权限规则的配置与热更（4.5）。</strong>规则文件放在仓库里，还是复用模型目录的远端热更通道？多端（Web 与 CLI）的规则如何同步？</li>
+  <li><strong>审批缓存的作用域（4.5）。</strong>"本次允许"是会话级还是项目级？多个标签页共享同一会话时，"本次"如何界定？</li>
+  <li><strong>工具结果的流式进度（4.9）。</strong>长任务执行中，进度如何回传给前端。可以扩展第二章的事件流，也可以走独立的轮询通道。</li>
+  <li><strong>Code Mode 在 olympus 中的可行性（4.3）。</strong>TypeScript 前端能否充当执行环境，还是由服务端运行脚本沙箱？它与 4.6 的容器隔离如何叠加？</li>
+  <li><strong>MCP 凭据的存储（4.2）。</strong>若接入 MCP，凭据存在服务端数据库还是系统加密存储，需要结合部署形态重新评估。</li>
+  <li><strong>PDF 与图片渲染的部署体积（4.10）。</strong>渲染依赖会增大服务端镜像。一期先支持哪些文件类型，需要结合镜像体积一起评审。</li>
+  <li><strong>子代理接口位的落地（4.16）。</strong>白名单裁剪、深度硬限、hand-back 框架三个接口形状先定下来，等出现"单个上下文装不下"的真实任务再实现。</li>
+</ul>
 
-  <p style="margin-top:32px">
-    工具系统讲完，agent 有了引擎（第二章）、油路（第三章）和双手（本章）。
-    下一章进入上下文工程：历史越来越长、指令越堆越多，五家怎么让模型在百万 token 里还记得第一句话。
-  </p>
+<h2 id="sources">源码版本</h2>
+<p>本章依据以下本地克隆，快照日期 2026-12-18。这里记录的是各项目的仓库和 commit，供以后复核时使用。</p>
+<ul>
+  <li>codex 是本地的深度改造 fork，包含上游没有的 code-mode、tool_search、namespace、granular approval 等特性。相关结论以这个 fork 为准。</li>
+  <li>opencode 的本地克隆与公开主仓的结构有差异，工具系统位于 core 包中。</li>
+</ul>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>项目</th><th>上游仓库</th><th>commit SHA</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>codex</td><td>openai/codex（本地 fork）</td><td>09db085f9456c608a7960fdd4c5c55a34c6a84ea</td></tr>
+    <tr><td>hermes-agent</td><td>NousResearch/hermes-agent</td><td>5eb99eb2844b22ebb723711b8e6a0bbb80bb5f04</td></tr>
+    <tr><td>pi</td><td>earendil-works/pi</td><td>0bb43a58c5926f4907cf270e9addcfdae2abdc85</td></tr>
+    <tr><td>ZCode</td><td>内部克隆</td><td>b95ebaffeab641907b38652f45c1502bd762972d</td></tr>
+    <tr><td>opencode</td><td>sst/opencode（本地克隆）</td><td>c38ac733c22388d75c816c936dfc4acf581a7a56</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>工具系统讲完，agent 有了引擎（第二章）、油路（第三章），以及双手（本章）。下一章进入上下文工程：历史越来越长，指令越堆越多，五家如何让模型在很长的上下文里仍然记得开头的内容。</p>
+
 
 </main>
 
 <aside class="side-toc" aria-label="本页大纲">
   <p class="side-toc-heading">本页大纲</p>
   <ol>
-    <li><a href="#map"><span class="n">◆</span>本章地图</a></li>
-    <li><a href="#subnav"><span class="n">◆</span>十七个小章</a></li>
-    <li><a href="#decisions"><span class="n">◆</span>本章决策汇总</a></li>
-    <li><a href="#open"><span class="n">◆</span>待解问题</a></li>
-    <li><a href="#sources"><span class="n">◆</span>源码版本</a></li>
+    <li><a href="#map"><span class="n">01</span>本章地图：工具系统在 agent 里的位置</a></li>
+    <li><a href="#subnav"><span class="n">02</span>小章导航</a></li>
+    <li><a href="#decisions"><span class="n">03</span>本章决策汇总</a></li>
+    <li><a href="#open"><span class="n">04</span>待解问题</a></li>
+    <li><a href="#sources"><span class="n">05</span>源码版本</a></li>
   </ol>
 </aside>
 </div>

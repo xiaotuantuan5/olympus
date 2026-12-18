@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="第4章 工具系统 4.1 工具怎么定义与暴露 —— 五家智能体源码级拆解与 olympus 决策">
-<title>4.1 工具怎么定义与暴露 · 第4章 工具系统</title>
+<meta name="description" content="第4章 工具系统 4.1 定义与暴露 —— 五家智能体的做法与 olympus 决策">
+<title>4.1 定义与暴露 · 第4章 工具系统</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -297,6 +297,38 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 .sec-card .name{display:block;color:var(--ink-strong);font-size:var(--fs-body);margin:2px 0 6px}
 .sec-card .desc{display:block;font-size:var(--fs-xs);color:var(--muted);line-height:1.6;margin-bottom:8px}
 @media(max-width:760px){.sec-nav{grid-template-columns:1fr}}
+
+/* section 12: 小章组件 */
+/* 小章页：阅读路线与小结 */
+.takeaways{margin:20px 0 28px;padding:18px 22px;background:var(--paper-raised);
+  border:1px solid var(--rule);border-radius:var(--radius-md)}
+.takeaways-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.takeaways ol,.takeaways ul{margin:0;padding-left:1.4em}
+.takeaways li{margin:6px 0}
+
+/* 流派标题与项目标签 */
+.prose h4{font-size:var(--fs-body);font-weight:600;color:var(--ink-strong);
+  margin:36px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}
+.proj{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  color:var(--soft);border:1px solid var(--rule-strong);border-radius:3px;
+  padding:0 6px;margin-left:4px;vertical-align:middle;font-weight:400}
+
+/* 流派字段：做法 / 为什么 / 关键细节 / 代价 */
+.fields{margin:12px 0 0;padding:0}
+.fields dt{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.06em;
+  color:var(--soft);margin-top:12px}
+.fields dd{margin:4px 0 0;font-size:var(--fs-body)}
+.fields dd ul{margin:6px 0 0;padding-left:1.4em}
+
+/* 本节小结 */
+.recap{margin:32px 0 8px;padding:18px 22px;border-top:2px solid var(--accent)}
+.recap-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.recap ol{margin:0;padding-left:1.4em}
+.recap .next{margin-top:12px;color:var(--muted);font-size:var(--fs-small)}
+.side-toc li.sub{padding-left:14px}
+.side-toc li.sub a{font-size:var(--fs-small)}
 </style>
 </head>
 <body>
@@ -305,7 +337,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   <nav class="crumb">
     <a class="home" href="index.html">Agent 内核拆解<b>.</b></a>
     <span class="sep">/</span>
-    <span class="here">M04 · 4.1 工具怎么定义与暴露</span>
+    <span class="here">M04 · 4.1 定义与暴露</span>
   </nav>
   <button class="theme-toggle" id="themeToggle" aria-label="切换明暗主题" title="切换明暗主题">
     <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
@@ -313,13 +345,14 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   </button>
 </header>
 
+
 <header class="chapter-head">
   <p class="eyebrow">M04 · 第4章 工具系统 · 小章 4.1</p>
-  <h1 class="chapter-title">工具怎么定义与暴露</h1>
-  <p class="chapter-sub">五家都把 schema 当<em>唯一事实源</em>、把形状错误挡在注册期——工具先过完注册校验，再由门控过滤决定本轮暴露给模型哪些。</p>
+  <h1 class="chapter-title">定义与暴露</h1>
+  <p class="chapter-sub">五家都把 schema 当唯一事实源，并把形状错误挡在注册期。工具先过注册校验，再由门控过滤决定本轮暴露给模型哪些。</p>
   <div class="chapter-meta">
-    <span id="ch-meta-words">1368 字</span>
-    <span>阅读约 <span id="ch-meta-min">3</span> 分钟</span>
+    <span id="ch-meta-words">2071 字</span>
+    <span>阅读约 <span id="ch-meta-min">4</span> 分钟</span>
     <span>第4章 · 17 个小章</span>
     <span>数据快照 2026-12-18</span>
   </div>
@@ -360,99 +393,145 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 </aside>
 <main class="prose">
 
+<div class="takeaways" id="sec-4-1-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>工具定义要同时服务两件事：给模型看的 schema，和运行时的校验。两者必须来自同一份定义，否则会漂移。</li>
+    <li>形状错误应在注册期报出，而不是等到发请求时由 provider 返回 400。注册表和暴露列表是两道不同的门。</li>
+    <li>olympus 第一版采用 Go struct 生成 schema 的做法，启动时做形状自检，并固定 schema 的序列化顺序。</li>
+  </ol>
+</div>
+
 <h3 id="sec-4-1-why">问题</h3>
-  <p>
-    schema 的错误如果拖到发请求时才爆，是最难查的一类故障。hermes 的注册函数注释把场景写得很直白：
-    一个非 dict 的 <code>parameters</code> 会被序列化进<strong>每一次</strong> provider 请求，把整轮 400，
-    而报错点离肇事插件十万八千里——所以注册期直接 ValueError，让肇事者当场现形
-    （<code>tools/registry.py:610-620</code>）。
-    反过来，模型侧也有对称的问题：注册表里有 50 个工具，是不是 50 个都该让模型看见？
-    Docker 没装、浏览器不在、特性门没开——看不见依赖的工具下发出去，只会诱导模型去调一个必然失败的东西。
-  </p>
+<p>schema 的错误如果拖到发请求时才爆，是最难查的一类故障。hermes 在注册函数里做了一道检查：非字典形式的 parameters 会被序列化进每一次 provider 请求，整轮请求直接返回 400。报错点离出错的插件很远，于是 hermes 选择在注册期抛出 ValueError，让出错的插件当场暴露。</p>
+<p>模型侧有对称的问题。注册表里有 50 个工具，是不是都该让模型看见？Docker 没装、浏览器不在、特性开关没开时，看不见依赖的工具仍然下发，模型就会去调一个必然失败的工具。这个机制要回答三个问题：</p>
+<ul>
+  <li>schema 只写一次，怎样保证模型看到的定义和运行时校验用的是同一份？</li>
+  <li>形状错误在哪一道门被拦下，拦截的越早，代价越小吗？</li>
+  <li>注册表里的工具，哪些应该真正下发给模型？</li>
+</ul>
 
-  <h3 id="sec-4-1-fig">一图看懂</h3>
-  <figure class="figure" id="fig-4-1-1">
-    <p class="insight-label">图 4.1-1 · 一份 schema 从定义到模型可见，要过几道门</p>
-    <svg viewBox="0 0 880 230" role="img" aria-label="工具定义与暴露的流水线">
-      <defs>
-        <marker id="ah41" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-          <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
-        </marker>
-      </defs>
-      <rect x="25" y="60" width="150" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="100" y="83" text-anchor="middle" style="fill:var(--ink);font-size:13px">schema 源</text>
-      <text x="100" y="101" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">zod · TypeBox · Effect · 手写</text>
-      <rect x="215" y="60" width="180" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="305" y="83" text-anchor="middle" style="fill:var(--ink);font-size:13px">注册表</text>
-      <text x="305" y="101" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">注册期形状校验</text>
-      <rect x="435" y="60" width="180" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="525" y="83" text-anchor="middle" style="fill:var(--ink);font-size:13px">门控过滤</text>
-      <text x="525" y="101" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">特性开关 · 探测 · 权限</text>
-      <rect x="655" y="60" width="110" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="710" y="93" text-anchor="middle" style="fill:var(--ink);font-size:13px">暴露通道</text>
-      <rect x="805" y="60" width="60" height="56" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
-      <text x="835" y="93" text-anchor="middle" style="fill:var(--ink);font-size:13px">模型</text>
-      <line x1="175" y1="88" x2="210" y2="88" style="stroke:var(--soft)" marker-end="url(#ah41)"/>
-      <line x1="395" y1="88" x2="430" y2="88" style="stroke:var(--soft)" marker-end="url(#ah41)"/>
-      <line x1="615" y1="88" x2="650" y2="88" style="stroke:var(--soft)" marker-end="url(#ah41)"/>
-      <line x1="765" y1="88" x2="800" y2="88" style="stroke:var(--soft)" marker-end="url(#ah41)"/>
-      <text x="215" y="150" style="fill:var(--soft);font-size:11px">非 dict schema 注册即 ValueError（hermes registry.py:613）</text>
-      <text x="435" y="172" style="fill:var(--soft);font-size:11px">codex 每回合按模型能力拼装（spec_plan）</text>
-      <text x="655" y="194" style="fill:var(--soft);font-size:11px">① API tools 参数　② prompt 内嵌（pi 双通道）</text>
-    </svg>
-    <figcaption><strong>结论：</strong>定义、注册、过滤、暴露是四道独立的门——schema 只写一次，错误挡在第一道门，模型看见的只是过滤后的子集。
-    依据：hermes tools/registry.py、codex core/src/tools/spec_plan.rs、pi coding-agent system-prompt.ts。</figcaption>
-  </figure>
+<h3 id="sec-4-1-fig">一图看懂</h3>
+<figure class="figure" id="fig-4-1-1">
+  <p class="insight-label">图 4.1-1 · 一份 schema 从定义到模型可见，要过几道门</p>
+  <svg viewBox="0 0 880 210" role="img" aria-label="工具 schema 从定义到模型可见的四道门">
+    <defs>
+      <marker id="ah41" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
+      </marker>
+    </defs>
+    <rect x="10" y="60" width="150" height="62" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="85" y="86" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">schema 源</text>
+    <text x="85" y="104" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">语言库或手写</text>
+    <rect x="200" y="60" width="150" height="62" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+    <text x="275" y="86" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">注册表</text>
+    <text x="275" y="104" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">注册期形状校验</text>
+    <rect x="390" y="60" width="150" height="62" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="465" y="86" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">门控过滤</text>
+    <text x="465" y="104" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">特性开关 · 探测 · 权限</text>
+    <rect x="580" y="60" width="130" height="62" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="645" y="86" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">暴露通道</text>
+    <text x="645" y="104" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">API tools 参数</text>
+    <rect x="740" y="60" width="130" height="62" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="805" y="92" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">模型</text>
+    <line x1="160" y1="91" x2="196" y2="91" style="stroke:var(--soft)" marker-end="url(#ah41)"/>
+    <line x1="350" y1="91" x2="386" y2="91" style="stroke:var(--soft)" marker-end="url(#ah41)"/>
+    <line x1="540" y1="91" x2="576" y2="91" style="stroke:var(--soft)" marker-end="url(#ah41)"/>
+    <line x1="710" y1="91" x2="736" y2="91" style="stroke:var(--soft)" marker-end="url(#ah41)"/>
+    <text x="275" y="150" text-anchor="middle" style="fill:var(--muted);font-size:11px">非法 schema 在这里报 ValueError（hermes）</text>
+    <text x="465" y="170" text-anchor="middle" style="fill:var(--muted);font-size:11px">不可用的工具在这里被挡掉，不进入暴露列表</text>
+  </svg>
+  <figcaption><strong>结论：</strong>定义、注册、过滤、暴露是四道独立的门。schema 只写一次，形状错误挡在注册期，模型看见的只是过滤后的子集。　依据：hermes、codex、pi、ZCode、opencode（示意，省略了 MCP 工具等其他来源）。</figcaption>
+</figure>
 
-  <h3 id="sec-4-1-how">各家怎么做</h3>
-  <p><strong>流派一：语言内 schema 库当单一事实源（ZCode · pi · opencode）。</strong>
-  ZCode 每个工具一个 zod schema 文件（<code>contracts/src/tools/</code> 下 50 个），
-  统一经 <code>toToolJsonSchema()</code> 转成 provider 中立的 JSON Schema——注释明说这是为了
-  "防止 runtime 校验与 provider 函数参数漂移"（<code>contracts/src/tools/json-schema.ts:35</code>）。
-  更妙的是 <code>SCHEMA_KEY_ORDER</code>（<code>json-schema.ts:19-20</code>）：schema key 按确定顺序序列化，
-  因为 key 顺序进入 tools 段的字节流、影响 provider 侧的缓存前缀——schema 稳定性直接服务 prompt cache。
-  pi 用 TypeBox，类型即 schema：<code>AgentTool</code> 接口一个定义里同时有 <code>label</code>、
-  schema 参数类型、<code>execute</code> 与可选的 <code>prepareArguments</code> 修复垫片
-  （<code>packages/agent/src/types.ts:380-403</code>）。
-  opencode 用 Effect Schema，但入口兼容 Standard Schema 规范——zod v4 和原生 JSON Schema 都能注册
-  （<code>packages/core/src/tool.ts:953-957</code>），定义在注册时一次性转成不可变的 <code>ToolDefinition</code>。</p>
-  <p><strong>流派二：手写 JSON Schema（hermes · codex）。</strong>
-  hermes 每个 <code>registry.register(name, toolset, schema, handler, check_fn…)</code>
-  自带手写 schema dict 和一个 <code>check_fn</code> 可用性探测器——探测 Docker/浏览器/SDK 是否就位，
-  没就位的工具整根不下发给模型（30 秒 TTL 缓存）。codex 把工具抽象成 <code>ToolSpec</code> 枚举：
-  <code>Function</code> / <code>Namespace</code> / <code>ToolSearch</code> / <code>WebSearch</code> / <code>Freeform</code>
-  （<code>codex-rs/tools/src/tool_spec.rs:22-56</code>），schema 手写、serde 校验，
-  每回合由 spec_plan 按模型能力与特性开关现场拼装暴露列表。</p>
-  <p><strong>暴露通道是第三个分流点。</strong>四家只走 API 的 <code>tools</code> 参数；
-  pi 是唯一的双通道——schema 进 API 参数，同时工具的一行说明与使用指南注入 system prompt 的
-  "Available tools" 与 Guidelines 段。门控过滤也各有一套：ZCode 约 20 个特性门控、
-  hermes 的 check_fn 探测、opencode 按权限策略过滤（被 deny 的动作连定义都不下发，
-  <code>packages/core/src/tool.ts:637</code>）。</p>
+<h3 id="sec-4-1-how">各家怎么做</h3>
+<p>五家在 schema 来源上分成两派。一派用语言内的 schema 库，类型即 schema；另一派手写 JSON Schema，靠纪律保持一致。两派在门控和暴露上的差异，比在定义上的差异更大。</p>
 
-  <h3 id="sec-4-1-tradeoff">取舍对比</h3>
-  <div class="tbl-wrap">
-  <table class="tbl">
-    <thead>
-      <tr><th>维度</th><th>schema 库单源（ZCode/pi/opencode）</th><th>手写 JSON Schema（hermes/codex）</th></tr>
-    </thead>
-    <tbody>
-      <tr><td>类型安全</td><td><span class="hl">编译期即校验</span>（类型错误活不过构建）</td><td>注册期手工把关（靠纪律）</td></tr>
-      <tr><td>新增一个工具</td><td>一个 schema 文件 + handler</td><td>一个模块 + schema dict</td></tr>
-      <tr><td>schema 漂移风险</td><td>低（runtime 与 provider 同源）</td><td>中（运行时与声明可能各改各的）</td></tr>
-      <tr><td>生态依赖</td><td>绑死一个 schema 库</td><td><span class="hl">零依赖，语言无关</span></td></tr>
-      <tr><td>缓存友好</td><td>ZCode 可控 key 序</td><td>靠人工固定写法</td></tr>
-    </tbody>
-  </table>
-  </div>
+<h4 id="sec-4-1-how-1">流派一：语言内 schema 库当单一事实源 <span class="proj">ZCode</span> <span class="proj">pi</span> <span class="proj">opencode</span></h4>
+<p>这一派用语言里的 schema 库定义工具参数，运行时校验和发给模型的 JSON Schema 都从这份定义生成。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>ZCode 为每个工具写一个 zod schema，统一转成与 provider 无关的 JSON Schema。pi 用 TypeBox，一个 AgentTool 定义里同时包含名称、参数类型、执行函数和可选的 prepareArguments。opencode 的入口兼容 Standard Schema，zod v4 和原生 JSON Schema 都能注册，并在注册时转成不可变的 ToolDefinition。</dd>
+  <dt>为什么</dt>
+  <dd>运行时校验与发给 provider 的声明来自同一处，二者很难各改各的。注释里明说，这样做是为了防止 runtime 校验与 provider 函数参数漂移。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>ZCode 对 schema 的 key 做确定顺序的序列化。key 顺序会进入 tools 段的字节流，影响 provider 侧的缓存前缀，所以 schema 的稳定性直接服务于 prompt cache。</li>
+      <li>pi 的 prepareArguments 是可选的修复垫片，在校验之前修正原始参数（pi）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>绑死一个 schema 库。换语言时，类型即 schema 的写法无法直接搬过去。</dd>
+</dl>
 
-  <aside class="insight" id="sec-4-1-decision">
-    <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
-    <p>Go 没有 zod/TypeBox 等价物，抄不了流派一的"类型即 schema"，但可以抄它的两个收益：
-    <strong>单一事实源</strong>（Go struct 加 JSON Schema tag，一处定义同时生成给模型的 schema 和运行时校验器，
-    落点 <code>internal/tool/schema.go</code>）；<strong>注册期自检</strong>（启动时跑一遍 schema 形状校验，
-    学 hermes 把错误挡在第一道门）。另外照抄 ZCode 的 key 序固定——工具定义序列化顺序写死，
-    服务 provider 缓存前缀。</p>
-  </aside>
+<h4 id="sec-4-1-how-2">流派二：手写 JSON Schema <span class="proj">hermes</span> <span class="proj">codex</span></h4>
+<p>这一派直接写 JSON Schema 字典，不依赖语言的 schema 库。可用性检查和工具定义分开，由注册函数统一收口。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>hermes 每次注册都带一份手写的 schema 字典，以及一个 check_fn 探测器。探测器检查 Docker、浏览器或 SDK 是否就位，没就位的工具整个不下发给模型。探测结果有 30 秒的 TTL 缓存。codex 把工具抽象成 ToolSpec 枚举，包括 Function、Namespace、ToolSearch、WebSearch 和 Freeform，schema 手写并由 serde 校验。</dd>
+  <dt>为什么</dt>
+  <dd>零依赖，与语言无关。schema 就是普通数据，任何语言都能读。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>codex 每回合由 spec_plan 按模型能力和特性开关现场拼装暴露列表，同一个注册表对不同模型会得到不同的工具清单。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>声明和运行时校验可能各改各的，靠人工保持一致。新增工具要同时改 schema 字典和处理函数。</dd>
+</dl>
+
+<h4 id="sec-4-1-how-3">暴露通道与门控：三家的分流点 <span class="proj">pi</span> <span class="proj">ZCode</span> <span class="proj">opencode</span></h4>
+<p>定义之后还有两个分流点：工具通过什么通道交给模型，以及哪些工具能过门控。四家只走 API 的 tools 参数，pi 是唯一的双通道。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>pi 把 schema 放进 API 参数，同时把工具的一行说明和使用指南注入 system prompt 的 Available tools 与 Guidelines 段。门控上，ZCode 有约 20 个特性门控，opencode 按权限策略过滤，被 deny 的动作连定义都不下发。</dd>
+  <dt>为什么</dt>
+  <dd>被禁止或依赖缺失的工具不下发，模型就不会去尝试它们。</dd>
+  <dt>代价</dt>
+  <dd>门控逻辑分散在各处，调试时很难一眼看出某个工具为什么没出现在模型的清单里。</dd>
+</dl>
+
+<h3 id="sec-4-1-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>schema 库单源（ZCode、pi、opencode）</th><th>手写 JSON Schema（hermes、codex）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>类型安全</td><td>编译期即校验，类型错误活不过构建</td><td>注册期手工把关，靠纪律</td></tr>
+    <tr><td>新增一个工具</td><td>一个 schema 文件加一个处理模块</td><td>一个处理模块加一份 schema 字典</td></tr>
+    <tr><td>schema 漂移风险</td><td>低，运行时与 provider 声明同源</td><td>中，两处可能各改各的</td></tr>
+    <tr><td>生态依赖</td><td>绑死一个 schema 库</td><td>零依赖，语言无关</td></tr>
+    <tr><td>缓存友好</td><td>ZCode 可控 key 序</td><td>靠人工固定写法</td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表时，先看类型安全和漂移风险两行。两派的差别在于，漂移风险是靠语言保证还是靠人保证。生态依赖一行则决定了换语言的成本。</p>
+
+<aside class="insight" id="sec-4-1-decision">
+  <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
+  <p><strong>结论：</strong>Go 没有 zod 或 TypeBox 这类库，因此采用一处定义、两种用途的做法：Go struct 加 JSON Schema tag，同时生成给模型的 schema 和运行时校验器。</p>
+  <ul>
+    <li><strong>参考：</strong>ZCode 的单一事实源，以及固定 key 序的做法。hermes 的注册期形状检查。</li>
+    <li><strong>为什么：</strong>手写 schema 的漂移风险在工具数量增长后会变成主要故障来源。单源定义把这个风险挡在编译期或启动期。不选纯手写 JSON Schema，是因为它把一致性的负担放在每次修改上。</li>
+    <li><strong>改了什么：</strong>Go 无法像 TypeBox 那样让类型直接充当 schema，改用 struct tag 表达同一件事。</li>
+    <li><strong>第一版范围：</strong>内置工具全部用 struct 定义。启动时对所有工具跑一遍 schema 形状校验。工具定义的序列化顺序写死。门控过滤只做可用性探测，不做按需下发（见 4.3）。</li>
+    <li><strong>落点：</strong><code>internal/tool/schema.go</code>。</li>
+  </ul>
+</aside>
+
+<div class="recap" id="sec-4-1-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>schema 应只写一次，模型看到的定义和运行时校验用的必须是同一份。</li>
+    <li>形状错误挡在注册期，门控过滤决定哪些工具真正下发，二者是两道门。</li>
+    <li>olympus 用 Go struct 生成 schema，启动时自检，并固定序列化顺序。</li>
+  </ol>
+  <p class="next">下一节：外部工具从哪来。MCP 工具也要过同一道注册表，它带来的上下线问题如何处理？</p>
+</div>
+
 
 </main>
 
@@ -460,22 +539,24 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   <p class="side-toc-heading">本页大纲</p>
   <ol>
     <li><a href="#sec-4-1-why"><span class="n">01</span>问题</a></li>
-    <li><a href="#fig-4-1-1"><span class="n">02</span>一图看懂</a></li>
+    <li><a href="#sec-4-1-fig"><span class="n">02</span>一图看懂</a></li>
     <li><a href="#sec-4-1-how"><span class="n">03</span>各家怎么做</a></li>
+    <li class="sub"><a href="#sec-4-1-how-1">流派一：语言内 schema 库当单一事实源 ZCode pi opencode</a></li>
+    <li class="sub"><a href="#sec-4-1-how-2">流派二：手写 JSON Schema hermes codex</a></li>
+    <li class="sub"><a href="#sec-4-1-how-3">暴露通道与门控：三家的分流点 pi ZCode opencode</a></li>
     <li><a href="#sec-4-1-tradeoff"><span class="n">04</span>取舍对比</a></li>
-    <li><a href="#sec-4-1-decision"><span class="n">05</span>olympus 决策</a></li>
   </ol>
 </aside>
 </div>
 
 <nav class="pager">
   <a class="pager-card" href="04-tools.html">
-    <span class="dir">← 本章地图</span>
-    <span class="name">第4章 · 总览</span>
+    <span class="dir">← 上一节</span>
+    <span class="name">第4章总览</span>
   </a>
   <a class="pager-card is-next" href="04-2-mcp.html">
     <span class="dir">下一节 →</span>
-    <span class="name">4.2 外部工具从哪来：MCP</span>
+    <span class="name">4.2 MCP 接入</span>
   </a>
 </nav>
 

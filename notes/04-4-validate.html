@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="第4章 工具系统 4.4 参数校验 —— 五家智能体源码级拆解与 olympus 决策">
+<meta name="description" content="第4章 工具系统 4.4 参数校验 —— 五家智能体的做法与 olympus 决策">
 <title>4.4 参数校验 · 第4章 工具系统</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -297,6 +297,38 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 .sec-card .name{display:block;color:var(--ink-strong);font-size:var(--fs-body);margin:2px 0 6px}
 .sec-card .desc{display:block;font-size:var(--fs-xs);color:var(--muted);line-height:1.6;margin-bottom:8px}
 @media(max-width:760px){.sec-nav{grid-template-columns:1fr}}
+
+/* section 12: 小章组件 */
+/* 小章页：阅读路线与小结 */
+.takeaways{margin:20px 0 28px;padding:18px 22px;background:var(--paper-raised);
+  border:1px solid var(--rule);border-radius:var(--radius-md)}
+.takeaways-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.takeaways ol,.takeaways ul{margin:0;padding-left:1.4em}
+.takeaways li{margin:6px 0}
+
+/* 流派标题与项目标签 */
+.prose h4{font-size:var(--fs-body);font-weight:600;color:var(--ink-strong);
+  margin:36px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}
+.proj{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  color:var(--soft);border:1px solid var(--rule-strong);border-radius:3px;
+  padding:0 6px;margin-left:4px;vertical-align:middle;font-weight:400}
+
+/* 流派字段：做法 / 为什么 / 关键细节 / 代价 */
+.fields{margin:12px 0 0;padding:0}
+.fields dt{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.06em;
+  color:var(--soft);margin-top:12px}
+.fields dd{margin:4px 0 0;font-size:var(--fs-body)}
+.fields dd ul{margin:6px 0 0;padding-left:1.4em}
+
+/* 本节小结 */
+.recap{margin:32px 0 8px;padding:18px 22px;border-top:2px solid var(--accent)}
+.recap-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.recap ol{margin:0;padding-left:1.4em}
+.recap .next{margin-top:12px;color:var(--muted);font-size:var(--fs-small)}
+.side-toc li.sub{padding-left:14px}
+.side-toc li.sub a{font-size:var(--fs-small)}
 </style>
 </head>
 <body>
@@ -313,13 +345,14 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   </button>
 </header>
 
+
 <header class="chapter-head">
   <p class="eyebrow">M04 · 第4章 工具系统 · 小章 4.4</p>
   <h1 class="chapter-title">参数校验</h1>
-  <p class="chapter-sub">模型给出的参数永远是嫌疑人——宽容修复派 vs <em>硬校验 + 纠错报告</em>派；pi 补上最狠一条：被截断的参数，能过校验也全部作废。</p>
+  <p class="chapter-sub">修复派赌小错修完能用，硬校验派赌报错后模型自己改，pi 对截断单独零容忍。三者不互斥，生产实现通常三层叠加。</p>
   <div class="chapter-meta">
-    <span id="ch-meta-words">1385 字</span>
-    <span>阅读约 <span id="ch-meta-min">3</span> 分钟</span>
+    <span id="ch-meta-words">2248 字</span>
+    <span>阅读约 <span id="ch-meta-min">4</span> 分钟</span>
     <span>第4章 · 17 个小章</span>
     <span>数据快照 2026-12-18</span>
   </div>
@@ -360,105 +393,181 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 </aside>
 <main class="prose">
 
+<div class="takeaways" id="sec-4-4-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>模型给出的工具参数有三种坏法：类型错、语义错和结构错。结构错最危险，因为它常常能通过校验。</li>
+    <li>修复、硬校验和截断即全废三种处理方式各有适用场景。硬校验的错误信息要写给模型看，而不是写给开发者看。</li>
+    <li>olympus 采用硬校验加结构化纠错报告，叠加保守的类型修复，并照抄 pi 的截断即全废规则。</li>
+  </ol>
+</div>
+
 <h3 id="sec-4-4-why">问题</h3>
-  <p>
-    模型输出的工具参数有三种坏法：<strong>类型坏</strong>（把数字写成 <code>"42"</code>、把数组写成 JSON 字符串）；
-    <strong>语义坏</strong>（路径不存在、枚举值编造）；<strong>结构坏</strong>（输出 token 上限截断，参数只剩半截 JSON）。
-    前两种好办，第三种是真正的深渊：流式参数通常用"尽力而为"的抢救解析定型，
-    半截 JSON 可能恰好能解析、能过 schema 校验——工具会拿错误的参数干正确的事。
-    <strong>静默不完整，比明着报错危险一个数量级。</strong>
-  </p>
+<p>上一节讲了工具怎样被挑中并下发，这一节问：模型真正传来的参数，怎样才能安全地交给工具执行？一份参数可能有三种坏法：</p>
+<ul>
+  <li><strong>类型坏</strong>：把数字写成 "42"，或把数组写成 JSON 字符串。</li>
+  <li><strong>语义坏</strong>：路径不存在，枚举值是编造的。</li>
+  <li><strong>结构坏</strong>：输出 token 达到上限，参数被截成半截 JSON。</li>
+</ul>
+<p>前两种有办法处理。结构坏是最难的：流式参数通常用抢救式解析定型，半截的 JSON 可能恰好能解析，也能通过 schema 校验。工具就会拿着错误的参数去执行本该正确的操作。这种静默的不完整，比明确报错危险得多。</p>
+<p>这个机制要回答三个问题：</p>
+<ul>
+  <li>小的类型错误，要修复还是直接拒绝？修错了方向，会不会执行出错误的操作？</li>
+  <li>校验失败时，错误信息写给谁看？模型能否凭它改对参数？</li>
+  <li>参数来自一条被截断的消息时，是否还能相信其中已经完整的部分？</li>
+</ul>
 
-  <h3 id="sec-4-4-fig">一图看懂</h3>
-  <figure class="figure" id="fig-4-4-1">
-    <p class="insight-label">图 4.4-1 · 一份坏参数的三种归宿</p>
-    <svg viewBox="0 0 880 300" role="img" aria-label="参数校验的两个流派与截断特例">
-      <defs>
-        <marker id="ah44" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-          <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
-        </marker>
-      </defs>
-      <rect x="25" y="112" width="130" height="56" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
-      <text x="90" y="135" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">模型输出的</text>
-      <text x="90" y="153" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">工具参数</text>
-      <rect x="240" y="30" width="230" height="52" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="355" y="51" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">宽容修复（hermes · pi）</text>
-      <text x="355" y="69" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">"42"→42 · JSON串→数组</text>
-      <rect x="560" y="30" width="200" height="52" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="660" y="51" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">执行</text>
-      <text x="660" y="69" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">工具内业务自查兜底</text>
-      <rect x="240" y="114" width="230" height="52" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="355" y="135" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">schema 硬校验（opencode/ZCode）</text>
-      <text x="355" y="153" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">失败→结构化纠错报告</text>
-      <rect x="560" y="114" width="200" height="52" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
-      <text x="660" y="135" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">回模型重试</text>
-      <text x="660" y="153" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">报错里写明期望签名</text>
-      <rect x="240" y="198" width="230" height="52" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="355" y="219" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">消息被输出上限截断（pi）</text>
-      <text x="355" y="237" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">抢救解析"定型"了参数</text>
-      <rect x="560" y="198" width="200" height="52" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
-      <text x="660" y="219" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">全部作废</text>
-      <text x="660" y="237" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">能过校验也报错重发</text>
-      <polyline points="155,132 197,132 197,56 236,56" style="fill:none;stroke:var(--soft)" marker-end="url(#ah44)"/>
-      <line x1="155" y1="140" x2="236" y2="140" style="stroke:var(--soft)" marker-end="url(#ah44)"/>
-      <polyline points="155,148 197,148 197,224 236,224" style="fill:none;stroke:var(--soft)" marker-end="url(#ah44)"/>
-      <line x1="470" y1="56" x2="556" y2="56" style="stroke:var(--soft)" marker-end="url(#ah44)"/>
-      <line x1="470" y1="140" x2="556" y2="140" style="stroke:var(--soft)" marker-end="url(#ah44)"/>
-      <line x1="470" y1="224" x2="556" y2="224" style="stroke:var(--soft)" marker-end="url(#ah44)"/>
-      <text x="25" y="284" style="fill:var(--soft);font-size:12px">codex 不修参数：错误两档——RespondToModel（回模型）/ Fatal（中止），分级即策略（function_call_error.rs:5）。</text>
-    </svg>
-    <figcaption><strong>结论：</strong>修复派赌"小错修完能用"，硬校验派赌"报错让模型自己改"，pi 对截断单独零容忍。三者不互斥，生产实现通常三层叠加。
-    依据：hermes tools/arg_coercion.py、opencode core/src/tool/runtime.ts、pi packages/agent/src/agent-loop.ts。</figcaption>
-  </figure>
+<h3 id="sec-4-4-fig">一图看懂</h3>
+<figure class="figure" id="fig-4-4-1">
+  <p class="insight-label">图 4.4-1 · 一份坏参数的三种归宿</p>
+  <svg viewBox="0 0 880 290" role="img" aria-label="模型输出的工具参数经过三条处理路径">
+    <defs>
+      <marker id="ah44" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
+      </marker>
+    </defs>
+    <rect x="10" y="115" width="150" height="62" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="85" y="141" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">模型输出的</text>
+    <text x="85" y="159" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">工具参数</text>
 
-  <h3 id="sec-4-4-how">各家怎么做</h3>
-  <p><strong>流派一：宽容修复。</strong>hermes 的 <code>coerce_tool_args</code> 按 schema 做保守类型修复——
-  "42"→42、"true"→true、JSON 字符串→数组、裸标量包成单元素列表，修不动的保留原值
-  （<code>tools/arg_coercion.py:38-45</code>）；另一层是 schema sanitizer 与参数的改名回映射：
-  发给严格 provider 前非法属性键被改名，dispatch 前用 <code>unrename_tool_args</code> 映射回来
-  （<code>arg_coercion.py:30-35</code>）。修复之后仍有兜底：每个 handler 自查业务约束。
-  pi 的版本是 TypeBox 校验加 <code>Value.Convert</code> 宽松转换，外加工具可声明的
-  <code>prepareArguments</code> 垫片——在校验发生<strong>之前</strong>修正原始参数
-  （<code>types.ts:383-387</code>）。</p>
-  <p><strong>流派二：硬校验 + 纠错报告。</strong>opencode 校验失败时生成的不是堆栈，是写给模型看的报告：
-  前 5 条 issue 的路径与消息、期望输入的签名、原始参数 JSON，结尾一句
-  "Update the arguments and call the tool again"（<code>packages/core/src/tool/runtime.ts:177-194</code>；
-  组装见 <code>:131-145</code>）。ZCode 是三层漏斗：JSON Schema 校验 → 工具专属语义校验
-  （刻意安排在 PreToolUse 钩子之前，让钩子看到的是合法输入）→ <code>resolveInput</code> 归一化
-  （<code>core/src/tool/executor/validation.ts:64-69</code>）。
-  codex 最简：<code>FunctionCallError</code> 只有两档——<code>RespondToModel</code>（文本作为
-  tool result 回去重试）与 <code>Fatal</code>（中止），错误分级即恢复策略
-  （<code>codex-rs/tools/src/function_call_error.rs:5-10</code>）。</p>
-  <p><strong>pi 的截断安全语义，值得单独立碑。</strong>助手消息被输出 token 上限截断时，
-  流式参数已用抢救解析定型——它们能解析、能过校验，但<strong>静默不完整</strong>。
-  pi 把这条消息的<strong>所有</strong>工具调用一律标记为错误并要求重发，
-  注释原话："None of them are safe to execute"
-  （<code>packages/agent/src/agent-loop.ts:375-406</code>）。
-  这是五家中唯一把"校验通过 ≠ 安全执行"写成代码的地方。</p>
+    <rect x="210" y="20" width="200" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="310" y="44" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">宽容修复（hermes、pi）</text>
+    <text x="310" y="62" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">"42" 改成 42</text>
+    <rect x="450" y="20" width="200" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="550" y="44" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">工具执行</text>
+    <text x="550" y="62" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">业务约束由工具自查</text>
 
-  <h3 id="sec-4-4-tradeoff">取舍对比</h3>
-  <div class="tbl-wrap">
-  <table class="tbl">
-    <thead>
-      <tr><th>维度</th><th>宽容修复</th><th>硬校验 + 纠错报告</th><th>截断即全废（pi）</th></tr>
-    </thead>
-    <tbody>
-      <tr><td>一轮通过率</td><td><span class="hl">高（小错不往返）</span></td><td>中（坏参数多一跳）</td><td>—（只针对截断）</td></tr>
-      <tr><td>误执行风险</td><td>中（修错方向就跑偏）</td><td>低（schema 把关）</td><td class="hl">最低（宁可错杀）</td></tr>
-      <tr><td>实现成本</td><td>低</td><td>中（报告要面向模型写）</td><td>低</td></tr>
-      <tr><td>依赖前提</td><td>工具内自查兜底</td><td>schema 质量好</td><td>能检测"消息被截断"</td></tr>
-    </tbody>
-  </table>
-  </div>
+    <rect x="210" y="115" width="200" height="56" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+    <text x="310" y="139" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">schema 硬校验</text>
+    <text x="310" y="157" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">opencode、ZCode</text>
+    <rect x="450" y="115" width="200" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="550" y="139" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">结构化纠错报告</text>
+    <text x="550" y="157" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">写给模型，附期望签名</text>
+    <rect x="690" y="115" width="180" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="780" y="139" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">模型重试</text>
+    <text x="780" y="157" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">回到同一轮循环</text>
 
-  <aside class="insight" id="sec-4-4-decision">
-    <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
-    <p>主流派按 opencode 的结构化纠错报告（错误编码进 result，对接第二章的事件流），
-    叠加 hermes 的保守 coerce 修无歧义的类型小错（只修布尔/数字/单元素列表三类，修不动的原样交给硬校验）；
-    <strong>pi 的"截断即全废"全盘照抄</strong>——它是安全底线，不是风格选择。
-    落点：<code>internal/tool/validate.go</code>（校验 + 报告生成），
-    截断检测在 loop 层（第三章的 <code>Done.Stop</code> 已带截断信号）。</p>
-  </aside>
+    <rect x="210" y="210" width="200" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="310" y="234" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">消息被输出上限截断</text>
+    <text x="310" y="252" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">pi</text>
+    <rect x="450" y="210" width="200" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="550" y="234" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">这条消息的全部工具调用</text>
+    <text x="550" y="252" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">一律标记为错误</text>
+    <rect x="690" y="210" width="180" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="780" y="234" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">要求模型重发</text>
+    <text x="780" y="252" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">即使能过校验也不执行</text>
+
+    <line x1="160" y1="140" x2="206" y2="48" style="stroke:var(--soft)" marker-end="url(#ah44)"/>
+    <line x1="160" y1="146" x2="206" y2="143" style="stroke:var(--soft)" marker-end="url(#ah44)"/>
+    <line x1="160" y1="160" x2="206" y2="238" style="stroke:var(--soft)" marker-end="url(#ah44)"/>
+    <line x1="410" y1="48" x2="446" y2="48" style="stroke:var(--soft)" marker-end="url(#ah44)"/>
+    <line x1="410" y1="143" x2="446" y2="143" style="stroke:var(--soft)" marker-end="url(#ah44)"/>
+    <line x1="650" y1="143" x2="686" y2="143" style="stroke:var(--soft)" marker-end="url(#ah44)"/>
+    <line x1="410" y1="238" x2="446" y2="238" style="stroke:var(--soft)" marker-end="url(#ah44)"/>
+    <line x1="650" y1="238" x2="686" y2="238" style="stroke:var(--soft)" marker-end="url(#ah44)"/>
+  </svg>
+  <figcaption><strong>结论：</strong>修复派把小错改成能用的参数，硬校验派把错误交还给模型，截断的消息则整条作废。三条路径对应三种坏法，不互相替代。　依据：hermes、pi、opencode、ZCode（示意，省略了 codex 的两档错误分级）。</figcaption>
+</figure>
+
+<h3 id="sec-4-4-how">各家怎么做</h3>
+<p>各家的分歧在于，遇到坏参数时是替它修，还是交还给模型。pi 对截断另有一套规则，不属于上面两派。</p>
+
+<h4 id="sec-4-4-how-1">流派一：宽容修复 <span class="proj">hermes</span> <span class="proj">pi</span></h4>
+<p>这一派在校验之前修正参数，修得了就直接放行，修不了就保留原值，交给后面的检查。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>hermes 的 coerce_tool_args 按 schema 做保守的类型修复：把 "42" 改成 42，把 "true" 改成 true，把 JSON 字符串转成数组，把裸标量包成单元素列表。修不动的保留原值。pi 用 TypeBox 校验，配合 Value.Convert 做宽松转换，工具还可以声明 prepareArguments 垫片，在校验之前修正原始参数。</dd>
+  <dt>为什么</dt>
+  <dd>模型常犯的类型小错，修掉之后就不需要往返一次。一轮的通过率更高。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>hermes 还有一层改名映射。发给严格 provider 之前，非法的属性键会被改名；dispatch 之前再用 unrename_tool_args 映射回来（hermes）。</li>
+      <li>修复之后仍有兜底。hermes 的每个 handler 自己检查业务约束（hermes）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>修错方向时，工具会在错误的参数上执行。这种错误最难察觉，因为 schema 已经通过了。</dd>
+</dl>
+
+<h4 id="sec-4-4-how-2">流派二：硬校验加纠错报告 <span class="proj">opencode</span> <span class="proj">ZCode</span> <span class="proj">codex</span></h4>
+<p>这一派不替模型修参数。校验失败时，生成一份写给模型看的报告，让模型自己改正后重试。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>opencode 校验失败时生成的不是堆栈，而是给模型看的报告。报告包括前 5 条 issue 的路径和消息、期望输入的签名、原始参数 JSON，结尾是一句 "Update the arguments and call the tool again"。ZCode 是三层漏斗：先做 JSON Schema 校验，再做工具专属的语义校验，最后做 resolveInput 归一化。语义校验放在 PreToolUse 钩子之前，所以钩子看到的已经是合法输入。codex 最简单，错误只有两档：RespondToModel 把文本作为工具结果交回模型重试，Fatal 直接中止。</dd>
+  <dt>为什么</dt>
+  <dd>schema 把关，误执行的风险低。模型拿到具体的错误和期望签名，通常能一次改对。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>codex 的分级就是策略本身。错误是否回给模型，由错误类型决定，不由调用方临时判断。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>每个坏参数都多一次往返，报告的内容也要为模型阅读而写。</dd>
+</dl>
+
+<h4 id="sec-4-4-how-3">截断即全废 <span class="proj">pi</span></h4>
+<p>这一条是 pi 对结构坏的单独处理。截断消息里已经"完整"的工具调用，同样不被信任。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>助手消息被输出 token 上限截断时，流式参数已经被抢救解析定型。pi 把这条消息中的所有工具调用都标记为错误，并要求模型重发。代码注释原话是 "None of them are safe to execute"。</dd>
+  <dt>为什么</dt>
+  <dd>抢救解析的结果能通过校验，但它不完整。截断本身就是可检测的信号，因此可以直接拒绝整条消息。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>五家中，这是唯一把"校验通过不等于安全执行"写成代码的地方（推测：其他四家并非没有遇到截断，而是没有把它当作单独的检查项）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>即使截断前的某个调用本来完整，也要整体重发，多消耗一轮 token。</dd>
+</dl>
+
+<h3 id="sec-4-4-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>宽容修复</th><th>硬校验加纠错报告</th><th>截断即全废（pi）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>一轮通过率</td><td>高，小错不需要往返</td><td>中，坏参数多一跳</td><td>不适用，只针对截断</td></tr>
+    <tr><td>误执行风险</td><td>中，修错方向就会跑偏</td><td>低，schema 把关</td><td>最低，宁可错杀</td></tr>
+    <tr><td>实现成本</td><td>低</td><td>中，报告要为模型写</td><td>低</td></tr>
+    <tr><td>依赖前提</td><td>工具内自查兜底</td><td>schema 质量好</td><td>能检测"消息被截断"</td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表时，先看误执行风险和一轮通过率。两者此消彼长：修复派的通过率高，但误执行风险也高。</p>
+
+<aside class="insight" id="sec-4-4-decision">
+  <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
+  <p><strong>结论：</strong>以 opencode 的结构化纠错报告为主，叠加 hermes 的保守类型修复，并照抄 pi 的截断即全废。</p>
+  <ul>
+    <li><strong>参考：</strong>
+      <ul>
+        <li>主体：opencode 的硬校验加结构化纠错报告。错误编码进工具结果，接第二章的事件流。</li>
+        <li>小错修复：hermes 的保守 coerce，只处理布尔值、数字和单元素列表三类。</li>
+        <li>截断安全：pi 的"截断即全废"，原样采用。</li>
+      </ul>
+    </li>
+    <li><strong>为什么：</strong>硬校验让误执行的风险最低，报告让模型有机会自行改正。截断是静默不完整中最难察觉的一类，pi 的规则是安全底线，不是风格选择。</li>
+    <li><strong>改了什么：</strong>hermes 的 coerce 会把 JSON 字符串转成数组，olympus 不做这一项转换。修不动的参数原样交给硬校验。</li>
+    <li><strong>第一版范围：</strong>校验失败生成纠错报告并回给模型。布尔、数字、单元素列表三类小错做修复。截断检测在 loop 层完成，整条消息的工具调用全部标记为错误。</li>
+    <li><strong>落点：</strong><code>internal/tool/validate.go</code> 负责校验和报告生成。截断检测在 loop 层，第三章的 Done.Stop 已经带有截断信号。</li>
+  </ul>
+</aside>
+
+<div class="recap" id="sec-4-4-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>坏参数分三种：类型错、语义错和结构错。结构错最危险，因为它常能通过校验。</li>
+    <li>修复派与硬校验派各有取舍，两者可以叠加。硬校验的报告要写给模型看。</li>
+    <li>olympus 采用硬校验加纠错报告，叠加保守修复，并把截断的消息整条作废。</li>
+  </ol>
+  <p class="next">下一节：参数合法，工具就能执行吗？有副作用的操作要先过审批。</p>
+</div>
+
 
 </main>
 
@@ -466,10 +575,12 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   <p class="side-toc-heading">本页大纲</p>
   <ol>
     <li><a href="#sec-4-4-why"><span class="n">01</span>问题</a></li>
-    <li><a href="#fig-4-4-1"><span class="n">02</span>一图看懂</a></li>
+    <li><a href="#sec-4-4-fig"><span class="n">02</span>一图看懂</a></li>
     <li><a href="#sec-4-4-how"><span class="n">03</span>各家怎么做</a></li>
+    <li class="sub"><a href="#sec-4-4-how-1">流派一：宽容修复 hermes pi</a></li>
+    <li class="sub"><a href="#sec-4-4-how-2">流派二：硬校验加纠错报告 opencode ZCode codex</a></li>
+    <li class="sub"><a href="#sec-4-4-how-3">截断即全废 pi</a></li>
     <li><a href="#sec-4-4-tradeoff"><span class="n">04</span>取舍对比</a></li>
-    <li><a href="#sec-4-4-decision"><span class="n">05</span>olympus 决策</a></li>
   </ol>
 </aside>
 </div>

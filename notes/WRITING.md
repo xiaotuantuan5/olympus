@@ -311,10 +311,129 @@ M04 工具系统            ← 大章：一个领域，一个总览页
 
 ### 10.4 执行顺序
 
-1. **试点 4.5**：先只改 `04-5-approval.html`，并把新增样式加进去。截图给你看效果，你确认后定稿样式和写法。
-2. **机制层 4.1 到 4.9**：按试点的写法批量改。
-3. **细节层 4.10 到 4.17**：同上。
-4. **总览页和联动**：改 `04-tools.html`，重算各页和首页的字数，核对决策汇总表和首页索引。
-5. **自检和预览**：按第 9 节逐页检查，截图给你审阅。
+不做试点，17 个小章和总览页一次改完，改完统一按第 9 节自检。
 
-每一步做完都停下来等你确认，再进行下一步。全部完成后，只有你要求时才提交。
+1. **先改 4.5 作为模板**：`04-5-approval.html` 按第 3、4、6、7、12 节完整改写，作为其余页面的参考。
+2. **其余小章**：按 4.5 的写法改写 4.1 到 4.4、4.6 到 4.9、4.10 到 4.17。
+3. **总览页和联动**：改 `04-tools.html`，重算各页和首页的字数，核对决策汇总表和首页索引。
+4. **自检**：按第 9 节逐页检查，并用 `python3 -m http.server` 本地打开，抽查明暗主题和窄屏。
+
+全部完成后，只有你要求时才提交。
+
+## 11. 定小标题前：怎么找全有价值的细节
+
+小标题定得好不好，决定了这一章能不能讲透。小标题要在写正文之前定下来，所以找细节的工作要在大纲阶段完成，而不是写到哪算到哪。下面四步按顺序做，输出是大纲里的"覆盖矩阵"（见 11.4）。
+
+### 11.1 从生命周期切：一个机制从头走到尾
+
+以"一次工具调用"为例，把它的生命周期拆成阶段：定义、暴露给模型、模型发起调用、参数校验、授权、执行、执行中、中断与取消、结束与结果回填、失败后的恢复。每个阶段都要问一遍"这一步有没有需要单独讲的机制"。阶段是找小标题的第一来源。
+
+### 11.2 用问题库逐阶段追问
+
+对每个阶段，依次过下面几类问题。每一类都必须有归宿：要么成为一个小标题，要么写进"待解问题"，要么明确标注"不适用"并说明为什么。
+
+| 类别 | 典型问题 |
+|---|---|
+| 中断 | 写到一半被打断（进程被杀、用户取消、网络断开），结果是什么？文件是半写还是原子替换？已经发出的副作用能否撤回？ |
+| 流式 | 模型输出流式返回时，参数是边流边解析还是攒完再解析？半截 JSON 怎么处理？ |
+| 并发 | 两个工具同时写同一个文件怎么办？并行调用的顺序如何保证？ |
+| 超大与异常内容 | 输出超过上限怎么截断？二进制、非 UTF-8、超长单行怎么处理？ |
+| 路径与权限 | 符号链接、`..` 路径穿越、只读目录、被忽略的文件（.gitignore）怎么办？ |
+| 重试与幂等 | 工具失败后模型重试，会不会把副作用执行两次？ |
+| 外部状态 | 依赖登录态、cookie、浏览器会话、远端工作区时，状态从哪来、过期怎么办？ |
+| 资源 | 子进程、浏览器实例、文件句柄由谁回收？异常退出时会不会残留？ |
+| 观测与复盘 | 出了问题，日志和轨迹里能不能还原当时的过程？ |
+| 成本 | 这一步会消耗多少 token、时间、费用？有没有上限？ |
+
+浏览器自动化、写文件中断这类"专项工具"，也要用同样的问题库过一遍，不要因为它们不在主流程里就漏掉。
+
+### 11.3 从各家的功能清单反推候选
+
+不要只看一家的实现。先列出五家各自在这个领域里有哪些功能、目录或配置项（只看名字和文档，不深入实现），把所有候选合并成一张列表。每个候选都标出是哪几家有、哪几家没有。没有的一方要确认是"真的没做"还是"没找到"。
+
+### 11.4 覆盖矩阵
+
+大纲阶段要交付一张矩阵：行是 11.2 的问题和 11.3 的候选，列是各家，每格标"有 / 无 / 不适用 / 未查"。定稿前检查：
+
+- 没有"未查"格。
+- 每个"有"的格都能归到某个小标题下。
+- 每个"不适用"都有一句理由。
+
+矩阵在大纲阶段交给你确认。确认前不动笔。
+
+### 11.5 小标题怎么写
+
+- 小标题是一个问题或一个机制，写成"X 怎么 Y"或"Y 出错时怎么办"的形式，让读者一看就知道这一节要回答什么。
+- 一个小标题只回答一组相关问题。如果一个标题要回答两组互不相干的问题，就拆成两个小标题。
+- 同一章内的小标题粒度要接近。"参数校验"和"工具太多怎么办"可以并列；"写文件被中断"应当作为"改文件"下的一个小节，而不是和"工具怎么定义"并列。
+
+### 11.6 停止条件
+
+矩阵没有"未查"、问题库每条都有归宿、小标题粒度一致，才算大纲完成。大纲完成后再写正文，正文不再加新的小标题。写正文时发现的新问题，先记进"待解问题"，下一轮再决定是否开新小节。
+
+## 12. 页面 CSS 组件（第 4 章起统一使用）
+
+第 4 章回改时，所有页面的 `<style>` 块都要包含下面这些组件。它们只新增，不修改已有样式。
+
+```css
+/* 小章页：阅读路线与小结 */
+.takeaways{margin:20px 0 28px;padding:18px 22px;background:var(--paper-raised);
+  border:1px solid var(--rule);border-radius:var(--radius-md)}
+.takeaways-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.takeaways ol,.takeaways ul{margin:0;padding-left:1.4em}
+.takeaways li{margin:6px 0}
+
+/* 流派标题与项目标签 */
+.prose h4{font-size:var(--fs-body);font-weight:600;color:var(--ink-strong);
+  margin:36px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}
+.proj{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  color:var(--soft);border:1px solid var(--rule-strong);border-radius:3px;
+  padding:0 6px;margin-left:4px;vertical-align:middle;font-weight:400}
+
+/* 流派字段：做法 / 为什么 / 关键细节 / 代价 */
+.fields{margin:12px 0 0;padding:0}
+.fields dt{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.06em;
+  color:var(--soft);margin-top:12px}
+.fields dd{margin:4px 0 0;font-size:var(--fs-body)}
+.fields dd ul{margin:6px 0 0;padding-left:1.4em}
+
+/* 本节小结 */
+.recap{margin:32px 0 8px;padding:18px 22px;border-top:2px solid var(--accent)}
+.recap-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.recap ol{margin:0;padding-left:1.4em}
+.recap .next{margin-top:12px;color:var(--muted);font-size:var(--fs-small)}
+```
+
+字段列表的 HTML 写法：
+
+```html
+<h4 id="sec-4-5-how-1">流派一：规则引擎 + 挂起恢复 <span class="proj">opencode</span> <span class="proj">ZCode</span></h4>
+<p>这一派把审批当成循环的一次受控暂停，而不是弹一个对话框。</p>
+<dl class="fields">
+  <dt>做法</dt><dd>……</dd>
+  <dt>为什么</dt><dd>……</dd>
+  <dt>关键细节</dt><dd><ul><li>……</li></ul></dd>
+  <dt>代价</dt><dd>……</dd>
+</dl>
+```
+
+"读完你会知道"的 HTML 写法（放在副标题之后、问题段之前）：
+
+```html
+<div class="takeaways" id="sec-4-5-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol><li>……</li><li>……</li><li>……</li></ol>
+</div>
+```
+
+"本节小结"的 HTML 写法（放在决策框之后、翻页器之前）：
+
+```html
+<div class="recap" id="sec-4-5-recap">
+  <p class="recap-label">本节小结</p>
+  <ol><li>……</li><li>……</li><li>……</li></ol>
+  <p class="next">下一节：……</p>
+</div>
+```

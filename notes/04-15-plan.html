@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="第4章 工具系统 4.15 计划工具 —— 计划状态存哪、何时回灌与约束放文本还是 schema">
-<title>计划工具 · 第4章 工具系统</title>
+<meta name="description" content="第4章 工具系统 4.15 计划工具 —— 五家智能体的做法与 olympus 决策">
+<title>4.15 计划工具 · 第4章 工具系统</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -297,6 +297,38 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 .sec-card .name{display:block;color:var(--ink-strong);font-size:var(--fs-body);margin:2px 0 6px}
 .sec-card .desc{display:block;font-size:var(--fs-xs);color:var(--muted);line-height:1.6;margin-bottom:8px}
 @media(max-width:760px){.sec-nav{grid-template-columns:1fr}}
+
+/* section 12: 小章组件 */
+/* 小章页：阅读路线与小结 */
+.takeaways{margin:20px 0 28px;padding:18px 22px;background:var(--paper-raised);
+  border:1px solid var(--rule);border-radius:var(--radius-md)}
+.takeaways-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.takeaways ol,.takeaways ul{margin:0;padding-left:1.4em}
+.takeaways li{margin:6px 0}
+
+/* 流派标题与项目标签 */
+.prose h4{font-size:var(--fs-body);font-weight:600;color:var(--ink-strong);
+  margin:36px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}
+.proj{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  color:var(--soft);border:1px solid var(--rule-strong);border-radius:3px;
+  padding:0 6px;margin-left:4px;vertical-align:middle;font-weight:400}
+
+/* 流派字段：做法 / 为什么 / 关键细节 / 代价 */
+.fields{margin:12px 0 0;padding:0}
+.fields dt{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.06em;
+  color:var(--soft);margin-top:12px}
+.fields dd{margin:4px 0 0;font-size:var(--fs-body)}
+.fields dd ul{margin:6px 0 0;padding-left:1.4em}
+
+/* 本节小结 */
+.recap{margin:32px 0 8px;padding:18px 22px;border-top:2px solid var(--accent)}
+.recap-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.recap ol{margin:0;padding-left:1.4em}
+.recap .next{margin-top:12px;color:var(--muted);font-size:var(--fs-small)}
+.side-toc li.sub{padding-left:14px}
+.side-toc li.sub a{font-size:var(--fs-small)}
 </style>
 </head>
 <body>
@@ -313,13 +345,14 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   </button>
 </header>
 
+
 <header class="chapter-head">
   <p class="eyebrow">M04 · 第4章 工具系统 · 小章 4.15</p>
   <h1 class="chapter-title">计划工具</h1>
-  <p class="chapter-sub">计划工具的全部分歧在<em>回灌</em>——计划不是 UI 装饰，是模型工作记忆的外置，压缩之后还在不在才是分水岭。</p>
+  <p class="chapter-sub">计划工具是模型工作记忆的外置。状态存在哪里，决定了回退是否一致；回灌给模型的策略，决定了长任务里模型还记不记得计划。</p>
   <div class="chapter-meta">
-    <span id="ch-meta-words">1573 字</span>
-    <span>阅读约 <span id="ch-meta-min">3</span> 分钟</span>
+    <span id="ch-meta-words">2181 字</span>
+    <span>阅读约 <span id="ch-meta-min">4</span> 分钟</span>
     <span>第4章 · 17 个小章</span>
     <span>数据快照 2026-12-18</span>
   </div>
@@ -360,110 +393,168 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 </aside>
 <main class="prose">
 
+<div class="takeaways" id="sec-4-15-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>计划工具（update_plan、TodoWrite、todo_list）是模型工作记忆的外置，不是给用户看的界面装饰。</li>
+    <li>各家的分歧有两处：计划存在哪里，以及要不要回灌给模型。回灌是最大的分水岭。</li>
+    <li>"同时只能有一个进行中的任务"这条约束，各家都只写在描述文本里。ZCode 试过放进 schema，后来撤掉了。</li>
+  </ol>
+</div>
 
 <h3 id="sec-4-15-why">问题</h3>
-  <p>长任务做到一半，模型忘了第二步该干什么；上下文压缩之后，任务清单直接蒸发；
-  并行子任务都想把自己的状态标成 in_progress。计划工具（update_plan / TodoWrite /
-  todo_list）不是给用户看的 UI 装饰——<strong>它是模型工作记忆的外置</strong>，
-  真正的分歧在：计划要不要回灌给模型、什么时候回灌、约束放在哪里强制。</p>
+<p>上一节讲 shell 命令的执行环境。这一节讲模型自己的工作记忆：计划怎样留在外部，又怎样回到模型眼前。</p>
+<p>长任务做到一半，模型忘了第二步该做什么。上下文压缩之后，任务清单直接消失。并行的子任务各自都想把自己标记为进行中，清单的状态随之混乱。</p>
+<p>这一节要回答三个问题：</p>
+<ul>
+  <li>计划存在哪里？存在会话存储、内存，还是只存在事件流和对话记录里？</li>
+  <li>计划要不要回灌给模型？回灌哪些条目，什么时候回灌？</li>
+  <li>"同时只能一个进行中"这条约束，放在描述文本里还是放在 schema 里？</li>
+</ul>
 
-  <h3 id="sec-4-15-fig">一图看懂</h3>
-  <figure class="figure" id="fig-4-15-1">
-    <p class="insight-label">图 4.15-1 · 计划状态存哪 × 何时回灌</p>
-    <svg viewBox="0 0 880 330" role="img" aria-label="四种计划状态存储与回灌策略">
-      <defs>
-        <marker id="ah415" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-          <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
-        </marker>
-      </defs>
-      <rect x="25" y="24" width="200" height="130" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="125" y="48" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">事件流，无 store（codex）</text>
-      <text x="125" y="70" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">update_plan 原样转发成事件</text>
-      <text x="125" y="88" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">回执固定 "Plan updated"</text>
-      <text x="125" y="106" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">回灌：无</text>
-      <text x="125" y="124" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">默认 opt-in · Plan mode 拒用</text>
-      <rect x="245" y="24" width="200" height="130" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
-      <text x="345" y="48" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">SQLite 表（ZCode）</text>
-      <text x="345" y="70" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">事务 delete + insert，按 position 保序</text>
-      <text x="345" y="88" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">回灌：10 轮未用 → reminder 带清单</text>
-      <text x="345" y="106" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">+ resume / 压缩从 DB 回读</text>
-      <text x="345" y="124" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">三通道，五家最齐</text>
-      <rect x="465" y="24" width="200" height="130" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="565" y="48" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">内存 revision store（hermes）</text>
-      <text x="565" y="70" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">单调 revision 供 UI 原子对账</text>
-      <text x="565" y="88" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">回灌：仅压缩后重注入未完成条目</text>
-      <text x="565" y="106" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">"finished ones make the model</text>
-      <text x="565" y="124" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">re-do work after compression"</text>
-      <rect x="685" y="24" width="170" height="130" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="770" y="48" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">transcript 派生（opencode）</text>
-      <text x="770" y="70" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">UI findLast 最后一次</text>
-      <text x="770" y="88" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">todowrite 的输入参数</text>
-      <text x="770" y="106" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">revert 到哪清单就是哪</text>
-      <text x="770" y="124" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">实验特性默认关</text>
-      <polyline points="125,154 125,200 430,200" style="fill:none;stroke:var(--soft)" marker-end="url(#ah415)"/>
-      <polyline points="565,154 565,200 460,200" style="fill:none;stroke:var(--soft)" marker-end="url(#ah415)"/>
-      <rect x="245" y="206" width="400" height="60" rx="6" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
-      <text x="445" y="230" text-anchor="middle" style="fill:var(--ink);font-size:12px">回灌是分水岭：codex/opencode 不回灌</text>
-      <text x="445" y="250" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">ZCode 全量回灌 · hermes 只在压缩后回灌未完成项</text>
-      <text x="25" y="298" style="fill:var(--soft);font-size:12px">"同时只能一个 in_progress"：五家全靠描述文本；ZCode 的 schema 硬约束被整段注释保留——并行子代理需要多个 in_progress。</text>
+<h3 id="sec-4-15-fig">一图看懂</h3>
+<figure class="figure" id="fig-4-15-1">
+  <p class="insight-label">图 4.15-1 · 计划状态存在哪里，以及何时回灌给模型</p>
+  <svg viewBox="0 0 880 300" role="img" aria-label="计划状态存放位置与回灌时机对比">
+      <text x="115" y="38" text-anchor="middle" style="fill:var(--soft);font-size:11px">项目</text>
+      <text x="370" y="38" text-anchor="middle" style="fill:var(--soft);font-size:11px">状态存哪</text>
+      <text x="700" y="38" text-anchor="middle" style="fill:var(--soft);font-size:11px">何时回灌给模型</text>
+      <rect x="30" y="50" width="170" height="50" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <rect x="220" y="50" width="300" height="50" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <rect x="540" y="50" width="320" height="50" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <text x="115" y="80" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">codex</text>
+      <text x="370" y="80" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">事件流，无 store</text>
+      <text x="700" y="80" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">不回灌，回执固定为 Plan updated</text>
+      <rect x="30" y="112" width="170" height="50" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+      <rect x="220" y="112" width="300" height="50" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+      <rect x="540" y="112" width="320" height="50" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+      <text x="115" y="142" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">ZCode</text>
+      <text x="370" y="142" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">SQLite 会话表，按 position 保序</text>
+      <text x="700" y="142" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">10 轮未用则注入提醒，resume 与压缩时回读</text>
+      <rect x="30" y="174" width="170" height="50" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <rect x="220" y="174" width="300" height="50" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <rect x="540" y="174" width="320" height="50" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <text x="115" y="204" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">hermes</text>
+      <text x="370" y="204" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">内存 revision store</text>
+      <text x="700" y="204" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">仅压缩后重注入未完成条目</text>
+      <rect x="30" y="236" width="170" height="50" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <rect x="220" y="236" width="300" height="50" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <rect x="540" y="236" width="320" height="50" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <text x="115" y="266" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">opencode</text>
+      <text x="370" y="266" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">transcript 派生（findLast）</text>
+      <text x="700" y="266" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">不回灌，revert 到哪清单就是哪</text>
     </svg>
-    <figcaption><strong>结论：</strong>存哪决定了 revert 一致性，回灌策略决定了长任务里模型还记不记得计划。
-    依据：codex handlers/plan.rs:22、ZCode runtime-reminders.ts:100、hermes todo_tool.py:97、opencode tui/src/util/todo.ts:37。</figcaption>
-  </figure>
 
-  <h3 id="sec-4-15-how">各家怎么做</h3>
-  <p><strong>流派一：计划只做事件（codex）。</strong>update_plan 三态，handler 原样
-  转发成事件，模型回执只有固定一句 "Plan updated"（<code>handlers/plan.rs:22</code>）
-  ——无 store、无回灌，计划只活在 UI 和 rollout 里。两个边界设计值得看：Plan mode
-  下显式拒绝（"update_plan is a TODO/checklist tool and is not allowed in Plan
-  mode"，<code>plan.rs:88-90</code>）——TODO 清单 ≠ 规划模式；默认 opt-in，
-  关闭时连系统提示里的教学段落都一起剥掉。</p>
-  <p><strong>流派二：存 DB + 主动回灌（ZCode）。</strong>SQLite 会话表事务
-  delete+insert 按 position 保序；10 轮没写 todo 就注入 system-reminder 附上现有
-  清单（<code>runtime-reminders.ts:100-103</code>）；resume 和压缩时从 DB 回读。
-  三通道回灌是五家里最齐的——代价是提醒本身也在花上下文预算。</p>
-  <p><strong>流派三：内存 revision store + 压缩后重注入（hermes）。</strong>设计最
-  精细的一家：只重注入 pending/in_progress 条目——docstring 原话 "finished ones
-  make the model re-do work after compression"（<code>todo_tool.py:97-100</code>）；
-  注入带稳定 header（"[Your active task list was preserved across context
-  compression]"），压缩器靠它识别合成行、旧快照先剥离防累积；活跃子任务的 parent
-  连带保留。回灌不是全有全无，<strong>按状态过滤</strong>。</p>
-  <p><strong>流派四：transcript 派生（opencode）。</strong>没有状态存储——UI 用
-  findLast 找最后一次成功的 todowrite 调用，从它的输入参数里恢复清单
-  （<code>tui/src/util/todo.ts:37-47</code>）；天然支持 revert 边界（回退到哪，
-  清单就是哪）。实验特性、所有构建默认关。另有一个冷知识级设计：V1→V2 迁移把
-  todowrite 列入 REMOVED_TOOLS，历史里出现过的会话会注入"该工具已默认下线"提示
-  （<code>v1-migration.bun.ts:1026</code>）——防模型幻调用已下线的工具。</p>
-  <p><strong>约束轴：文本还是 schema。</strong>"同时只能一个 in_progress"五家全靠
-  描述文本约束，没有一家放在 schema。唯一实现过 schema 硬约束的 ZCode 后来整段
-  注释掉了，注释写明原因：多 subagent 并行下需要多个 in_progress，硬拒绝会让
-  TodoWrite 失败并触发后续调度组被跳过（<code>contracts/todo.ts:59-70</code>）。
-  <strong>约束放文本还是放 schema，这里有一个真实演进案例</strong>：硬约束在单代理
-  时代是对的，并行时代变成了错误。</p>
+  <figcaption><strong>结论：</strong>存哪决定回退后的一致性，回灌策略决定长任务中模型还记不记得计划。codex 与 opencode 不回灌，ZCode 全量回灌，hermes 只回灌未完成条目。　依据：codex、ZCode、hermes、opencode（示意）。</figcaption>
+</figure>
 
-  <h3 id="sec-4-15-tradeoff">取舍对比</h3>
-  <div class="tbl-wrap">
-  <table class="tbl">
-    <thead>
-      <tr><th>路线</th><th>模型可见性</th><th>revert 一致性</th><th>崩溃恢复</th><th>实现成本</th></tr>
-    </thead>
-    <tbody>
-      <tr><td>事件流（codex）</td><td>仅回执</td><td>无</td><td>随 rollout 持久</td><td class="hl">极低</td></tr>
-      <tr><td>DB + 主动回灌（ZCode）</td><td class="hl">最强（三通道）</td><td>快照回读</td><td class="hl">DB 持久</td><td>高</td></tr>
-      <tr><td>revision + 压缩重注入（hermes）</td><td class="hl">按状态过滤</td><td>revision 对账</td><td>从历史恢复</td><td>高</td></tr>
-      <tr><td>transcript 派生（opencode）</td><td>无</td><td class="hl">天然一致</td><td>随 transcript</td><td class="hl">低</td></tr>
-    </tbody>
-  </table>
-  </div>
+<h3 id="sec-4-15-how">各家怎么做</h3>
+<p>各家的分歧集中在两个维度：状态存在哪里，以及是否回灌给模型。回灌是分水岭。codex 和 opencode 不回灌，ZCode 全量回灌，hermes 只在压缩后回灌未完成的条目。</p>
 
-  <aside class="insight" id="sec-4-15-decision">
-    <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
-    <p>落点 <code>internal/agent/todo.go</code>。一期：三态 + 单 in_progress 约束
-    <strong>写进描述文本，不放 schema</strong>（ZCode 的注释就是教训）；状态存会话
-    存储（事务整表替换，Web 端直接读表渲染）；回灌只做压缩后重注入未完成条目
-    （hermes 设计 + 稳定 header 标记合成行）。10 轮未用 reminder 暂缓（触发：实测
-    长会话出现计划漂移）；cancelled 第四态暂缓（触发：出现需要"显式放弃"的任务形态）。</p>
-  </aside>
+<h4 id="sec-4-15-how-1">流派一：计划只做事件 <span class="proj">codex</span></h4>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>update_plan 支持三种状态。handler 把调用原样转发为事件，模型收到的回执固定为一句 "Plan updated"。没有 store，也没有回灌，计划只存在于 UI 与 rollout 记录里。</dd>
+  <dt>为什么</dt>
+  <dd>推测：计划主要服务于人看进度，模型只需要确认已经记录。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>Plan mode 下显式拒绝 update_plan，错误信息写明它是 TODO 清单，不允许在 Plan mode 中使用。</li>
+      <li>计划工具默认 opt-in，关闭时连系统提示里的教学段落也一起删除。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>模型拿不到计划内容，长任务和压缩之后，计划没有任何回灌路径。</dd>
+</dl>
+
+<h4 id="sec-4-15-how-2">流派二：存数据库加主动回灌 <span class="proj">ZCode</span></h4>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>会话表用事务做 delete 加 insert，按 position 保序。连续 10 轮没有写 todo，就注入一条 system-reminder，附上现有清单。resume 和压缩时从数据库回读。</dd>
+  <dt>为什么</dt>
+  <dd>三条回灌通道让模型几乎总能看到计划，状态持久化后，崩溃或恢复会话也能拿回清单。在五家中，这套回灌最完整。</dd>
+  <dt>代价</dt>
+  <dd>提醒本身也占用上下文预算，计划越长，每次提醒的成本越高。</dd>
+</dl>
+
+<h4 id="sec-4-15-how-3">流派三：内存 revision store 加压缩后重注入 <span class="proj">hermes</span></h4>
+<p>这一派的设计最细。它不把计划全量塞回上下文，只挑出仍需要做的条目。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>用单调递增的 revision 供 UI 原子对账。只在压缩之后，把 pending 与 in_progress 的条目重新注入上下文，已完成的条目不注入。</dd>
+  <dt>为什么</dt>
+  <dd>hermes 的 docstring 写道："finished ones make the model re-do work after compression"。已完成的条目若被重新注入，模型会重做已经完成的工作。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>注入的内容带一个稳定的 header："[Your active task list was preserved across context compression]"。压缩器靠它识别合成行，旧快照在注入前先剥离，防止累积。</li>
+      <li>活跃子任务的 parent 连带保留。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>revision 对账、压缩器的协作和合成行的识别都要实现，实现成本高。</dd>
+</dl>
+
+<h4 id="sec-4-15-how-4">流派四：transcript 派生 <span class="proj">opencode</span></h4>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>没有状态存储。UI 用 findLast 找到最后一次成功的 todowrite 调用，从它的输入参数里恢复清单。</dd>
+  <dt>为什么</dt>
+  <dd>revert 天然一致：回退到哪里，清单就是哪里，不需要额外的对账逻辑。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>该功能是实验特性，所有构建默认关闭。</li>
+      <li>V1 迁移到 V2 时，todowrite 被列入 REMOVED_TOOLS。历史会话里若出现过它，会注入"该工具已默认下线"的提示，防止模型幻调用已下线的工具。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>模型没有回灌通道，只能依赖 transcript 里的历史参数。</dd>
+</dl>
+
+<p>"同时只能有一个进行中"这条约束，各家都只写进描述文本，没有一家放进 schema。ZCode 曾在 schema 中硬性限制，后来整段注释掉了。注释写明原因：多个子代理并行时需要多个进行中的条目，硬性拒绝会让 TodoWrite 失败，并导致后续调度组被跳过。</p>
+
+<h3 id="sec-4-15-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>路线</th><th>模型可见性</th><th>回退一致性</th><th>崩溃恢复</th><th>实现成本</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>事件流（codex）</td><td>仅回执</td><td>无</td><td>随 rollout 持久</td><td>极低</td></tr>
+    <tr><td>数据库加主动回灌（ZCode）</td><td>最强，三条通道</td><td>回读数据库</td><td>数据库持久</td><td>高</td></tr>
+    <tr><td>revision 加压缩重注入（hermes）</td><td>按状态过滤</td><td>revision 对账</td><td>从历史恢复</td><td>高</td></tr>
+    <tr><td>transcript 派生（opencode）</td><td>无</td><td>天然一致</td><td>随 transcript</td><td>低</td></tr>
+  </tbody>
+</table>
+</div>
+<p>怎么读这张表：模型可见性越强，实现成本越高，两列大致同向。回灌越多，模型越不容易忘记计划，但提醒和重注入都要占用上下文预算。</p>
+
+<aside class="insight" id="sec-4-15-decision">
+  <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
+  <p><strong>结论：</strong>计划工具采用三态加单一进行中约束，约束写进描述文本。状态存会话存储，回灌只做压缩后重注入未完成条目。</p>
+  <p><strong>参考：</strong></p>
+  <ul>
+    <li>约束放描述文本：各家的共同做法。ZCode 注释里记录了 schema 硬约束在并行时失败的原因</li>
+    <li>状态存储：ZCode 的会话表，事务整表替换</li>
+    <li>压缩后重注入：hermes 的按状态过滤与稳定 header</li>
+  </ul>
+  <p><strong>为什么：</strong>不选事件流，因为模型只拿到固定回执，压缩后计划会丢失。选会话存储，因为 Web 端可以直接读表渲染。不选 transcript 派生，因为它要从历史参数反推状态，不便于直接渲染。</p>
+  <p><strong>改了什么：</strong>和 ZCode 早期做法相比，约束只放描述文本，不放 schema。回灌只取 hermes 的压缩后策略，不做 ZCode 的 10 轮提醒。</p>
+  <p><strong>第一版范围：</strong>做三态、描述文本约束、会话存储整表替换、压缩后重注入未完成条目，并用稳定 header 标记合成行。暂缓 10 轮未用提醒，触发条件是实测长会话出现计划漂移。暂缓 cancelled 第四态，触发条件是出现需要显式放弃任务的形态。</p>
+  <p><strong>落点：</strong><code>internal/agent/todo.go</code>，会话表；Web 端直接读表渲染。</p>
+</aside>
+
+<div class="recap" id="sec-4-15-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>计划工具是模型工作记忆的外置。存哪与回灌策略两件事，决定了回退一致性和长任务中的计划保留。</li>
+    <li>回灌是最大的分水岭。ZCode 全量回灌，hermes 只回灌未完成条目，codex 与 opencode 不回灌。</li>
+    <li>olympus 一期把约束放进描述文本，状态存会话存储，并只在压缩后重注入未完成条目。</li>
+  </ol>
+  <p class="next">下一节：计划只管模型自己的步骤。当任务需要一个独立的上下文去完成时，可以把它交给子代理，但子代理的边界要怎样划定？</p>
+</div>
 
 
 </main>
@@ -472,10 +563,13 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   <p class="side-toc-heading">本页大纲</p>
   <ol>
     <li><a href="#sec-4-15-why"><span class="n">01</span>问题</a></li>
-    <li><a href="#fig-4-15-1"><span class="n">02</span>一图看懂</a></li>
+    <li><a href="#sec-4-15-fig"><span class="n">02</span>一图看懂</a></li>
     <li><a href="#sec-4-15-how"><span class="n">03</span>各家怎么做</a></li>
+    <li class="sub"><a href="#sec-4-15-how-1">流派一：计划只做事件 codex</a></li>
+    <li class="sub"><a href="#sec-4-15-how-2">流派二：存数据库加主动回灌 ZCode</a></li>
+    <li class="sub"><a href="#sec-4-15-how-3">流派三：内存 revision store 加压缩后重注入 hermes</a></li>
+    <li class="sub"><a href="#sec-4-15-how-4">流派四：transcript 派生 opencode</a></li>
     <li><a href="#sec-4-15-tradeoff"><span class="n">04</span>取舍对比</a></li>
-    <li><a href="#sec-4-15-decision"><span class="n">05</span>olympus 决策</a></li>
   </ol>
 </aside>
 </div>

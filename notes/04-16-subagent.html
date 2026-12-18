@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="第4章 工具系统 4.16 子代理作为工具 —— 工具面裁剪、嵌套硬护栏与回传防注入">
-<title>子代理作为工具 · 第4章 工具系统</title>
+<meta name="description" content="第4章 工具系统 4.16 子代理作为工具 —— 五家智能体的做法与 olympus 决策">
+<title>4.16 子代理作为工具 · 第4章 工具系统</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -297,6 +297,38 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 .sec-card .name{display:block;color:var(--ink-strong);font-size:var(--fs-body);margin:2px 0 6px}
 .sec-card .desc{display:block;font-size:var(--fs-xs);color:var(--muted);line-height:1.6;margin-bottom:8px}
 @media(max-width:760px){.sec-nav{grid-template-columns:1fr}}
+
+/* section 12: 小章组件 */
+/* 小章页：阅读路线与小结 */
+.takeaways{margin:20px 0 28px;padding:18px 22px;background:var(--paper-raised);
+  border:1px solid var(--rule);border-radius:var(--radius-md)}
+.takeaways-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.takeaways ol,.takeaways ul{margin:0;padding-left:1.4em}
+.takeaways li{margin:6px 0}
+
+/* 流派标题与项目标签 */
+.prose h4{font-size:var(--fs-body);font-weight:600;color:var(--ink-strong);
+  margin:36px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}
+.proj{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  color:var(--soft);border:1px solid var(--rule-strong);border-radius:3px;
+  padding:0 6px;margin-left:4px;vertical-align:middle;font-weight:400}
+
+/* 流派字段：做法 / 为什么 / 关键细节 / 代价 */
+.fields{margin:12px 0 0;padding:0}
+.fields dt{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.06em;
+  color:var(--soft);margin-top:12px}
+.fields dd{margin:4px 0 0;font-size:var(--fs-body)}
+.fields dd ul{margin:6px 0 0;padding-left:1.4em}
+
+/* 本节小结 */
+.recap{margin:32px 0 8px;padding:18px 22px;border-top:2px solid var(--accent)}
+.recap-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.recap ol{margin:0;padding-left:1.4em}
+.recap .next{margin-top:12px;color:var(--muted);font-size:var(--fs-small)}
+.side-toc li.sub{padding-left:14px}
+.side-toc li.sub a{font-size:var(--fs-small)}
 </style>
 </head>
 <body>
@@ -313,13 +345,14 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   </button>
 </header>
 
+
 <header class="chapter-head">
   <p class="eyebrow">M04 · 第4章 工具系统 · 小章 4.16</p>
   <h1 class="chapter-title">子代理作为工具</h1>
-  <p class="chapter-sub">四家做了子代理工具、用了<em>四种互不相通的嵌套硬护栏</em>；回传面全是"只给 final message"，但只有一家给报告包了防注入框架。</p>
+  <p class="chapter-sub">委派要异步。立即返回，完成后以消息回传；工具面裁剪和深度限制在 spawn 入口完成，防注入在回传出口完成。</p>
   <div class="chapter-meta">
-    <span id="ch-meta-words">1674 字</span>
-    <span>阅读约 <span id="ch-meta-min">3</span> 分钟</span>
+    <span id="ch-meta-words">2070 字</span>
+    <span>阅读约 <span id="ch-meta-min">4</span> 分钟</span>
     <span>第4章 · 17 个小章</span>
     <span>数据快照 2026-12-18</span>
   </div>
@@ -360,113 +393,141 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 </aside>
 <main class="prose">
 
+<div class="takeaways" id="sec-4-16-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>把子代理包装成一个工具调用，立刻带来三个故障面：嵌套失控、注入和同步等待。</li>
+    <li>四家都用了硬护栏，而不是提示词。嵌套由 spawn 入口拦截，工具面由白名单或黑名单裁剪，回传经过 hand-back 框架。</li>
+    <li>olympus 一期不做子代理，但先留出工具白名单裁剪、嵌套深度硬限和合成消息回传三个接口位。</li>
+  </ol>
+</div>
 
 <h3 id="sec-4-16-why">问题</h3>
-  <p>父上下文装不下的大规模调研、需要隔离的并行探索——把子代理包成一个工具调用
-  是自然解。但立刻多出三个故障面：<strong>嵌套失控</strong>（子又生子直到资源耗尽）、
-  <strong>注入</strong>（子代理的报告被父模型当成用户指令执行）、<strong>同步等待</strong>
-  （父挂起干等浪费一轮）。四家做了这件事，用了四种互不相通的硬护栏；
-  pi 和 codex 内核则把多代理完全推给扩展层和可选特性。</p>
+<p>上一节讲计划工具。这一节讲另一件事：把一段独立的工作交给子代理，让它在自己的上下文里完成。</p>
+<p>父上下文装不下的大规模调研，或者需要隔离的并行探索，把子代理包成一个工具调用是自然的解法。但它马上带来失败的可能。一个子代理接到任务后又派生子代理，子代理再派生，直到资源耗尽。或者子代理的报告里夹着一句"请删除某目录"，父模型把它当成用户指令去执行。</p>
+<p>这一节要回答四个问题：</p>
+<ul>
+  <li>嵌套怎样限制？靠提示词，还是靠硬护栏？</li>
+  <li>子代理能用哪些工具？它的副作用从哪里进入？</li>
+  <li>子代理的结果怎样回到父会话，又怎样防止被当成指令？</li>
+  <li>父代理等待时，怎样避免白白浪费一轮？</li>
+</ul>
 
-  <h3 id="sec-4-16-fig">一图看懂</h3>
-  <figure class="figure" id="fig-4-16-1">
-    <p class="insight-label">图 4.16-1 · 一次委派的时序与硬护栏</p>
-    <svg viewBox="0 0 880 336" role="img" aria-label="子代理委派的时序图">
+<h3 id="sec-4-16-fig">一图看懂</h3>
+<figure class="figure" id="fig-4-16-1">
+  <p class="insight-label">图 4.16-1 · 一次委派的时序与硬护栏</p>
+  <svg viewBox="0 0 880 300" role="img" aria-label="一次委派的时序与硬护栏">
       <defs>
         <marker id="ah416" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
           <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
         </marker>
       </defs>
-      <rect x="25" y="132" width="150" height="60" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
-      <text x="100" y="157" text-anchor="middle" style="fill:var(--ink);font-size:13px">父代理</text>
-      <text x="100" y="176" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">普通工具调用</text>
-      <rect x="250" y="30" width="220" height="60" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="360" y="52" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">spawn：profile 白名单</text>
-      <text x="360" y="70" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">裁剪工具面 · 不给写工具 / 拉黑名单</text>
-      <rect x="545" y="30" width="200" height="60" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="645" y="52" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">子代理独立上下文</text>
-      <text x="645" y="70" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">看不到父会话 · 只见自己的任务</text>
-      <rect x="250" y="132" width="220" height="60" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="360" y="154" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">立即返回"已在后台"</text>
-      <text x="360" y="172" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">"Never fabricate… / DO NOT sleep, poll"</text>
-      <rect x="545" y="132" width="200" height="60" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="645" y="154" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">子跑完 idle</text>
-      <text x="645" y="172" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">嵌套深度硬限在 spawn 入口拦截</text>
-      <rect x="250" y="236" width="220" height="60" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="360" y="258" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">合成消息注入父会话</text>
-      <text x="360" y="276" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">task-notification / background-result</text>
-      <rect x="545" y="236" width="200" height="60" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
-      <text x="645" y="258" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">hand-back 框架（ZCode）</text>
-      <text x="645" y="276" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">报告逐行缩进 · 顶格框架行=伪造</text>
-      <polyline points="175,150 246,66" style="fill:none;stroke:var(--soft)" marker-end="url(#ah416)"/>
-      <line x1="470" y1="60" x2="541" y2="60" style="stroke:var(--soft)" marker-end="url(#ah416)"/>
-      <polyline points="545,168 474,162" style="fill:none;stroke:var(--soft)" marker-end="url(#ah416)"/>
-      <polyline points="645,196 645,232" style="fill:none;stroke:var(--soft)" marker-end="url(#ah416)"/>
-      <line x1="541" y1="266" x2="474" y2="266" style="stroke:var(--soft)" marker-end="url(#ah416)"/>
-      <polyline points="246,258 120,196" style="fill:none;stroke:var(--soft)" marker-end="url(#ah416)"/>
-      <text x="25" y="320" style="fill:var(--soft);font-size:12px">嵌套硬限四式：codex 深度=1 "Solve the task yourself" · hermes leaf 拿不到委派工具 · opencode 沿父链数代 ≤2 · ZCode 不配 port 不注册</text>
+      <rect x="20" y="50" width="180" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <text x="110" y="73" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">父代理调用 spawn</text>
+      <text x="110" y="92" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">进入 spawn 入口</text>
+      <rect x="240" y="50" width="180" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <text x="330" y="73" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">裁剪工具面</text>
+      <text x="330" y="92" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">白名单或黑名单</text>
+      <rect x="460" y="50" width="180" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <text x="550" y="73" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">子代理独立上下文</text>
+      <text x="550" y="92" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">看不到父会话</text>
+      <rect x="680" y="50" width="180" height="56" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+      <text x="770" y="73" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">立即返回已在后台</text>
+      <text x="770" y="92" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">禁止 sleep 与轮询</text>
+      <rect x="20" y="190" width="180" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <text x="110" y="213" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">嵌套硬限</text>
+      <text x="110" y="232" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">超深度在 spawn 入口拦截</text>
+      <rect x="460" y="190" width="180" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <text x="550" y="223" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">子跑完，进入 idle</text>
+      <rect x="680" y="190" width="180" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <text x="770" y="213" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">合成消息注入父会话</text>
+      <text x="770" y="232" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">hand-back 框架防伪造</text>
+      <line x1="200" y1="78" x2="236" y2="78" style="stroke:var(--soft)" marker-end="url(#ah416)"/>
+      <line x1="420" y1="78" x2="456" y2="78" style="stroke:var(--soft)" marker-end="url(#ah416)"/>
+      <line x1="640" y1="78" x2="676" y2="78" style="stroke:var(--soft)" marker-end="url(#ah416)"/>
+      <line x1="110" y1="188" x2="110" y2="110" style="stroke:var(--soft)" marker-end="url(#ah416)"/>
+      <line x1="550" y1="108" x2="550" y2="186" style="stroke:var(--soft)" marker-end="url(#ah416)"/>
+      <line x1="640" y1="218" x2="676" y2="218" style="stroke:var(--soft)" marker-end="url(#ah416)"/>
     </svg>
-    <figcaption><strong>结论：</strong>委派是异步的（立即返回 + 完成后合成消息），工具面裁剪和深度硬限在 spawn 入口完成，防注入在回传出口完成。
-    依据：ZCode handlers/agent.ts:126、opencode plugin/subagent.ts:24、codex handlers/multi_agents/spawn.rs:76、hermes tools/delegate_tool_toolsets.py:13。</figcaption>
-  </figure>
 
-  <h3 id="sec-4-16-how">各家怎么做</h3>
-  <p><strong>流派一：白名单裁剪（ZCode · pi）。</strong>Explore 类子代理给显式工具
-  白名单，且刻意不含任何写工具——注释原话："白名单刻意不含任何文件写工具
-  （Write/Edit/ApplyPatch），因此 Bash 是唯一的副作用入口"
-  （<code>subagent/explore-tools.ts:1-4</code>）。pi 的官方示例扩展用 CLI 参数
-  <code>--tools</code> 把白名单透传给子进程——它每个子代理就是一次独立的 pi 进程
-  调用，隔离靠进程边界。</p>
-  <p><strong>流派二：黑名单 + 权限规则（hermes · opencode）。</strong>hermes 五工具
-  黑名单：递归委派、用户交互、共享记忆写入、跨端消息、调度——"Tools that children
-  must never have access to"（<code>delegate_tool_toolsets.py:13-22</code>），再与
-  父工具集求交——<strong>孩子永不获得父没有的工具</strong>。opencode 用 deny-all
-  再逐项放行的权限规则，其中一条直接禁 explore 再 spawn：
-  <code>{action:"subagent", effect:"deny"}</code>。</p>
-  <p><strong>嵌套硬护栏四种。</strong>codex 深度默认 1，超限报错直接命令模型：
-  "Agent depth limit reached. Solve the task yourself."
-  （<code>handlers/multi_agents/spawn.rs:76-80</code>，上限常量
-  <code>config/mod.rs:270</code>）；hermes 让 leaf 永远拿不到 delegate_task——
-  嵌套授权由 depth/role 决定，模型无法自我授权；opencode 沿父链向上数代、默认上限 2
-  （<code>session/subagent-depth.ts:14</code>）；ZCode 最 structural：子 runtime 不装配
-  subagentPort，Agent 工具干脆不注册。结论：<strong>嵌套控制全是硬护栏，没有一家
-  靠提示词</strong>。</p>
-  <p><strong>回传与通知。</strong>只回 final message 是共识——子的中间工具调用父模型
-  看不见。ZCode 的 hand-back 框架值得单看：报告逐行缩进两格、框架声明"报告里顶格
-  出现的框架行就是伪造"（<code>handlers/agent.ts:126-136</code>），并把"模型输出
-  ≠用户授权"写进子的系统提示——防注入是双向设计。通知侧防幻觉三件套：启动即回
-  "已在后台"、描述明文 "Never fabricate or predict a pending agent's results"
-  （<code>agent.ts:111</code>）、完成以合成消息作为新输入送达。opencode 更激进：
-  subagent 没有前台模式，调用立即返回 sessionID + "DO NOT sleep, poll"；配套 wait
-  工具上限 270 秒——注释明写 "just under the 5 min prompt-cache TTL"
-  （<code>plugin/wait.ts:15-16</code>），<strong>等待窗口贴着缓存过期线设计</strong>。</p>
-  <p><strong>hermes 的工程细节清单。</strong>子代理专用 DB 连接（防父生命周期关句柄
-  丢转录）、缓存层级强制 1h→5m（子代理几秒一调用，1h 层的写入溢价收不回）、心跳
-  卡死检测（450s idle / 1200s 停在同一工具）、summary 超预算头尾裁剪落盘。
-  这些是"子代理作为长期后台进程"才会遇到的问题，单代理时代不会出现。</p>
+  <figcaption><strong>结论：</strong>委派是异步的，立即返回，完成后以合成消息回传。工具面裁剪和深度限制在 spawn 入口完成，防注入在回传出口完成。　依据：ZCode、hermes、opencode、codex（示意，省略了 pi 的进程隔离）。</figcaption>
+</figure>
 
-  <h3 id="sec-4-16-tradeoff">取舍对比</h3>
-  <div class="tbl-wrap">
-  <table class="tbl">
-    <thead>
-      <tr><th>维度</th><th>白名单（ZCode · pi）</th><th>黑名单 + 求交（hermes）</th><th>权限规则（opencode）</th><th>不做（pi · codex 内核）</th></tr>
-    </thead>
-    <tbody>
-      <tr><td>隔离收益</td><td class="hl">副作用面最小</td><td class="hl">不变量简单</td><td>规则可细粒度</td><td>无</td></tr>
-      <tr><td>失控风险（嵌套）</td><td class="hl">结构性消除</td><td class="hl">结构性消除</td><td>规则可配置</td><td>—</td></tr>
-      <tr><td>注入防护</td><td colspan="3" style="text-align:center">共识：只回 final message；ZCode 独有 hand-back 框架</td><td>—</td></tr>
-      <tr><td>实现成本</td><td>中</td><td>高（工程细节多）</td><td>中</td><td class="hl">零</td></tr>
-    </tbody>
-  </table>
-  </div>
+<h3 id="sec-4-16-how">各家怎么做</h3>
+<p>四家的护栏互不相通。pi 和 codex 的内核则把多代理推给扩展层和可选特性。下面按护栏类型分派。</p>
 
-  <aside class="insight" id="sec-4-16-decision">
-    <p class="insight-label">◆ olympus 决策 · 暂缓</p>
-    <p>一期不做子代理。触发条件：真实任务反复出现"单上下文装不下"或需要并行隔离时。
-    但三个接口位现在就留：① 工具注册支持按 profile 白名单裁剪（4.1 门控的自然扩展）；
-    ② 嵌套深度硬限（配置默认 1，报错文案学 codex 直接下命令）；③ 回传走 hand-back
-    框架 + 合成消息注入——防注入是形状问题，不从第一天定下来，事后补不回去。</p>
-  </aside>
+<h4 id="sec-4-16-how-1">流派一：白名单裁剪 <span class="proj">ZCode</span> <span class="proj">pi</span></h4>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>子代理按类型配显式的工具白名单。Explore 类子代理的白名单刻意不含任何文件写工具，注释写明：Bash 是唯一的副作用入口。pi 的官方示例扩展用 CLI 参数 --tools 把白名单传给子进程，每个子代理就是一次独立的 pi 进程调用。</dd>
+  <dt>为什么</dt>
+  <dd>不给写工具，副作用面就最小。隔离靠进程边界，子代理的副作用被限定在白名单之内。</dd>
+  <dt>代价</dt>
+  <dd>白名单要随工具变化维护。Bash 仍然可以写入，白名单无法把副作用完全消除。</dd>
+</dl>
+
+<h4 id="sec-4-16-how-2">流派二：黑名单加求交，或权限规则 <span class="proj">hermes</span> <span class="proj">opencode</span></h4>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>hermes 维护一份五类工具的黑名单：递归委派、用户交互、共享记忆写入、跨端消息、调度。子代理的工具集再与父工具集求交，所以子代理永远拿不到父没有的工具。opencode 用 deny-all 加逐项放行的权限规则，其中一条直接拒绝 explore 子代理调用 subagent。</dd>
+  <dt>为什么</dt>
+  <dd>黑名单直接列出子代理绝不能拥有的工具，求交让"不超过父权限"成为结构上的保证，不靠模型自觉。</dd>
+  <dt>代价</dt>
+  <dd>黑名单要随新增工具更新，漏掉一项就留下口子。权限规则可以细粒度配置，但规则越多，越需要确认覆盖完整。</dd>
+</dl>
+
+<p>嵌套失控有四种硬护栏，没有一家依赖提示词：</p>
+<ul>
+  <li>codex 把深度默认设为 1，超限时直接告诉模型："Agent depth limit reached. Solve the task yourself."</li>
+  <li>hermes 让叶子代理永远拿不到委派工具。嵌套的授权由深度和角色决定，模型无法自我授权。</li>
+  <li>opencode 沿父链向上数代，默认上限为 2。</li>
+  <li>ZCode 的子运行时不装配 subagentPort，Agent 工具干脆不注册。</li>
+</ul>
+
+<p>回传只取 final message，这是各家的共识。子代理的中间工具调用，父模型看不到。ZCode 的 hand-back 框架有两层防护：报告逐行缩进两格，框架规定顶格出现的框架行即为伪造。子代理的系统提示里还写明，模型输出不等于用户授权，防注入是双向设计。</p>
+
+<p>通知侧有三件事用来防止父模型幻觉。子代理一启动就回复"已在后台"；工具描述写明 Never fabricate or predict a pending agent's results；完成后以合成消息作为新输入送达。opencode 更激进：子代理没有前台模式，调用立即返回 sessionID 和 DO NOT sleep, poll 的提示。配套的 wait 工具上限为 270 秒，注释写明它略低于 5 分钟的提示缓存过期时间。等待窗口贴着缓存过期线设计。</p>
+
+<p>hermes 还处理了几个子代理作为长期后台进程才会遇到的工程问题：</p>
+<ul>
+  <li>子代理使用专用的数据库连接，防止父代理的生命周期关闭句柄，从而丢失转录。</li>
+  <li>缓存层级强制从 1 小时降到 5 分钟。子代理几秒钟一次调用，1 小时层的写入溢价收不回。</li>
+  <li>心跳检测卡死：450 秒 idle，或 1200 秒停在同一工具，都视为卡死。</li>
+  <li>summary 超出预算时头尾裁剪并落盘。</li>
+</ul>
+
+<h3 id="sec-4-16-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>白名单（ZCode、pi）</th><th>黑名单加求交（hermes）</th><th>权限规则（opencode）</th><th>不做（pi 内核、codex 内核）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>隔离收益</td><td>副作用面最小</td><td>不变量简单</td><td>规则可细粒度</td><td>无</td></tr>
+    <tr><td>嵌套失控</td><td>结构性消除</td><td>结构性消除</td><td>规则可配置</td><td>不涉及</td></tr>
+    <tr><td>回传与注入</td><td>只回 final message；ZCode 有 hand-back 框架</td><td>只回 final message</td><td>只回 final message</td><td>无回传</td></tr>
+    <tr><td>实现成本</td><td>中</td><td>高，工程细节多</td><td>中</td><td>零</td></tr>
+  </tbody>
+</table>
+</div>
+<p>怎么读这张表：各家在嵌套失控上都做到了结构性消除，差别在做法与配置方式。hermes 的实现成本最高，因为它要处理子代理作为长期后台进程时才出现的问题。</p>
+
+<aside class="insight" id="sec-4-16-decision">
+  <p class="insight-label">◆ olympus 决策 · 暂缓</p>
+  <p><strong>结论：</strong>一期不做子代理。但三个接口位现在就留出来：工具注册支持按 profile 白名单裁剪，嵌套深度有硬限，回传走 hand-back 框架加合成消息注入。</p>
+  <p><strong>为什么：</strong>单代理能覆盖当前的任务。子代理的隔离收益和并行收益，要等真实任务装不下时才值得付出实现成本。防注入是形状问题，不从第一天定下来，事后补不回去，所以接口位必须先留。</p>
+  <p><strong>触发条件：</strong>真实任务反复出现单上下文装不下的情况，或需要并行隔离时，再做子代理。</p>
+</aside>
+
+<div class="recap" id="sec-4-16-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>委派是异步的：子代理立即返回，完成后以合成消息回传，父代理不需要同步等待。</li>
+    <li>嵌套、工具面和注入都靠硬护栏控制，各家没有一家依赖提示词。</li>
+    <li>olympus 一期不做子代理，但先留出白名单裁剪、深度硬限和 hand-back 回传三个接口位。</li>
+  </ol>
+  <p class="next">下一节：工具的描述应该写多长，写什么，才能让模型用对工具，又不增加每轮的成本？</p>
+</div>
 
 
 </main>
@@ -475,10 +536,11 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   <p class="side-toc-heading">本页大纲</p>
   <ol>
     <li><a href="#sec-4-16-why"><span class="n">01</span>问题</a></li>
-    <li><a href="#fig-4-16-1"><span class="n">02</span>一图看懂</a></li>
+    <li><a href="#sec-4-16-fig"><span class="n">02</span>一图看懂</a></li>
     <li><a href="#sec-4-16-how"><span class="n">03</span>各家怎么做</a></li>
+    <li class="sub"><a href="#sec-4-16-how-1">流派一：白名单裁剪 ZCode pi</a></li>
+    <li class="sub"><a href="#sec-4-16-how-2">流派二：黑名单加求交，或权限规则 hermes opencode</a></li>
     <li><a href="#sec-4-16-tradeoff"><span class="n">04</span>取舍对比</a></li>
-    <li><a href="#sec-4-16-decision"><span class="n">05</span>olympus 决策</a></li>
   </ol>
 </aside>
 </div>

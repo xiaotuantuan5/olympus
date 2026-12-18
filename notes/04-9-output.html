@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="第4章 工具系统 4.9 结果处理 —— 五家智能体源码级拆解与 olympus 决策">
+<meta name="description" content="第4章 工具系统 4.9 结果处理 —— 五家智能体的做法与 olympus 决策">
 <title>4.9 结果处理 · 第4章 工具系统</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -297,6 +297,38 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 .sec-card .name{display:block;color:var(--ink-strong);font-size:var(--fs-body);margin:2px 0 6px}
 .sec-card .desc{display:block;font-size:var(--fs-xs);color:var(--muted);line-height:1.6;margin-bottom:8px}
 @media(max-width:760px){.sec-nav{grid-template-columns:1fr}}
+
+/* section 12: 小章组件 */
+/* 小章页：阅读路线与小结 */
+.takeaways{margin:20px 0 28px;padding:18px 22px;background:var(--paper-raised);
+  border:1px solid var(--rule);border-radius:var(--radius-md)}
+.takeaways-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.takeaways ol,.takeaways ul{margin:0;padding-left:1.4em}
+.takeaways li{margin:6px 0}
+
+/* 流派标题与项目标签 */
+.prose h4{font-size:var(--fs-body);font-weight:600;color:var(--ink-strong);
+  margin:36px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}
+.proj{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  color:var(--soft);border:1px solid var(--rule-strong);border-radius:3px;
+  padding:0 6px;margin-left:4px;vertical-align:middle;font-weight:400}
+
+/* 流派字段：做法 / 为什么 / 关键细节 / 代价 */
+.fields{margin:12px 0 0;padding:0}
+.fields dt{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.06em;
+  color:var(--soft);margin-top:12px}
+.fields dd{margin:4px 0 0;font-size:var(--fs-body)}
+.fields dd ul{margin:6px 0 0;padding-left:1.4em}
+
+/* 本节小结 */
+.recap{margin:32px 0 8px;padding:18px 22px;border-top:2px solid var(--accent)}
+.recap-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.recap ol{margin:0;padding-left:1.4em}
+.recap .next{margin-top:12px;color:var(--muted);font-size:var(--fs-small)}
+.side-toc li.sub{padding-left:14px}
+.side-toc li.sub a{font-size:var(--fs-small)}
 </style>
 </head>
 <body>
@@ -313,13 +345,14 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   </button>
 </header>
 
+
 <header class="chapter-head">
   <p class="eyebrow">M04 · 第4章 工具系统 · 小章 4.9</p>
   <h1 class="chapter-title">结果处理</h1>
-  <p class="chapter-sub">全行业收敛在 2000 行 / 50KB 截断 + 全文落盘 marker——而<em>错误编码进 result 让模型自纠</em>，是五家唯一完全一致的哲学。</p>
+  <p class="chapter-sub">截断管预算，落盘管线索，错误编码管循环能不能继续。三件事各自处理，不混在一层。</p>
   <div class="chapter-meta">
-    <span id="ch-meta-words">1424 字</span>
-    <span>阅读约 <span id="ch-meta-min">3</span> 分钟</span>
+    <span id="ch-meta-words">2177 字</span>
+    <span>阅读约 <span id="ch-meta-min">4</span> 分钟</span>
     <span>第4章 · 17 个小章</span>
     <span>数据快照 2026-12-18</span>
   </div>
@@ -360,110 +393,179 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 </aside>
 <main class="prose">
 
+<div class="takeaways" id="sec-4-9-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>大输出要先截断再落盘。上下文只留头尾和一个指向全文的标记，全文留在磁盘上，模型需要时自己去读。</li>
+    <li>普通的工具失败编码成结果交给模型，循环继续。opencode 有一个例外：输出违反自身约定时，视为代码的 bug，直接中止。</li>
+    <li>olympus 照抄 2000 行、50KB 的截断值和落盘标记。图片一期只做 base64 内联和尺寸上限。</li>
+  </ol>
+</div>
+
 <h3 id="sec-4-9-why">问题</h3>
-  <p>
-    <code>npm install</code> 输出 2MB 文本、截图 5MB——原样塞进上下文，一轮就爆预算，
-    还会把真正重要的报错行淹死在日志海里。反过来，工具执行抛异常如果直接往上传，
-    整轮循环崩溃，模型连"换个参数重试"的机会都没有。
-    结果处理要同时回答：<strong>怎么省预算、怎么不丢线索、怎么不让一次失败杀死整轮</strong>。
-  </p>
+<p><code>npm install</code> 输出 2MB 文本，截图是 5MB。原样塞进上下文，一轮就超出预算，真正重要的报错行也被淹没在日志里。反过来，如果工具抛出的异常直接向上传播，整轮循环会崩溃，模型连换个参数重试的机会都没有。</p>
+<p>上一节的超时与取消决定了命令怎么结束。结束之后，结果处理要回答三个问题：</p>
+<ul>
+  <li>大输出怎样省预算，又不丢线索？</li>
+  <li>图片这类非文本结果，怎样进入上下文？</li>
+  <li>工具失败以后，循环怎样继续下去？</li>
+</ul>
 
-  <h3 id="sec-4-9-fig">一图看懂</h3>
-  <figure class="figure" id="fig-4-9-1">
-    <p class="insight-label">图 4.9-1 · 一次大输出的四种归宿</p>
-    <svg viewBox="0 0 880 300" role="img" aria-label="工具输出的截断、落盘与错误处理">
-      <defs>
-        <marker id="ah49" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-          <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
-        </marker>
-      </defs>
-      <rect x="25" y="112" width="140" height="56" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
-      <text x="95" y="135" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">工具输出</text>
-      <text x="95" y="153" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">2MB 文本 / 5MB 图</text>
-      <rect x="250" y="30" width="210" height="48" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="355" y="50" text-anchor="middle" style="fill:var(--ink);font-size:12px">限额内（≤2000 行 且 ≤50KB）</text>
-      <text x="355" y="68" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">三家同值的行业收敛线</text>
-      <rect x="560" y="30" width="200" height="48" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="660" y="59" text-anchor="middle" style="fill:var(--ink);font-size:12px">内联进 result</text>
-      <rect x="250" y="112" width="210" height="48" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="355" y="132" text-anchor="middle" style="fill:var(--ink);font-size:12px">超限：截断 head+tail</text>
-      <text x="355" y="150" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">保留头尾，省略量写进 notice</text>
-      <rect x="560" y="106" width="240" height="56" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
-      <text x="680" y="128" text-anchor="middle" style="fill:var(--ink);font-size:12px">全文落盘 + marker 指路</text>
-      <text x="680" y="148" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">"showing 1-N of M · saved to &lt;file&gt;"</text>
-      <rect x="250" y="192" width="210" height="48" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="355" y="212" text-anchor="middle" style="fill:var(--ink);font-size:12px">图片</text>
-      <text x="355" y="230" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">校验 · 嗅探格式 · 超限缩放</text>
-      <rect x="560" y="192" width="240" height="48" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="680" y="212" text-anchor="middle" style="fill:var(--ink);font-size:12px">base64 内联，或落盘返路径</text>
-      <text x="680" y="230" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">解码失败→"[N images omitted]"</text>
-      <polyline points="165,132 207,132 207,54 246,54" style="fill:none;stroke:var(--soft)" marker-end="url(#ah49)"/>
-      <line x1="165" y1="140" x2="246" y2="140" style="stroke:var(--soft)" marker-end="url(#ah49)"/>
-      <polyline points="165,148 207,148 207,216 246,216" style="fill:none;stroke:var(--soft)" marker-end="url(#ah49)"/>
-      <line x1="460" y1="54" x2="556" y2="54" style="stroke:var(--soft)" marker-end="url(#ah49)"/>
-      <line x1="460" y1="136" x2="556" y2="134" style="stroke:var(--soft)" marker-end="url(#ah49)"/>
-      <line x1="460" y1="216" x2="556" y2="216" style="stroke:var(--soft)" marker-end="url(#ah49)"/>
-      <text x="25" y="278" style="fill:var(--soft);font-size:12px">异常归宿：catch → error result → 模型继续（五家一致）；opencode 对"输出违反自身 schema"例外——视为代码 bug，抛出中止。</text>
-    </svg>
-    <figcaption><strong>结论：</strong>截断是预算问题，落盘是线索问题，错误编码是存活问题——三件事各管各的，别混在一层。
-    依据：pi core/tools/truncate.ts:11、opencode core/src/tool-output.ts:13、hermes tools/tool_output_limits.py:13、hermes tools/registry.py:826。</figcaption>
-  </figure>
+<h3 id="sec-4-9-fig">一图看懂</h3>
+<figure class="figure" id="fig-4-9-1">
+  <p class="insight-label">图 4.9-1 · 一次大输出的四种归宿</p>
+  <svg viewBox="0 0 880 300" role="img" aria-label="工具输出的截断、落盘与错误处理">
+    <defs>
+      <marker id="ah49" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
+      </marker>
+    </defs>
+    <rect x="25" y="112" width="140" height="56" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+    <text x="95" y="135" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">工具输出</text>
+    <text x="95" y="153" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">2MB 文本 / 5MB 图</text>
+    <rect x="250" y="30" width="210" height="48" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="355" y="50" text-anchor="middle" style="fill:var(--ink);font-size:12px">限额内（≤2000 行 且 ≤50KB）</text>
+    <text x="355" y="68" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">多家取值接近的上限</text>
+    <rect x="560" y="30" width="200" height="48" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="660" y="59" text-anchor="middle" style="fill:var(--ink);font-size:12px">内联进结果</text>
+    <rect x="250" y="112" width="210" height="48" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="355" y="132" text-anchor="middle" style="fill:var(--ink);font-size:12px">超限：截断为头尾</text>
+    <text x="355" y="150" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">保留头尾，省略量写进提示</text>
+    <rect x="560" y="106" width="240" height="56" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+    <text x="680" y="128" text-anchor="middle" style="fill:var(--ink);font-size:12px">全文落盘 + 标记指路</text>
+    <text x="680" y="148" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">“showing 1-N of M · saved to 文件”</text>
+    <rect x="250" y="192" width="210" height="48" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="355" y="212" text-anchor="middle" style="fill:var(--ink);font-size:12px">图片</text>
+    <text x="355" y="230" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">校验 · 嗅探格式 · 超限缩放</text>
+    <rect x="560" y="192" width="240" height="48" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="680" y="212" text-anchor="middle" style="fill:var(--ink);font-size:12px">base64 内联，或落盘返路径</text>
+    <text x="680" y="230" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">解码失败→“[N images omitted]”</text>
+    <polyline points="165,132 207,132 207,54 246,54" style="fill:none;stroke:var(--soft)" marker-end="url(#ah49)"/>
+    <line x1="165" y1="140" x2="246" y2="140" style="stroke:var(--soft)" marker-end="url(#ah49)"/>
+    <polyline points="165,148 207,148 207,216 246,216" style="fill:none;stroke:var(--soft)" marker-end="url(#ah49)"/>
+    <line x1="460" y1="54" x2="556" y2="54" style="stroke:var(--soft)" marker-end="url(#ah49)"/>
+    <line x1="460" y1="136" x2="556" y2="134" style="stroke:var(--soft)" marker-end="url(#ah49)"/>
+    <line x1="460" y1="216" x2="556" y2="216" style="stroke:var(--soft)" marker-end="url(#ah49)"/>
+    <text x="25" y="278" style="fill:var(--soft);font-size:12px">异常归宿：捕获后转为错误结果，模型继续（五家一致）；opencode 对“输出违反自身约定”例外，视为代码 bug，抛出中止。</text>
+  </svg>
+  <figcaption><strong>结论：</strong>截断是预算问题，落盘是线索问题，错误编码是存活问题。三件事各管各的，不要混在一层。　依据：pi、opencode、hermes、codex、ZCode 的输出处理与错误返回实现（示意）。</figcaption>
+</figure>
 
-  <h3 id="sec-4-9-how">各家怎么做</h3>
-  <p><strong>截断：三个数字的行业收敛。</strong>pi：<code>DEFAULT_MAX_LINES = 2000</code>、
-  <code>DEFAULT_MAX_BYTES = 50 * 1024</code>、grep 单行 500 字符（<code>truncate.ts:11-13</code>）。
-  opencode：<code>MAX_LINES = 2_000</code>、<code>MAX_BYTES = 50 * 1024</code>、落盘文件保留 7 天
-  （<code>packages/core/src/tool-output.ts:13-16</code>）；工具自己截过的（metadata.truncated）
-  全局截断服务跳过（<code>:84</code>）。hermes：50,000 字节 / 2,000 行 / 单行 2,000 字符，
-  全局可配，head-tail 保留（<code>tools/tool_output_limits.py:13-15</code>）。
-  三家独立写出同一个 2000 行 / 50KB——这就是"能塞进一轮上下文而不炸预算"的经验公理。</p>
-  <p><strong>落盘 + marker：截断不能丢线索。</strong>opencode 被截的全文落进 data 目录，
-  marker 写明 <code>[showing lines 1-N of M; full output saved to &lt;file&gt;]</code>
-  ——模型想看全文，可以用读文件工具自己去取。ZCode 超限输出落盘，
-  模型只见 <code>&lt;persisted-output&gt;</code> 信封：2000 字符预览 + 完整文件路径。
-  pi 的 bash 截断后全量落临时文件。思路一致：<strong>上下文里只留路标，全文在磁盘上随取</strong>。</p>
-  <p><strong>错误编码：五家唯一完全一致的设计。</strong>
-  hermes 的 dispatch 捕获一切异常返回 <code>{"error": …}</code>，注释原话
-  "every exception returned as {"error": ...}"，错误体封顶 2048 字符防二次污染
-  （<code>tools/registry.py:826-850</code>）。
-  pi 的工具约定反过来写——handler <em>抛异常</em>，由 loop 统一 catch 转成 isError 结果
-  （<code>types.ts:388</code>："Throw on failure instead of encoding errors in content"），
-  分工不同、效果相同。
-  codex 两档：<code>RespondToModel</code> 回模型，<code>Fatal</code> 才中止。
-  ZCode 的 error envelope 带四件套 <code>{type, message, code, stack}</code>，stack 给人看、其余给模型。
-  opencode 多一条例外：<strong>工具输出违反自身 output schema 视为代码 bug，抛出中止</strong>——
-  模型的错可以自纠，代码的错必须停下来修。</p>
-  <p><strong>图片两条路。</strong>内联派：pi 的 <code>ImageContent</code>（base64 + mimeType）、
-  codex 的 <code>view_image</code> 转 data URL、opencode 的 normalizeImages（base64 校验、
-  格式嗅探、超限缩放，解码失败的替换为 <code>[N images omitted]</code> 文本注记）。
-  落盘派：ZCode 截图存 artifact 返回路径、opencode 非内联媒体走 <code>ToolOutput.save</code>。
-  hermes 还有一层防呆：连续 identical 调用的结果会被替换成短 stub，循环读同一个文件有计数器——
-  防止模型在失败结果上空转。</p>
+<h3 id="sec-4-9-how">各家怎么做</h3>
+<p>三件事各有各的流派。截断与落盘是一组，错误编码是另一组，图片则分成内联和落盘两条路。</p>
 
-  <h3 id="sec-4-9-tradeoff">取舍对比</h3>
-  <div class="tbl-wrap">
-  <table class="tbl">
-    <thead>
-      <tr><th>维度</th><th>截断+落盘+marker</th><th>错误进 result</th><th>图片内联</th><th>图片落盘</th></tr>
-    </thead>
-    <tbody>
-      <tr><td>预算可控</td><td class="hl">硬上限</td><td>—</td><td>中（有上限）</td><td class="hl">高</td></tr>
-      <tr><td>信息保真</td><td class="hl">全文可取回</td><td>—</td><td>模型直接看图</td><td>需二次读取</td></tr>
-      <tr><td>循环存活</td><td>—</td><td class="hl">失败不杀整轮</td><td>—</td><td>—</td></tr>
-      <tr><td>实现成本</td><td>中</td><td class="hl">低</td><td>低</td><td>中（存储管理）</td></tr>
-    </tbody>
-  </table>
-  </div>
+<h4 id="sec-4-9-how-1">流派一：截断加落盘 <span class="proj">pi</span> <span class="proj">opencode</span> <span class="proj">hermes</span> <span class="proj">ZCode</span></h4>
+<p>超限的输出只在上下文里留一部分，全文写进磁盘，并附上指路标记。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>
+    <ul>
+      <li>行数上限都是 2000 行。字节上限，pi 和 opencode 为 50×1024，hermes 为 50,000 字节。三家取值接近，但不完全相同。</li>
+      <li>pi 的 grep 单行上限为 500 字符。hermes 单行上限为 2000 字符，全局可配，截断时保留头尾。</li>
+      <li>opencode 把被截断的全文落进数据目录，标记写明显示的行范围与全文位置，例如 showing lines 1-N of M。模型想看全文，就用读文件工具去取。落盘文件保留 7 天。工具自己截断过的输出，全局截断服务会跳过。</li>
+      <li>ZCode 把超限输出落盘，模型只看到一个包装块，里面是 2000 字符的预览和完整文件的位置。pi 的 bash 截断后，全文写进临时文件。</li>
+    </ul>
+  </dd>
+  <dt>为什么</dt>
+  <dd>上下文预算有硬上限，但全文不能丢。把全文留在磁盘上，上下文里只放路标，需要时随取。</dd>
+  <dt>代价</dt>
+  <dd>模型要多走一步才能看到全文，落盘文件也需要清理。</dd>
+</dl>
 
-  <aside class="insight" id="sec-4-9-decision">
-    <p class="insight-label">◆ olympus 决策 · 采用</p>
-    <p>整套照抄收敛值：<strong>2000 行 / 50KB 截断（head-tail 4:1）+ 全文落盘 + marker 指路</strong>；
-    错误编码进 result（对接第二章的事件流，<code>StreamError</code> 之外的普通工具失败就是一条
-    isError 结果，循环继续）；图片一期只做 base64 内联 + 单图尺寸上限，
-    落盘 artifact 等有截图类工具再加。
-    opencode 的那条例外值得现在就立规矩：工具输出不符合自身 output schema 一律视为 olympus 的 bug，
-    记日志、告警，绝不回灌给模型。落点：<code>internal/tool/output.go</code>。</p>
-  </aside>
+<h4 id="sec-4-9-how-2">流派二：错误编码进结果 <span class="proj">hermes</span> <span class="proj">pi</span> <span class="proj">codex</span> <span class="proj">ZCode</span> <span class="proj">opencode</span></h4>
+<p>五家都不让普通的工具失败直接杀死整轮循环。失败变成结果，模型读到以后可以自己纠正。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>
+    <ul>
+      <li>hermes 的调度捕获一切异常，统一返回 error 字段，错误体封顶 2048 字符。</li>
+      <li>pi 的约定正好相反：handler 抛出异常，由循环统一捕获，转为错误结果。分工不同，效果相同。</li>
+      <li>codex 分两档：可以回给模型的结果交还模型，只有 Fatal 才中止。</li>
+      <li>ZCode 的错误包含 type、message、code、stack 四项。stack 给人看，其余交给模型。</li>
+    </ul>
+  </dd>
+  <dt>为什么</dt>
+  <dd>模型的错误可以自己纠正，换个参数重试就行。一次失败不应该让整轮作废。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>错误体设上限，防止错误文本本身挤占上下文（hermes）。</li>
+      <li>opencode 有一条例外：工具输出违反自身的输出约定，视为代码的 bug，直接抛出中止。模型的错可以自纠，代码的错必须停下来修。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>失败的结果也会进入历史，模型可能反复尝试同一个失败的操作。hermes 对连续相同的调用返回短占位结果，并用计数器防止循环读同一个文件，这是对这个问题的防呆。</dd>
+</dl>
+
+<h4 id="sec-4-9-how-3">流派三：图片内联 <span class="proj">pi</span> <span class="proj">codex</span> <span class="proj">opencode</span></h4>
+<p>图片作为内容块直接放进上下文，模型能直接看到图。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>
+    <ul>
+      <li>pi 的图片内容块是 base64 加 mimeType。</li>
+      <li>codex 的 view_image 转为 data URL。</li>
+      <li>opencode 的 normalizeImages 做 base64 校验、格式嗅探和超限缩放。解码失败的图片替换成文本注记 [N images omitted]。</li>
+    </ul>
+  </dd>
+  <dt>为什么</dt>
+  <dd>模型直接看到图，信息不经过二次读取。</dd>
+  <dt>代价</dt>
+  <dd>图片占用上下文预算，所以需要尺寸上限。</dd>
+</dl>
+
+<h4 id="sec-4-9-how-4">流派四：图片落盘返路径 <span class="proj">ZCode</span> <span class="proj">opencode</span></h4>
+<p>图片不进入上下文，只返回存放位置。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>ZCode 把截图存为 artifact，返回路径。opencode 的非内联媒体通过 ToolOutput.save 落盘。</dd>
+  <dt>为什么</dt>
+  <dd>大图不占用上下文预算，也不必进入历史。</dd>
+  <dt>代价</dt>
+  <dd>模型要再读一次才能看到图，图片信息不直接进入上下文。需要额外的存储管理。</dd>
+</dl>
+
+<h3 id="sec-4-9-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>截断加落盘加标记</th><th>错误进结果</th><th>图片内联</th><th>图片落盘</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>预算可控</td><td class="hl">有硬上限</td><td>—</td><td>中，有尺寸上限</td><td class="hl">高</td></tr>
+    <tr><td>信息保真</td><td class="hl">全文可取回</td><td>—</td><td>模型直接看图</td><td>需要二次读取</td></tr>
+    <tr><td>循环存活</td><td>—</td><td class="hl">失败不杀死整轮</td><td>—</td><td>—</td></tr>
+    <tr><td>实现成本</td><td>中</td><td class="hl">低</td><td>低</td><td>中，需要存储管理</td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表时，四列对应三件事，不要只看一列。截断与落盘管预算，错误编码管循环能否继续，两种图片做法在预算与保真之间取舍。</p>
+
+<aside class="insight" id="sec-4-9-decision">
+  <p class="insight-label">◆ olympus 决策 · 采用</p>
+  <p><strong>结论：</strong>照抄收敛值：2000 行、50KB 截断，头尾按 4:1 保留，全文落盘并附标记；普通工具失败编码进结果；图片一期只做 base64 内联。</p>
+  <p><strong>参考：</strong></p>
+  <ul>
+    <li>截断数值与落盘标记：pi、opencode、hermes 的做法。</li>
+    <li>错误编码：hermes 与 pi 的做法，接入 olympus 已定的事件流。</li>
+    <li>输出约定例外：opencode 的做法。</li>
+  </ul>
+  <p><strong>为什么：</strong>三家在行数上限和落盘做法上一致，取一组有依据的默认值比自己拍数字可靠。错误编码符合 olympus 已定的事件流（文本、思考、工具调用、用量、错误），一次工具失败不会中断整轮。</p>
+  <p><strong>改了什么：</strong>无。</p>
+  <p><strong>第一版范围：</strong>2000 行、50KB 截断，头尾按 4:1 保留。超限全文落盘，标记写明显示的行范围和全文位置。普通工具失败是一条 isError 结果，循环继续。工具输出违反自身约定时，视为 olympus 的 bug，记日志并告警，绝不回灌给模型。图片只做 base64 内联和单图尺寸上限。落盘 artifact 等有截图类工具时再加。</p>
+  <p><strong>落点：</strong><code>internal/tool/output.go</code>。</p>
+</aside>
+
+<div class="recap" id="sec-4-9-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>截断管预算，落盘管线索。上下文留路标，全文留在磁盘上。</li>
+    <li>普通工具失败编码成结果，循环继续。只有违反输出约定的代码 bug 才中止。</li>
+    <li>olympus 照抄 2000 行、50KB 的收敛值，图片一期只做内联。</li>
+  </ol>
+  <p class="next">下一节：结果怎样回到上下文已经说清楚。接下来的工具要直接读写文件，读文件时怎样处理各种文件格式？</p>
+</div>
+
 
 </main>
 
@@ -471,10 +573,13 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   <p class="side-toc-heading">本页大纲</p>
   <ol>
     <li><a href="#sec-4-9-why"><span class="n">01</span>问题</a></li>
-    <li><a href="#fig-4-9-1"><span class="n">02</span>一图看懂</a></li>
+    <li><a href="#sec-4-9-fig"><span class="n">02</span>一图看懂</a></li>
     <li><a href="#sec-4-9-how"><span class="n">03</span>各家怎么做</a></li>
+    <li class="sub"><a href="#sec-4-9-how-1">流派一：截断加落盘 pi opencode hermes ZCode</a></li>
+    <li class="sub"><a href="#sec-4-9-how-2">流派二：错误编码进结果 hermes pi codex ZCode opencode</a></li>
+    <li class="sub"><a href="#sec-4-9-how-3">流派三：图片内联 pi codex opencode</a></li>
+    <li class="sub"><a href="#sec-4-9-how-4">流派四：图片落盘返路径 ZCode opencode</a></li>
     <li><a href="#sec-4-9-tradeoff"><span class="n">04</span>取舍对比</a></li>
-    <li><a href="#sec-4-9-decision"><span class="n">05</span>olympus 决策</a></li>
   </ol>
 </aside>
 </div>
@@ -482,7 +587,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 <nav class="pager">
   <a class="pager-card" href="04-8-timeout.html">
     <span class="dir">← 上一节</span>
-    <span class="name">4.8 超时、取消与长任务</span>
+    <span class="name">4.8 超时与取消</span>
   </a>
   <a class="pager-card is-next" href="04-10-read.html">
     <span class="dir">下一节 →</span>

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="第4章 工具系统 4.12 搜索工具 —— ripgrep 获取策略光谱、输出模式与零结果纠错">
-<title>搜索工具 · 第4章 工具系统</title>
+<meta name="description" content="第4章 工具系统 4.12 搜索工具 —— 五家智能体的做法与 olympus 决策">
+<title>4.12 搜索工具 · 第4章 工具系统</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -297,6 +297,38 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 .sec-card .name{display:block;color:var(--ink-strong);font-size:var(--fs-body);margin:2px 0 6px}
 .sec-card .desc{display:block;font-size:var(--fs-xs);color:var(--muted);line-height:1.6;margin-bottom:8px}
 @media(max-width:760px){.sec-nav{grid-template-columns:1fr}}
+
+/* section 12: 小章组件 */
+/* 小章页：阅读路线与小结 */
+.takeaways{margin:20px 0 28px;padding:18px 22px;background:var(--paper-raised);
+  border:1px solid var(--rule);border-radius:var(--radius-md)}
+.takeaways-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.takeaways ol,.takeaways ul{margin:0;padding-left:1.4em}
+.takeaways li{margin:6px 0}
+
+/* 流派标题与项目标签 */
+.prose h4{font-size:var(--fs-body);font-weight:600;color:var(--ink-strong);
+  margin:36px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}
+.proj{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  color:var(--soft);border:1px solid var(--rule-strong);border-radius:3px;
+  padding:0 6px;margin-left:4px;vertical-align:middle;font-weight:400}
+
+/* 流派字段：做法 / 为什么 / 关键细节 / 代价 */
+.fields{margin:12px 0 0;padding:0}
+.fields dt{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.06em;
+  color:var(--soft);margin-top:12px}
+.fields dd{margin:4px 0 0;font-size:var(--fs-body)}
+.fields dd ul{margin:6px 0 0;padding-left:1.4em}
+
+/* 本节小结 */
+.recap{margin:32px 0 8px;padding:18px 22px;border-top:2px solid var(--accent)}
+.recap-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.recap ol{margin:0;padding-left:1.4em}
+.recap .next{margin-top:12px;color:var(--muted);font-size:var(--fs-small)}
+.side-toc li.sub{padding-left:14px}
+.side-toc li.sub a{font-size:var(--fs-small)}
 </style>
 </head>
 <body>
@@ -313,13 +345,14 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   </button>
 </header>
 
+
 <header class="chapter-head">
   <p class="eyebrow">M04 · 第4章 工具系统 · 小章 4.12</p>
   <h1 class="chapter-title">搜索工具</h1>
-  <p class="chapter-sub">同一个 ripgrep 依赖，五家给出五种工程解——<em>搜索工具买的不是 rg 本身，是权限整合、结构化输出与可中断性</em>。</p>
+  <p class="chapter-sub">搜索工具买的不是 rg 这个二进制，而是权限整合、结构化输出与可中断性。rg 怎样到位，是各家最大的分歧。</p>
   <div class="chapter-meta">
-    <span id="ch-meta-words">1535 字</span>
-    <span>阅读约 <span id="ch-meta-min">3</span> 分钟</span>
+    <span id="ch-meta-words">2369 字</span>
+    <span>阅读约 <span id="ch-meta-min">5</span> 分钟</span>
     <span>第4章 · 17 个小章</span>
     <span>数据快照 2026-12-18</span>
   </div>
@@ -360,18 +393,29 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 </aside>
 <main class="prose">
 
+<div class="takeaways" id="sec-4-12-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>除 codex 外，四家都自建了搜索工具。搜索工具买的是权限整合、结构化输出和可中断性，不只是 rg 这个二进制。</li>
+    <li>rg 的获取策略是一条光谱，从依赖系统自带，到捆绑、现场下载、WASM 化。越靠自管的一端，供应链责任越重。</li>
+    <li>搜索结果的形状也是设计内容。默认排序、结果上限和零结果时的提示，决定模型下一步是否需要重搜。</li>
+  </ol>
+</div>
 
 <h3 id="sec-4-12-why">问题</h3>
-  <p>"在十万个文件里找一个符号"，让模型在 shell 里裸跑 grep：输出要么淹没上下文，
-  要么被截断丢线索，还完全绕过权限系统。但 codex 什么搜索工具都没做，也活得很好。
-  所以问题不是"要不要搜索工具"，而是<strong>搜索工具买的到底是什么</strong>——
-  是 rg 这个二进制，还是它带来的权限整合、结构化输出与可中断性。
-  另一个被低估的问题是：rg 这个依赖本身怎么到位？</p>
+<p>上一节讲改文件。改之前，模型通常要先找到要改的位置，这就轮到搜索。</p>
+<p>模型要在十万个文件里找一个符号，于是在 shell 里直接运行 grep。输出要么淹没上下文，要么被截断后丢掉线索。它还完全绕过了权限系统。codex 没有任何搜索工具，也能正常工作。所以问题不是要不要搜索工具，而是搜索工具买到的究竟是什么。</p>
+<p>搜索工具要回答三个问题：</p>
+<ul>
+  <li>搜索工具买的是 rg 这个二进制，还是它带来的权限整合、结构化输出和可中断性？</li>
+  <li>rg 这个依赖怎样到位？是系统自带、随包分发，还是运行时下载？</li>
+  <li>搜索结果怎样组织，才能让模型一轮之内找到想要的东西？</li>
+</ul>
 
-  <h3 id="sec-4-12-fig">一图看懂</h3>
-  <figure class="figure" id="fig-4-12-1">
-    <p class="insight-label">图 4.12-1 · rg 获取策略光谱</p>
-    <svg viewBox="0 0 880 252" role="img" aria-label="五家获取 ripgrep 的策略光谱">
+<h3 id="sec-4-12-fig">一图看懂</h3>
+<figure class="figure" id="fig-4-12-1">
+  <p class="insight-label">图 4.12-1 · rg 获取策略光谱</p>
+<svg viewBox="0 0 880 252" role="img" aria-label="五家获取 ripgrep 的策略光谱">
       <defs>
         <marker id="ah412" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
           <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
@@ -407,68 +451,125 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
       <text x="855" y="200" text-anchor="end" style="fill:var(--soft);font-size:11px">零系统依赖（自带一切）→</text>
       <text x="25" y="236" style="fill:var(--soft);font-size:12px">除 codex 外四家都自建搜索工具——买的是权限整合、结构化输出与可中断性，不是 rg 本身。</text>
     </svg>
-    <figcaption><strong>结论：</strong>获取策略是一条光谱：信任系统到自带一切；越靠右越可控，也越要自己管供应链。
-    依据：opencode core/src/ripgrep/binary.ts:92、ZCode adapters/src/fs/index.ts:1056、pi coding-agent utils/tools-manager.ts:50、hermes tools/file_operations_search.py:808。</figcaption>
-  </figure>
+  <figcaption><strong>结论：</strong>获取策略是一条光谱。越靠右越可控，也越要自己管供应链。　依据：codex、pi、opencode、ZCode、hermes（示意）。</figcaption>
+</figure>
 
-  <h3 id="sec-4-12-how">各家怎么做</h3>
-  <p><strong>流派一：不做工具（codex）。</strong>系统提示里一句话教模型用 rg：
-  "prefer using <code>rg</code> or <code>rg --files</code>… because <code>rg</code> is
-  much faster… (If the <code>rg</code> command is not found, then use alternatives.)"
-  （<code>gpt_5_codex_prompt.md:5</code>）；发行包捆绑 rg 二进制，还做了"login shell
-  重置 PATH 后把捆绑目录塞回去"的特性。代价：搜索完全游离在权限 UI 与结构化输出之外
-  ——而 ZCode 的 grep 描述恰好拿这一点当自建理由："Prefer this over
-  <code>grep</code>/<code>rg</code> via Bash — results integrate with the permission
-  UI and file links"。</p>
-  <p><strong>流派二：自建工具、按需获取 rg（pi · opencode）。</strong>pi 探测失败就
-  现场从 GitHub release 下载（<code>utils/tools-manager.ts:50-54</code>），无校验；
-  opencode 是四级解析——系统 which → 环境变量 → 内嵌资产 → 按版本缓存下载
-  （<code>ripgrep/binary.ts:92-99</code>），下载必须过 SHA-256 校验，注释连
-  "per-version 目录让新 pin 替换旧副本"都想到了（<code>:165-169</code>）。</p>
-  <p><strong>流派三：WASM 化（ZCode）。</strong>npm 包里的 WASM 版 rg 跑在 Worker
-  线程，注释把动机说透了："大目录搜索会占住 Node event loop…放到 Worker 后，用户
-  stop 和超时都能从主线程 terminate 这个搜索执行单元"
-  （<code>adapters/fs/index.ts:1056-1058</code>）；rg 起不来还有纯 JS 逐行搜索引擎
-  兜底。<strong>可中断性是搜索工具的硬需求</strong>，不是优化项。</p>
-  <p><strong>流派四：只探测不下载（hermes）。</strong>rg → grep → find 三级降级，
-  找不到就报错并附安装链接（<code>file_operations_search.py:808-811</code>）；
-  无 rg 时拒绝大范围 find："find cannot keep this traversal safely bounded"——
-  降级也不放弃边界。</p>
-  <p><strong>横切细节。</strong>排序：ZCode 的 glob/grep 默认 mtime 降序
-  （<code>fs/index.ts:430-433</code>），hermes 是显式 opt-in 且要求 rg≥14；
-  pi/opencode 不排序。hermes 的零结果 steering probe 独一份：0 匹配时自动跑
-  <code>-i</code>、<code>--hidden --no-ignore</code>、<code>-F</code> 三个探测，
-  把"casing may be wrong / excluded by default / 需要转义"回给模型
-  （<code>:567-577</code>）——空结果变成纠错机会。另有两处小共识：
-  limit+1 探测截断而不做第二次搜索；单行截断各家实现一层
-  （rg <code>--max-columns</code> / 自研 truncate / 围绕首 match 的窗口摘录）。</p>
+<h3 id="sec-4-12-how">各家怎么做</h3>
+<p>五家对 rg 的态度分成四派。codex 是唯一不做搜索工具的一家。</p>
 
-  <h3 id="sec-4-12-tradeoff">取舍对比</h3>
-  <div class="tbl-wrap">
-  <table class="tbl">
-    <thead>
-      <tr><th>获取策略</th><th>零依赖部署</th><th>供应链安全</th><th>可中断性</th><th>权限整合</th><th>维护成本</th></tr>
-    </thead>
-    <tbody>
-      <tr><td>发行包捆绑（codex）</td><td class="hl">高</td><td>随发行包签名</td><td>—（无工具层）</td><td>无</td><td class="hl">低</td></tr>
-      <tr><td>现场下载（pi）</td><td class="hl">高</td><td>无校验</td><td>进程可杀</td><td>有</td><td>中</td></tr>
-      <tr><td>四级解析 + SHA（opencode）</td><td class="hl">高</td><td class="hl">哈希校验</td><td>流式可断</td><td>有</td><td>高</td></tr>
-      <tr><td>WASM + Worker（ZCode）</td><td class="hl">高（npm 随包）</td><td>随 npm 审计</td><td class="hl">terminate 即停</td><td>有</td><td>高（双引擎）</td></tr>
-      <tr><td>只探测降级（hermes）</td><td>依赖系统</td><td class="hl">零下载面</td><td>管道可杀</td><td>有</td><td class="hl">低</td></tr>
-    </tbody>
-  </table>
-  </div>
+<h4 id="sec-4-12-how-1">流派一：不做工具，靠 shell 与捆绑二进制 <span class="proj">codex</span></h4>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>系统提示里一句话教模型优先用 rg，并写明 rg 找不到时可以用其他方式。发行包捆绑了 rg 二进制。还有一个特性：登录 shell 会重置 PATH，codex 在重置之后把捆绑目录塞回 PATH。</dd>
+  <dt>为什么</dt>
+  <dd>推测：codex 认为搜索只是一条 shell 命令，不需要单独的工具定义。</dd>
+  <dt>关键细节</dt>
+  <dd>
+  <ul>
+    <li>ZCode 的 grep 工具描述正好拿这一点当成自建的理由：结果接入权限界面和文件链接，优于通过 Bash 调用 grep 或 rg。</li>
+  </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>搜索游离在权限界面和结构化输出之外。模型直接跑 shell，权限就无从插手。</dd>
+</dl>
 
-  <aside class="insight" id="sec-4-12-decision">
-    <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
-    <p>落点 <code>internal/tool/search.go</code>。依赖系统 rg（探测不下载），
-    报错文案带安装指引（学 hermes）；Grep 输出三模式——files_with_matches 默认、
-    content、count——加 head_limit（默认 250）；Glob 按 mtime 降序；0 结果附
-    steering 提示（大小写 / 隐藏文件 / 转义三连问，抄 hermes）。
-    rg 也走 4.5 的审批与 4.7 的可取消调度——这是"买权限整合"的本意。
-    下载器与 WASM 暂缓：触发 = olympus 做成需分发的形态、目标机无 rg；
-    届时照 opencode 的"按版本缓存 + SHA-256"抄，供应链校验一步不让。</p>
-  </aside>
+<h4 id="sec-4-12-how-2">流派二：自建工具，按需获取 rg <span class="proj">pi</span> <span class="proj">opencode</span></h4>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>pi 探测 PATH 失败后，现场从 GitHub release 下载 rg，不做校验。opencode 按四级顺序解析：系统 which、环境变量、内嵌资产、按版本缓存下载。下载必须通过 SHA-256 校验。</dd>
+  <dt>为什么</dt>
+  <dd>自建工具才能接入权限与结构化输出，但这要求工具自己保证 rg 可用。</dd>
+  <dt>关键细节</dt>
+  <dd>
+  <ul>
+    <li>opencode 的缓存按版本分目录，新版本的 pin 可以替换旧副本，不会误用旧文件。</li>
+  </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>pi 的下载没有校验，等于把供应链风险交给网络。opencode 的校验堵住了这一点，代价是要维护哈希值。</dd>
+</dl>
+
+<h4 id="sec-4-12-how-3">流派三：WASM 化，放进 Worker 线程 <span class="proj">ZCode</span></h4>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>npm 包里附带 WASM 版 rg，在 Worker 线程中运行。rg 起不来时，有一个纯 JS 的逐行搜索引擎兜底。</dd>
+  <dt>为什么</dt>
+  <dd>大目录搜索会占住 Node 的事件循环。搜索放进 Worker 之后，用户停止或超时都能从主线程终止这次搜索。代码注释里说明的就是这个动机。可中断性是搜索工具的硬需求，不是优化项。</dd>
+  <dt>代价</dt>
+  <dd>要维护两套引擎，实现成本最高。依赖随 npm 包分发，供应链随 npm 包的审计情况变化。</dd>
+</dl>
+
+<h4 id="sec-4-12-how-4">流派四：只探测不下载 <span class="proj">hermes</span></h4>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>依次探测 rg、grep、find，逐级降级。找不到 rg 时报错，并附安装链接。</dd>
+  <dt>为什么</dt>
+  <dd>不下载任何东西，就不引入额外的网络请求和供应链面。</dd>
+  <dt>关键细节</dt>
+  <dd>
+  <ul>
+    <li>没有 rg 时，hermes 拒绝大范围的 find，理由是无法把遍历限制在安全的边界之内。降级也不放弃遍历边界。</li>
+  </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>没装 rg 的机器上搜索能力会下降，要靠用户自己安装。</dd>
+</dl>
+
+<p>几个横切的细节，各家也有共识或差异：</p>
+<ul>
+  <li><strong>排序</strong>：ZCode 的 glob 和 grep 默认按修改时间降序。hermes 的排序需要显式开启，并且要求 rg 版本 14 或以上。pi 和 opencode 不排序。</li>
+  <li><strong>零结果提示</strong>：hermes 在零匹配时自动再跑三次探测：忽略大小写、包含隐藏文件和被忽略的文件、按固定字符串匹配。然后把"大小写可能不对""默认被排除""需要转义"这三种可能回给模型。空结果因此成了纠错的机会。</li>
+  <li><strong>截断</strong>：各家用 limit 加一的方式判断是否截断，不做第二次搜索。单行过长的截断各家都有一层：rg 的最大列数参数、自研截断，或围绕首个匹配的窗口摘录。</li>
+</ul>
+
+<h3 id="sec-4-12-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>获取策略</th><th>零依赖部署</th><th>供应链安全</th><th>可中断性</th><th>权限整合</th><th>维护成本</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>发行包捆绑（codex）</td><td>高</td><td>随发行包签名</td><td>—</td><td>无工具层</td><td>低</td></tr>
+    <tr><td>现场下载（pi）</td><td>高</td><td>无校验</td><td>进程可杀</td><td>有</td><td>中</td></tr>
+    <tr><td>四级解析加 SHA-256（opencode）</td><td>高</td><td>哈希校验</td><td>流式可断</td><td>有</td><td>高</td></tr>
+    <tr><td>WASM 加 Worker（ZCode）</td><td>高，随 npm 包</td><td>随 npm 审计</td><td>terminate 即停</td><td>有</td><td>高，双引擎</td></tr>
+    <tr><td>只探测降级（hermes）</td><td>依赖系统</td><td>零下载面</td><td>管道可杀</td><td>有</td><td>低</td></tr>
+  </tbody>
+</table>
+</div>
+<p>怎么读这张表：第一列"零依赖部署"越高，用户越不需要自己装东西。这一列和"供应链安全"互相牵制。把二进制打进包里，部署最省事，但安全责任全在发行包的签名上。</p>
+
+<aside class="insight" id="sec-4-12-decision">
+  <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
+  <p><strong>结论：</strong>依赖系统自带的 rg，只探测不下载。搜索保留 Grep 和 Glob 两个工具，运行在审批和可取消调度之下。</p>
+  <p><strong>参考：</strong></p>
+  <ul>
+    <li>获取策略与报错：hermes 的只探测与带安装指引的报错</li>
+    <li>零结果提示：hermes 的大小写、隐藏文件、转义三项探测</li>
+    <li>排序：ZCode 的 Glob 默认按修改时间降序</li>
+    <li>输出模式：Grep 的 files_with_matches、content、count 三种模式，加 head_limit 上限，由 olympus 自定</li>
+  </ul>
+  <p><strong>为什么：</strong>依赖系统的 rg 最省事，没有下载面。搜索要接入权限和可取消调度，所以必须自建工具，不能裸跑 shell。下载器和 WASM 只在需要分发产品时才值得付供应链成本。</p>
+  <p><strong>改了什么：</strong>rg 的调用同样经过 4.5 的审批链和 4.7 的可取消调度，把搜索放进权限界面。这正是自建工具的理由。</p>
+  <p><strong>第一版范围：</strong></p>
+  <ul>
+    <li>做：Grep，三种输出模式，默认 files_with_matches，head_limit 默认 250。</li>
+    <li>做：Glob（按修改时间降序），rg 探测与带安装指引的报错。</li>
+    <li>做：零结果时的大小写、隐藏文件、转义三项提示，limit 加一的截断判断，单行截断。</li>
+    <li>不做下载器和 WASM。触发条件是 olympus 做成需要分发的形态，或者目标机器上没有 rg。届时照 opencode 的按版本缓存加 SHA-256 校验来做，供应链校验一步不省。</li>
+  </ul>
+  <p><strong>落点：</strong><code>internal/tool/search.go</code>。</p>
+</aside>
+
+<div class="recap" id="sec-4-12-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>搜索工具买的是权限整合、结构化输出和可中断性。rg 只是实现这些目标的一种手段。</li>
+    <li>rg 的获取策略是一条光谱。越靠自管的一端，供应链责任越重。</li>
+    <li>olympus 一期依赖系统的 rg，探测但不下载，并用零结果提示把空结果变成纠错机会。</li>
+  </ol>
+  <p class="next">下一节：搜索找的是本地文件。Web 工具要把外部网页带进上下文，它要回答的问题是怎样防止它变成内网探测的入口，又怎样控制页面的体积。</p>
+</div>
 
 
 </main>
@@ -477,10 +578,13 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   <p class="side-toc-heading">本页大纲</p>
   <ol>
     <li><a href="#sec-4-12-why"><span class="n">01</span>问题</a></li>
-    <li><a href="#fig-4-12-1"><span class="n">02</span>一图看懂</a></li>
+    <li><a href="#sec-4-12-fig"><span class="n">02</span>一图看懂</a></li>
     <li><a href="#sec-4-12-how"><span class="n">03</span>各家怎么做</a></li>
+    <li class="sub"><a href="#sec-4-12-how-1">流派一：不做工具，靠 shell 与捆绑二进制 codex</a></li>
+    <li class="sub"><a href="#sec-4-12-how-2">流派二：自建工具，按需获取 rg pi opencode</a></li>
+    <li class="sub"><a href="#sec-4-12-how-3">流派三：WASM 化，放进 Worker 线程 ZCode</a></li>
+    <li class="sub"><a href="#sec-4-12-how-4">流派四：只探测不下载 hermes</a></li>
     <li><a href="#sec-4-12-tradeoff"><span class="n">04</span>取舍对比</a></li>
-    <li><a href="#sec-4-12-decision"><span class="n">05</span>olympus 决策</a></li>
   </ol>
 </aside>
 </div>

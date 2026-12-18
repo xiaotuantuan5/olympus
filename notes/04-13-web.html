@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="第4章 工具系统 4.13 Web 工具 —— 抽取两路线、SSRF 防御三档与 search 三架构">
-<title>Web 工具 · 第4章 工具系统</title>
+<meta name="description" content="第4章 工具系统 4.13 Web 工具 —— 五家智能体的做法与 olympus 决策">
+<title>4.13 Web 工具 · 第4章 工具系统</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -297,6 +297,38 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 .sec-card .name{display:block;color:var(--ink-strong);font-size:var(--fs-body);margin:2px 0 6px}
 .sec-card .desc{display:block;font-size:var(--fs-xs);color:var(--muted);line-height:1.6;margin-bottom:8px}
 @media(max-width:760px){.sec-nav{grid-template-columns:1fr}}
+
+/* section 12: 小章组件 */
+/* 小章页：阅读路线与小结 */
+.takeaways{margin:20px 0 28px;padding:18px 22px;background:var(--paper-raised);
+  border:1px solid var(--rule);border-radius:var(--radius-md)}
+.takeaways-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.takeaways ol,.takeaways ul{margin:0;padding-left:1.4em}
+.takeaways li{margin:6px 0}
+
+/* 流派标题与项目标签 */
+.prose h4{font-size:var(--fs-body);font-weight:600;color:var(--ink-strong);
+  margin:36px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}
+.proj{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  color:var(--soft);border:1px solid var(--rule-strong);border-radius:3px;
+  padding:0 6px;margin-left:4px;vertical-align:middle;font-weight:400}
+
+/* 流派字段：做法 / 为什么 / 关键细节 / 代价 */
+.fields{margin:12px 0 0;padding:0}
+.fields dt{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.06em;
+  color:var(--soft);margin-top:12px}
+.fields dd{margin:4px 0 0;font-size:var(--fs-body)}
+.fields dd ul{margin:6px 0 0;padding-left:1.4em}
+
+/* 本节小结 */
+.recap{margin:32px 0 8px;padding:18px 22px;border-top:2px solid var(--accent)}
+.recap-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.recap ol{margin:0;padding-left:1.4em}
+.recap .next{margin-top:12px;color:var(--muted);font-size:var(--fs-small)}
+.side-toc li.sub{padding-left:14px}
+.side-toc li.sub a{font-size:var(--fs-small)}
 </style>
 </head>
 <body>
@@ -313,13 +345,14 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   </button>
 </header>
 
+
 <header class="chapter-head">
   <p class="eyebrow">M04 · 第4章 工具系统 · 小章 4.13</p>
   <h1 class="chapter-title">Web 工具</h1>
-  <p class="chapter-sub">fetch 的分歧在<em>谁来读页面</em>，search 的分歧在架构，SSRF 防御则没有分歧——只有做得深不深。</p>
+  <p class="chapter-sub">抓取页面的分叉在于抽取还是整页直回，搜索的分叉在于谁来执行。安全前置段各家没有分歧，只有深浅之别。</p>
   <div class="chapter-meta">
-    <span id="ch-meta-words">1671 字</span>
-    <span>阅读约 <span id="ch-meta-min">3</span> 分钟</span>
+    <span id="ch-meta-words">2953 字</span>
+    <span>阅读约 <span id="ch-meta-min">6</span> 分钟</span>
     <span>第4章 · 17 个小章</span>
     <span>数据快照 2026-12-18</span>
   </div>
@@ -360,18 +393,31 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 </aside>
 <main class="prose">
 
+<div class="takeaways" id="sec-4-13-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>抓取网页前要先过一段安全前置：只放行 http 和 https，拒绝带凭据的 URL，私网和云 metadata 地址永久阻断。各家在这一段没有分歧，只有深浅。</li>
+    <li>页面体积要有上限。整页直回靠截断和续读指令控制体积；小模型抽取则在进入主上下文之前就把体积压下来。</li>
+    <li>搜索有托管、provider 原生和自建供应商池三种架构。自建供应商池要自己管凭据和故障转移。</li>
+  </ol>
+</div>
 
 <h3 id="sec-4-13-why">问题</h3>
-  <p>给模型 web 能力，等于给它一个能出站的网络客户端。要同时防住：内网地址与云
-  metadata 端点（SSRF 偷凭据的头号目标）、无限重定向、5MB 页面灌爆上下文、
-  搜索死循环烧钱。而"谁来读页面"——主模型自己读整页，还是派个小模型按需抽取——
-  决定了整套工具的成本结构。pi 的答案是"都不做"：工具面小到默认只有四个，
-  web 能力全靠 bash 和扩展。</p>
+<p>上一节讲搜索本地文件。Web 工具把外部内容带进来，风险的性质变了。</p>
+<p>给模型 web 能力，等于给它一个能出站的网络客户端。它可能访问内网地址或云 metadata 端点，而后者常被 SSRF 用来偷取凭据。它可能陷入无限重定向。一个 5MB 的页面可能灌满上下文。搜索的循环还会烧钱。</p>
+<p>谁来读页面也是一个问题：主模型自己读整页，还是派一个小模型按需抽取？这决定了整套工具的成本结构。pi 的选择是两者都不做。它的工具面很小，默认只有四个，web 能力全靠 bash 和扩展。</p>
+<p>Web 工具要回答四个问题：</p>
+<ul>
+  <li>怎样拦住指向内网的 URL，又不误伤正常的公网访问？</li>
+  <li>页面的体积怎样控制，超出之后模型还能继续读？</li>
+  <li>谁来读页面：主模型整页读，还是小模型按 prompt 抽取？</li>
+  <li>搜索由谁执行，怎样防止它无限制地烧钱？</li>
+</ul>
 
-  <h3 id="sec-4-13-fig">一图看懂</h3>
-  <figure class="figure" id="fig-4-13-1">
-    <p class="insight-label">图 4.13-1 · 一次 webfetch 的管线 + search 三架构</p>
-    <svg viewBox="0 0 880 372" role="img" aria-label="webfetch 处理管线与三种搜索架构">
+<h3 id="sec-4-13-fig">一图看懂</h3>
+<figure class="figure" id="fig-4-13-1">
+  <p class="insight-label">图 4.13-1 · webfetch 的管线与三种搜索架构</p>
+<svg viewBox="0 0 880 372" role="img" aria-label="webfetch 处理管线与三种搜索架构">
       <defs>
         <marker id="ah413" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
           <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
@@ -421,67 +467,166 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
       <text x="710" y="272" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">随机 + 会话亲和</text>
       <text x="710" y="290" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">429/402 冷却后自动换下一家</text>
       <text x="710" y="308" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">hermes：keyless 免费环一次性救场</text>
-      <text x="25" y="364" style="fill:var(--soft);font-size:12px">反轮询守则（opencode）："Repeatedly sleeping and reading or searching the output file is polling, not useful work."</text>
     </svg>
-    <figcaption><strong>结论：</strong>fetch 的分叉点在"抽取 vs 直回"，search 的分叉点在"谁执行"；安全前置段没有分叉，只有深度差异。
-    依据：ZCode handlers/webfetch-processing.ts:46、websearch.ts:64；hermes tools/web_tools_truncate.py:86、url_safety.py:93；codex core/src/tools/hosted_spec.rs:14。</figcaption>
-  </figure>
+  <figcaption><strong>结论：</strong>抓取的分叉点在抽取还是直回，搜索的分叉点在谁来执行。安全前置段没有分叉，只有深度的差异。　依据：ZCode、hermes、codex、opencode（示意）。</figcaption>
+</figure>
 
-  <h3 id="sec-4-13-how">各家怎么做</h3>
-  <p><strong>流派一：整页直回（opencode · hermes）。</strong>hermes 的抽取描述明说
-  "no LLM summarization — fast"；超 15000 字符走 75/25 头尾窗口，footer 给出精确到
-  offset 的 read_file 续读调用（<code>web_tools_truncate.py:86-99</code>）——
-  把截断从损失变成交互入口。opencode 默认 30s 超时、模型可调到 120s
-  （<code>plugin/webfetch.ts:17-18</code>），5MB 上限（<code>html-markdown.ts:50</code>），
-  HTML→markdown 是手写 htmlparser2 状态机——公开仓的 turndown 在本地克隆只剩
-  构建配置里的遗迹。</p>
-  <p><strong>流派二：小模型按 prompt 抽取（ZCode）。</strong>抓回来的页面交给辅助
-  模型按用户 prompt 抽答案：推理档位压到最低、<code>maxOutputTokens: min(4096, …)</code>
-  （<code>webfetch-processing.ts:46-75</code>）；预批准文档站白名单 + text/markdown +
-  小于 10 万字符直接跳过抽取——"何时值得抽"按域名区分。版权指令内置进抽取 prompt，
-  egress 阻断错误脱敏后才进上下文（不把内网解析结果泄露给模型）。</p>
-  <p><strong>流派三：SSRF 防御三档。</strong>hermes 最深：云 metadata IP 永久阻断
-  （含 IPv4-mapped 形式与 IPv6 端点，<code>url_safety.py:93-107</code>）+ TCP connect
-  时二次解析防 DNS rebinding。ZCode 折中：删掉 DNS preflight 换性能（公网 URL 会在
-  真实 fetch 前误失败），只拦 URL 字面量私网 + NAT64 编码目标。opencode 最激进：
-  零 IP 层拦截，安全边界完全交给 permission 规则 + 每跳重定向重校验
-  （<code>webfetch.ts:69-74</code>）。共同底线没有分歧：仅 http/https、URL 带凭据
-  直接拒绝（"https://user@evil.com 会绕过按 URL 匹配的规则"）、HTTP 一律升级
-  HTTPS（<code>webfetch-url.ts:38-41</code>）。</p>
-  <p><strong>search 三架构。</strong>codex 完全托管给 OpenAI（<code>hosted_spec.rs:
-  14-21</code>，Cached/Indexed/Live 三档，客户端连 description 都不写——托管工具
-  不需要教模型怎么用）。ZCode 走 provider 原生：内部再发一次模型请求、把
-  <code>web_search</code> 作为 provider 工具强制带上，配 per-ask 8 次预算——注释
-  记录了成因："实测一个子代理 77 分钟约 2000 次、查询退化成无意义词"
-  （<code>handlers/websearch.ts:65-70</code>）。opencode/hermes 自建多供应商池 +
-  冷却故障转移（429/402 冷却后自动换下一家）；hermes 还有 keyless 免费环做一次性
-  救场，且救场结果绝不缓存——"one-shot rescue becomes sticky for a whole TTL"。</p>
+<h3 id="sec-4-13-how">各家怎么做</h3>
+<p>抓取和搜索是两组独立的选择，下面先讲抓取页面的两条流派，再讲安全前置，最后讲搜索的三种架构。</p>
 
-  <h3 id="sec-4-13-tradeoff">取舍对比</h3>
-  <div class="tbl-wrap">
-  <table class="tbl">
-    <thead>
-      <tr><th>做法</th><th>上下文成本</th><th>失真风险</th><th>请求成本</th><th>安全边界</th><th>实现复杂度</th></tr>
-    </thead>
-    <tbody>
-      <tr><td>小模型抽取（ZCode）</td><td class="hl">最小（只回答案）</td><td>抽取失真可能</td><td>多一次模型调用</td><td>前置阻断</td><td>高</td></tr>
-      <tr><td>整页直回（opencode · hermes）</td><td>大（吃预算）</td><td class="hl">无二次失真</td><td class="hl">低</td><td>各家深浅不一</td><td class="hl">低</td></tr>
-      <tr><td>托管 search（codex）</td><td>服务端决定</td><td>—</td><td>按 API 计费</td><td class="hl">零本地面</td><td class="hl">极低</td></tr>
-      <tr><td>provider 原生（ZCode）</td><td>中</td><td>—</td><td>一次内部模型请求</td><td>复用模型通道</td><td>中</td></tr>
-      <tr><td>供应商池（opencode · hermes）</td><td>中</td><td>—</td><td>多供应商分摊</td><td>凭据管理面大</td><td>高</td></tr>
-    </tbody>
-  </table>
-  </div>
+<h4 id="sec-4-13-how-1">流派一：整页直回 <span class="proj">opencode</span> <span class="proj">hermes</span></h4>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>页面转成 markdown 后整页交给主模型。
+    <ul>
+      <li>hermes 的抽取描述明说不做 LLM 摘要，求快。</li>
+      <li>hermes 超过 15000 字符时用 75/25 的头尾窗口截断，footer 给出精确到 offset 的 read_file 续读调用。</li>
+      <li>opencode 默认超时 30 秒，模型可以调到 120 秒，页面上限 5MB。</li>
+      <li>opencode 的 HTML 转 markdown 是手写的 htmlparser2 状态机。本地克隆中 turndown 只剩构建配置的痕迹，说明它没有真正用于转换。</li>
+    </ul>
+  </dd>
+  <dt>为什么</dt>
+  <dd>整页直回不增加模型调用，也不经过二次抽取，不会引入二次失真。截断之后的续读路径把损失变成了可以翻页的入口。</dd>
+  <dt>关键细节</dt>
+  <dd>
+  <ul>
+    <li>hermes 把截断从损失变成交互：footer 给出的续读调用精确到偏移量，模型照抄即可。</li>
+  </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>整页直回吃预算，一个大页面就可能占掉相当一部分上下文。截断后还要多轮续读。</dd>
+</dl>
 
-  <aside class="insight" id="sec-4-13-decision">
-    <p class="insight-label">◆ olympus 决策 · 改造后采用（另两条暂缓）</p>
-    <p>落点 <code>internal/tool/webfetch.go</code>。一期：仅 http/https、拒凭据、
-    HTTP 升级 HTTPS、私网 + metadata IP 永久阻断（学 hermes——这段没有分歧，只有
-    深度）、30s 超时、HTML→markdown 整页直回、超 200K 字符截断落盘 + 15 分钟
-    原始抓取缓存。小模型抽取暂缓：触发 = 上下文预算实测吃紧；届时连预批准白名单
-    直通一起抄。WebSearch 暂缓：触发 = 产品需要实时信息；优先 provider 原生路线，
-    per-ask 预算护栏从第一天就要——那是 2000 次退化事故换来的常量。</p>
-  </aside>
+<h4 id="sec-4-13-how-2">流派二：小模型按 prompt 抽取 <span class="proj">ZCode</span></h4>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>抓回来的页面交给一个辅助模型，按用户的 prompt 抽取答案。辅助模型的推理档位压到最低，输出 token 上限最多 4096。ZCode 按域名区分何时值得抽取：预批准的文档站白名单，以及 text/markdown 且不超过 10 万字符的页面，直接跳过抽取。版权指令内置在抽取 prompt 里。</dd>
+  <dt>为什么</dt>
+  <dd>主模型上下文里只留下答案，页面的体积不再占用预算。</dd>
+  <dt>关键细节</dt>
+  <dd>
+  <ul>
+    <li>出站阻断（egress）的错误在进入上下文之前先脱敏，内网解析的结果不会回到模型。</li>
+  </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>每次抽取多一次模型调用，增加延迟和费用。抽取本身也可能失真，主模型无法直接核对原文。</dd>
+</dl>
+
+<h4 id="sec-4-13-how-3">流派三：SSRF 防御的三档深度 <span class="proj">hermes</span> <span class="proj">ZCode</span> <span class="proj">opencode</span></h4>
+<p>三家都做了安全前置，区别在于拦到哪一层。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>
+    <ul>
+      <li>hermes 最深：云 metadata 地址永久阻断，包括 IPv4 映射形式和 IPv6 端点。TCP 连接时再解析一次，防止 DNS 重绑定。</li>
+      <li>ZCode 折中：去掉 DNS 预检，只拦截 URL 字面量中的私网地址，以及 NAT64 编码的目标。</li>
+      <li>opencode 最激进：不在 IP 层做拦截，安全边界交给权限规则。每一跳重定向都重新校验。</li>
+    </ul>
+  </dd>
+  <dt>为什么</dt>
+  <dd>DNS 预检会误伤公网 URL。ZCode 的理由是：公网 URL 会在真正抓取之前就误判失败，所以它删掉了预检，换取性能。hermes 则选择在连接时二次解析，堵住重绑定。</dd>
+  <dt>关键细节</dt>
+  <dd>
+  <ul>
+    <li>三家共同的底线没有分歧：只允许 http 和 https；URL 带凭据直接拒绝，因为形如 <code>https://user@evil.com</code> 的地址会绕过按 URL 匹配的规则；HTTP 一律升级为 HTTPS。</li>
+  </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>hermes 的深度要付出连接时二次解析的成本。ZCode 只检查字面量，推测无法挡住域名解析到内网的情况。opencode 把边界全交给权限规则，推测规则写漏时没有第二道防线。</dd>
+</dl>
+
+<h4 id="sec-4-13-how-4">流派四：搜索托管给服务端 <span class="proj">codex</span></h4>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>搜索完全由 OpenAI 的服务端执行。codex 提供 Cached、Indexed、Live 三档。客户端甚至不写工具描述，因为托管工具不需要教模型怎么用。托管搜索的域名过滤只支持 allowed 这一种。</dd>
+  <dt>为什么</dt>
+  <dd>搜索逻辑全在服务端，客户端不用维护任何搜索逻辑，也没有本地的安全面。</dd>
+  <dt>代价</dt>
+  <dd>请求按 API 计费，客户端没有本地的控制面。</dd>
+</dl>
+
+<h4 id="sec-4-13-how-5">流派五：provider 原生搜索 <span class="proj">ZCode</span></h4>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>搜索在内部再发一次模型请求，把 web_search 作为 provider 工具强制带上，并配一个 per-ask 的 8 次预算。工具描述逐字节稳定，不写当前月份。</dd>
+  <dt>为什么</dt>
+  <dd>复用已有的模型通道，搜索结果由模型直接整理。</dd>
+  <dt>关键细节</dt>
+  <dd>
+  <ul>
+    <li>8 次预算来自一次事故。注释记录：一个子代理在 77 分钟内发出约 2000 次搜索，查询退化成无意义的词。</li>
+  </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>每次搜索多一次内部模型请求，请求成本要单独计算。</dd>
+</dl>
+
+<h4 id="sec-4-13-how-6">流派六：自建多供应商池 <span class="proj">opencode</span> <span class="proj">hermes</span></h4>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>配置多家搜索供应商，例如 exa、tavily、firecrawl、parallel 等，按随机加会话亲和选择。遇到 429 或 402 时，冷却该供应商，自动换下一家。hermes 另有一个免费的 keyless 环，只用于一次性救场，救场结果绝不缓存。</dd>
+  <dt>为什么</dt>
+  <dd>多家分摊额度，单家限流或欠费时搜索不会整体中断。</dd>
+  <dt>关键细节</dt>
+  <dd>
+  <ul>
+    <li>救场结果不缓存。如果缓存，一次性救场会在整个缓存期内被反复使用。</li>
+  </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>要管理多份凭据和每家的冷却状态，凭据管理面最大。</dd>
+</dl>
+
+<h3 id="sec-4-13-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>做法</th><th>上下文成本</th><th>失真风险</th><th>请求成本</th><th>安全边界</th><th>实现复杂度</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>小模型抽取（ZCode）</td><td>最小，只回答案</td><td>抽取可能失真</td><td>多一次模型调用</td><td>前置阻断</td><td>高</td></tr>
+    <tr><td>整页直回（opencode、hermes）</td><td>大，吃预算</td><td>无二次失真</td><td>低</td><td>各家深浅不一</td><td>低</td></tr>
+    <tr><td>托管搜索（codex）</td><td>由服务端决定</td><td>—</td><td>按 API 计费</td><td>零本地面</td><td>极低</td></tr>
+    <tr><td>provider 原生搜索（ZCode）</td><td>中</td><td>—</td><td>一次内部模型请求</td><td>复用模型通道</td><td>中</td></tr>
+    <tr><td>自建供应商池（opencode、hermes）</td><td>中</td><td>—</td><td>多供应商分摊</td><td>凭据管理面大</td><td>高</td></tr>
+  </tbody>
+</table>
+</div>
+<p>怎么读这张表：抓取和搜索是两组独立的选择，应该分开看。在抓取这一组里，上下文成本和请求成本此消彼长。抽取省下上下文，却多花一次模型调用。</p>
+
+<aside class="insight" id="sec-4-13-decision">
+  <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
+  <p><strong>结论：</strong>webfetch 采用整页直回，加上完整的安全前置。小模型抽取和 WebSearch 暂缓。</p>
+  <p><strong>参考：</strong></p>
+  <ul>
+    <li>安全前置：hermes 的私网与 metadata 阻断，这一段各家没有分歧，直接取最深的一档</li>
+    <li>超时：opencode 的 30 秒默认值</li>
+    <li>截断与续读：hermes 的头尾截断加续读指令</li>
+    <li>原始抓取缓存：ZCode 的 15 分钟缓存</li>
+  </ul>
+  <p><strong>为什么：</strong>安全前置没有分歧，取最深的一档没有代价上的争议。整页直回不增加模型调用，也没有二次失真。小模型抽取要等上下文预算实测吃紧才值得付成本。</p>
+  <p><strong>改了什么：</strong>和 hermes 相比，截断阈值从 15000 字符改为 200K 字符，超出部分落盘，而不是只保留头尾窗口。</p>
+  <p><strong>第一版范围：</strong></p>
+  <ul>
+    <li>做：只允许 http 和 https，拒绝带凭据的 URL，HTTP 升级为 HTTPS。</li>
+    <li>做：私网和 metadata 地址永久阻断，30 秒超时，HTML 转 markdown 后整页直回。</li>
+    <li>做：超过 200K 字符时截断落盘，15 分钟原始抓取缓存。</li>
+    <li>不做小模型抽取。触发条件是上下文预算实测吃紧，届时连预批准白名单和直通规则一起参考。</li>
+    <li>不做 WebSearch。触发条件是产品需要实时信息，届时优先走 provider 原生路线。per-ask 预算护栏从第一天就要有，它来自那次 2000 次搜索的事故。</li>
+  </ul>
+  <p><strong>落点：</strong><code>internal/tool/webfetch.go</code>。</p>
+</aside>
+
+<div class="recap" id="sec-4-13-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>抓取前的安全前置各家没有分歧，只有深浅。hermes 最深，连接时还会二次解析。</li>
+    <li>抓取的分叉在抽取还是直回，搜索的分叉在谁来执行。整页直回加续读最简单，小模型抽取省上下文但多一次调用。</li>
+    <li>olympus 一期整页直回，搜索暂缓。将来做 WebSearch 时，预算护栏要先于功能落地。</li>
+  </ol>
+  <p class="next">下一节：Web 工具能访问外部服务，shell 工具能访问整台机器。4.14 讨论 shell 怎样保留环境，又不让命令挂住循环。</p>
+</div>
 
 
 </main>
@@ -490,10 +635,15 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   <p class="side-toc-heading">本页大纲</p>
   <ol>
     <li><a href="#sec-4-13-why"><span class="n">01</span>问题</a></li>
-    <li><a href="#fig-4-13-1"><span class="n">02</span>一图看懂</a></li>
+    <li><a href="#sec-4-13-fig"><span class="n">02</span>一图看懂</a></li>
     <li><a href="#sec-4-13-how"><span class="n">03</span>各家怎么做</a></li>
+    <li class="sub"><a href="#sec-4-13-how-1">流派一：整页直回 opencode hermes</a></li>
+    <li class="sub"><a href="#sec-4-13-how-2">流派二：小模型按 prompt 抽取 ZCode</a></li>
+    <li class="sub"><a href="#sec-4-13-how-3">流派三：SSRF 防御的三档深度 hermes ZCode opencode</a></li>
+    <li class="sub"><a href="#sec-4-13-how-4">流派四：搜索托管给服务端 codex</a></li>
+    <li class="sub"><a href="#sec-4-13-how-5">流派五：provider 原生搜索 ZCode</a></li>
+    <li class="sub"><a href="#sec-4-13-how-6">流派六：自建多供应商池 opencode hermes</a></li>
     <li><a href="#sec-4-13-tradeoff"><span class="n">04</span>取舍对比</a></li>
-    <li><a href="#sec-4-13-decision"><span class="n">05</span>olympus 决策</a></li>
   </ol>
 </aside>
 </div>

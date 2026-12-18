@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="第4章 工具系统 4.3 工具太多怎么办 —— 五家智能体源码级拆解与 olympus 决策">
+<meta name="description" content="第4章 工具系统 4.3 工具太多怎么办 —— 五家智能体的做法与 olympus 决策">
 <title>4.3 工具太多怎么办 · 第4章 工具系统</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -297,6 +297,38 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 .sec-card .name{display:block;color:var(--ink-strong);font-size:var(--fs-body);margin:2px 0 6px}
 .sec-card .desc{display:block;font-size:var(--fs-xs);color:var(--muted);line-height:1.6;margin-bottom:8px}
 @media(max-width:760px){.sec-nav{grid-template-columns:1fr}}
+
+/* section 12: 小章组件 */
+/* 小章页：阅读路线与小结 */
+.takeaways{margin:20px 0 28px;padding:18px 22px;background:var(--paper-raised);
+  border:1px solid var(--rule);border-radius:var(--radius-md)}
+.takeaways-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.takeaways ol,.takeaways ul{margin:0;padding-left:1.4em}
+.takeaways li{margin:6px 0}
+
+/* 流派标题与项目标签 */
+.prose h4{font-size:var(--fs-body);font-weight:600;color:var(--ink-strong);
+  margin:36px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}
+.proj{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  color:var(--soft);border:1px solid var(--rule-strong);border-radius:3px;
+  padding:0 6px;margin-left:4px;vertical-align:middle;font-weight:400}
+
+/* 流派字段：做法 / 为什么 / 关键细节 / 代价 */
+.fields{margin:12px 0 0;padding:0}
+.fields dt{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.06em;
+  color:var(--soft);margin-top:12px}
+.fields dd{margin:4px 0 0;font-size:var(--fs-body)}
+.fields dd ul{margin:6px 0 0;padding-left:1.4em}
+
+/* 本节小结 */
+.recap{margin:32px 0 8px;padding:18px 22px;border-top:2px solid var(--accent)}
+.recap-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.recap ol{margin:0;padding-left:1.4em}
+.recap .next{margin-top:12px;color:var(--muted);font-size:var(--fs-small)}
+.side-toc li.sub{padding-left:14px}
+.side-toc li.sub a{font-size:var(--fs-small)}
 </style>
 </head>
 <body>
@@ -313,13 +345,14 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   </button>
 </header>
 
+
 <header class="chapter-head">
   <p class="eyebrow">M04 · 第4章 工具系统 · 小章 4.3</p>
   <h1 class="chapter-title">工具太多怎么办</h1>
-  <p class="chapter-sub">工具数量撞上上下文预算有两个流派——<em>懒加载目录</em>（先搜后调）与<em>程序化调用</em>（写代码编排）；工具只有 7 个时这个问题不存在。</p>
+  <p class="chapter-sub">两个流派都把工具全集从模型视野里撤走，区别在于交还的方式：一个按需下发 schema，一个下发整个类型化 API。</p>
   <div class="chapter-meta">
-    <span id="ch-meta-words">1333 字</span>
-    <span>阅读约 <span id="ch-meta-min">3</span> 分钟</span>
+    <span id="ch-meta-words">1906 字</span>
+    <span>阅读约 <span id="ch-meta-min">4</span> 分钟</span>
     <span>第4章 · 17 个小章</span>
     <span>数据快照 2026-12-18</span>
   </div>
@@ -360,109 +393,145 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 </aside>
 <main class="prose">
 
+<div class="takeaways" id="sec-4-3-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>工具全量下发会同时烧掉上下文预算，并稀释模型的注意力。这是 agent 规模化后必然碰到的墙。</li>
+    <li>懒加载目录和程序化调用是两种主流解法。懒加载多一跳，程序化调用把多次往返合并进一段代码。</li>
+    <li>olympus 一期工具数量可控，暂缓目录治理，并记下两条触发后要抄的细节。</li>
+  </ol>
+</div>
+
 <h3 id="sec-4-3-why">问题</h3>
-  <p>
-    每个工具的 schema 加 description 都进每轮请求的 tools 段。hermes 的 tools/ 目录有 259 个工具文件、
-    ZCode 有 50 个 schema、MCP 再接几个服务器就再加几十个——全量下发既烧钱又稀释注意力，
-    模型在一百个工具里选错的概率，远高于在七个里选错。
-    这是所有 agent 规模化后必然撞上的墙：<strong>上下文预算 vs 工具数量</strong>。
-  </p>
+<p>每个工具的 schema 和 description 都会进入每一轮请求的 tools 段。hermes 的工具目录有 259 个工具文件，ZCode 有 50 个 schema，MCP 每接入一个服务器，又会多出几十个工具。全量下发既费钱，又稀释注意力。模型在一百个工具里选错的概率，比在七个里选错的概率更高。</p>
+<p>上一节讲了外部工具如何进入注册表，这一节问：注册表越大，模型可见的部分怎样才能保持可控？这个机制要回答三个问题：</p>
+<ul>
+  <li>哪些工具应该默认下发，哪些可以先藏起来，靠模型主动去找？</li>
+  <li>模型找到工具之后，怎样拿到它的参数定义？</li>
+  <li>藏起来的工具，权限和审批看到的是哪个名字？</li>
+</ul>
 
-  <h3 id="sec-4-3-fig">一图看懂</h3>
-  <figure class="figure" id="fig-4-3-1">
-    <p class="insight-label">图 4.3-1 · 两个流派怎么给模型"瘦身"工具清单</p>
-    <svg viewBox="0 0 880 310" role="img" aria-label="懒加载目录与 Code Mode 对比">
-      <defs>
-        <marker id="ah43" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-          <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
-        </marker>
-      </defs>
-      <!-- 流派一 -->
-      <rect x="25" y="25" width="400" height="240" rx="8" style="fill:none;stroke:var(--rule-strong)" stroke-dasharray="5 4"/>
-      <text x="40" y="48" style="fill:var(--soft);font-size:12px;font-family:var(--font-mono)">流派一 · 懒加载目录（hermes · codex · ZCode）</text>
-      <rect x="45" y="75" width="120" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="105" y="98" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">工具全集</text>
-      <text x="105" y="116" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">50+ 个</text>
-      <rect x="200" y="75" width="200" height="56" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
-      <text x="300" y="98" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">模型可见：搜索工具</text>
-      <text x="300" y="116" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">+ 目录摘要（按预算降级）</text>
-      <rect x="200" y="180" width="200" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="300" y="203" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">搜索命中</text>
-      <text x="300" y="221" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">按需下发全量 schema</text>
-      <rect x="45" y="180" width="120" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="105" y="212" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">真实调用</text>
-      <polyline points="105,131 105,176" style="fill:none;stroke:var(--soft)" marker-end="url(#ah43)"/>
-      <line x1="165" y1="103" x2="196" y2="103" style="stroke:var(--soft)" marker-end="url(#ah43)"/>
-      <line x1="300" y1="131" x2="300" y2="176" style="stroke:var(--soft)" marker-end="url(#ah43)"/>
-      <line x1="198" y1="208" x2="169" y2="208" style="stroke:var(--soft)" marker-end="url(#ah43)"/>
-      <!-- 流派二 -->
-      <rect x="455" y="25" width="400" height="240" rx="8" style="fill:none;stroke:var(--rule-strong)" stroke-dasharray="5 4"/>
-      <text x="470" y="48" style="fill:var(--soft);font-size:12px;font-family:var(--font-mono)">流派二 · 程序化调用（opencode Code Mode）</text>
-      <rect x="475" y="75" width="120" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="535" y="98" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">工具全集</text>
-      <text x="535" y="116" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">撤下直接列表</text>
-      <rect x="630" y="75" width="200" height="56" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
-      <text x="730" y="98" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">模型可见：execute 工具</text>
-      <text x="730" y="116" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">+ TS 类型化 API 目录</text>
-      <rect x="630" y="180" width="200" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="730" y="203" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">模型写 TS 程序</text>
-      <text x="730" y="221" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">一次编排 N 个调用</text>
-      <rect x="475" y="180" width="120" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
-      <text x="535" y="203" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">权限不变</text>
-      <text x="535" y="221" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">逐内层工具 assert</text>
-      <polyline points="535,131 535,176" style="fill:none;stroke:var(--soft)" marker-end="url(#ah43)"/>
-      <line x1="595" y1="103" x2="626" y2="103" style="stroke:var(--soft)" marker-end="url(#ah43)"/>
-      <line x1="730" y1="131" x2="730" y2="176" style="stroke:var(--soft)" marker-end="url(#ah43)"/>
-      <line x1="628" y1="208" x2="599" y2="208" style="stroke:var(--soft)" marker-end="url(#ah43)"/>
-      <text x="25" y="292" style="fill:var(--soft);font-size:12px">pi 反例：内置 7 个、默认激活 4 个（sdk.ts:245）——规模没到，问题不存在。</text>
-    </svg>
-    <figcaption><strong>结论：</strong>两个流派都把"全集"从模型视野里撤走，区别是交还的方式——一个按需下发 schema，一个下发整个类型化 API。
-    依据：hermes tools/tool_search.py、codex tools/src/tool_executor.rs、ZCode core/src/tool/search/、opencode core/src/tool.ts。</figcaption>
-  </figure>
+<h3 id="sec-4-3-fig">一图看懂</h3>
+<figure class="figure" id="fig-4-3-1">
+  <p class="insight-label">图 4.3-1 · 两个流派怎么给模型"瘦身"工具清单</p>
+  <svg viewBox="0 0 880 300" role="img" aria-label="懒加载目录与程序化调用两条路径对比">
+    <defs>
+      <marker id="ah43" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
+      </marker>
+    </defs>
+    <text x="10" y="26" style="fill:var(--ink);font-size:12.5px">流派一 · 懒加载目录（hermes、codex、ZCode）</text>
+    <rect x="10" y="40" width="140" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="80" y="64" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">工具全集</text>
+    <text x="80" y="82" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">50 个以上</text>
+    <rect x="200" y="40" width="170" height="56" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+    <text x="285" y="64" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">模型可见</text>
+    <text x="285" y="82" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">搜索工具 + 目录摘要</text>
+    <rect x="420" y="40" width="160" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="500" y="64" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">搜索命中</text>
+    <text x="500" y="82" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">按需下发完整 schema</text>
+    <rect x="630" y="40" width="240" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="750" y="64" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">真实调用</text>
+    <text x="750" y="82" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">回到真实工具名，走统一分发</text>
+    <line x1="150" y1="68" x2="196" y2="68" style="stroke:var(--soft)" marker-end="url(#ah43)"/>
+    <line x1="370" y1="68" x2="416" y2="68" style="stroke:var(--soft)" marker-end="url(#ah43)"/>
+    <line x1="580" y1="68" x2="626" y2="68" style="stroke:var(--soft)" marker-end="url(#ah43)"/>
 
-  <h3 id="sec-4-3-how">各家怎么做</h3>
-  <p><strong>流派一：懒加载目录。</strong>三家的实现惊人地同构，细节各有绝活。
-  hermes 把可折叠工具从模型可见数组撤下，只留 <code>tool_search / tool_describe / tool_call</code>
-  三个桥工具，目录清单按 token 预算三级降级（full → names → bare）；docstring 里写死了不变式：
-  核心工具永不 defer、目录无状态每次重建（session 缓存的目录会漂移、静默丢工具）、
-  桥调用回真实工具名走统一分发（<code>tools/tool_search.py:1-7</code>）——所以审批与钩子看到的永远是真名。
-  codex 用三态暴露 <code>ToolExposure</code>：<code>Direct</code>（首发列表）、
-  <code>Deferred</code>（注册但不下发，必须提供搜索元数据，靠 <code>tool_search</code> 二次发现）、
-  <code>Hidden</code>（连注册都不注册）；开启 tool_search 时 MCP 工具整体转 Deferred
-  （<code>codex-rs/tools/src/tool_executor.rs:49-60</code>）。
-  ZCode 是 <code>ToolSearch + DeferredToolCall</code> 对（<code>core/src/tool/handlers/tool-search.ts</code>、
-  <code>deferred-tool-call.ts</code>），延迟工具的 schema 不随首请求下发；
-  模型没加载就调用时，错误结果里<strong>附带完整 inputSchema 和加载指令</strong>——把纠错路径直接塞进报错里。</p>
-  <p><strong>流派二：程序化调用。</strong>opencode 的 Code Mode 更激进：默认可 Code Mode 化的工具
-  从直接列表撤下（<code>packages/core/src/tool.ts:638-643</code>），聚合进一个 <code>execute</code> 工具的
-  TS 类型化 API 目录（目录按 registry 版本缓存，<code>tool.ts:651-659</code>）。
-  模型不再"一个个调工具"，而是写一段 TypeScript 程序、在程序里以类型化 API 调用工具——
-  循环、条件、批量都变成模型代码的一部分，一次调用顶过去 N 次往返。
-  权限没有被绕过：执行时仍按内层工具逐个 assert。</p>
+    <text x="10" y="150" style="fill:var(--ink);font-size:12.5px">流派二 · 程序化调用（opencode Code Mode）</text>
+    <rect x="10" y="164" width="140" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="80" y="188" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">工具全集</text>
+    <text x="80" y="206" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">撤下直接列表</text>
+    <rect x="200" y="164" width="170" height="56" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+    <text x="285" y="188" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">模型可见</text>
+    <text x="285" y="206" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">execute 工具 + 类型化 API 目录</text>
+    <rect x="420" y="164" width="160" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="500" y="188" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">模型写 TS 程序</text>
+    <text x="500" y="206" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">一次编排 N 个调用</text>
+    <rect x="630" y="164" width="240" height="56" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="750" y="188" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">逐个内层工具过权限</text>
+    <text x="750" y="206" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">权限检查不被绕过</text>
+    <line x1="150" y1="192" x2="196" y2="192" style="stroke:var(--soft)" marker-end="url(#ah43)"/>
+    <line x1="370" y1="192" x2="416" y2="192" style="stroke:var(--soft)" marker-end="url(#ah43)"/>
+    <line x1="580" y1="192" x2="626" y2="192" style="stroke:var(--soft)" marker-end="url(#ah43)"/>
+    <text x="10" y="272" style="fill:var(--muted);font-size:11px">pi 反例：内置 7 个，默认激活 4 个，规模没到，问题不存在。</text>
+  </svg>
+  <figcaption><strong>结论：</strong>两条路都把工具全集从模型视野里撤走。懒加载多一跳，程序化调用把 N 次往返合并进一段代码，两者都不绕过权限。　依据：hermes、codex、ZCode、opencode（示意，省略了目录降级的细节）。</figcaption>
+</figure>
 
-  <h3 id="sec-4-3-tradeoff">取舍对比</h3>
-  <div class="tbl-wrap">
-  <table class="tbl">
-    <thead>
-      <tr><th>维度</th><th>懒加载目录</th><th>程序化调用（Code Mode）</th><th>不做（pi）</th></tr>
-    </thead>
-    <tbody>
-      <tr><td>上下文节省</td><td><span class="hl">高（schema 按需）</span></td><td><span class="hl">高（N 个工具换成 1 个）</span></td><td>—</td></tr>
-      <tr><td>调用延迟</td><td>多一跳（先搜后调）</td><td>单次调用内完成</td><td>零开销</td></tr>
-      <tr><td>新增出错面</td><td>搜索 miss、目录漂移</td><td>生成的代码编译错/逻辑错</td><td>无</td></tr>
-      <tr><td>权限复杂度</td><td>桥调用需还原真名过权限</td><td><span class="hl">逐内层工具 assert，最完整</span></td><td>简单</td></tr>
-      <tr><td>适用规模</td><td>几十到几百</td><td>几十到几百</td><td>≤ ~20</td></tr>
-    </tbody>
-  </table>
-  </div>
+<h3 id="sec-4-3-how">各家怎么做</h3>
+<p>懒加载目录的三家实现十分相似，细节各有不同。程序化调用只有 opencode 一家，它的做法更激进。两派都要回答同一件事：撤下的工具，模型如何再找到它。</p>
 
-  <aside class="insight" id="sec-4-3-decision">
-    <p class="insight-label">◆ olympus 决策 · 暂缓</p>
-    <p>一期工具数量可控（十几个内置），不做目录治理。
-    <strong>触发条件</strong>：内置 + MCP 工具超过约 30 个，或单请求 tools 段实测超过预算——届时先做流派一
-    （抄 ZCode 的"报错里带加载指令"与 hermes 的"目录无状态重建"两条细节，它们是踩坑后的修正）；
-    Code Mode 等 olympus 有安全的脚本执行能力后再评估。</p>
-  </aside>
+<h4 id="sec-4-3-how-1">流派一：懒加载目录 <span class="proj">hermes</span> <span class="proj">codex</span> <span class="proj">ZCode</span></h4>
+<p>这一派把可折叠的工具从模型可见的数组中撤下，只留搜索用的桥工具。模型需要某个工具时，先搜索，再加载它的完整定义。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>hermes 只留三个桥工具：tool_search、tool_describe 和 tool_call。目录清单按 token 预算做三级降级，依次是完整、只有名字、最简。codex 用三态的 ToolExposure：Direct 是首发列表，Deferred 注册但不下发、需要搜索元数据、靠 tool_search 再次发现，Hidden 根本不注册。开启 tool_search 后，MCP 工具整体转为 Deferred。ZCode 用 ToolSearch 与 DeferredToolCall 配对，延迟工具的 schema 不随首请求下发。</dd>
+  <dt>为什么</dt>
+  <dd>常用工具保持直接可见，长尾工具按需加载。这样上下文的占用与工具总数脱钩。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>hermes 在模块注释中写明三条不变式：核心工具永不延迟；目录每次无状态重建，因为缓存下来的目录会漂移，并静默丢失工具；桥调用要还原成真实工具名再统一分发（hermes）。这样审批和钩子看到的始终是真名。</li>
+      <li>模型没加载就调用时，ZCode 的错误结果里附带完整的 inputSchema 和加载指令，纠错路径直接写进报错（ZCode）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>多一跳。模型要先搜索、再调用，搜索未命中或目录漂移都会增加出错的面。</dd>
+</dl>
+
+<h4 id="sec-4-3-how-2">流派二：程序化调用 <span class="proj">opencode</span></h4>
+<p>这一派走得更远。它不让模型逐个调用工具，而是让模型写一段程序，在程序里用类型化的 API 调用工具。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>默认可以 Code Mode 化的工具从直接列表中撤下，聚合进一个 execute 工具。模型看到的是一份 TypeScript 类型化 API 目录，目录按 registry 版本缓存。模型写的程序可以包含循环、条件和批量调用，一次执行就完成 N 次往返。</dd>
+  <dt>为什么</dt>
+  <dd>逐个调用的方式，每一步都要模型重新生成一轮。编排逻辑放进代码，能把多次往返压成一次。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>执行时仍然按内层工具逐个做权限检查（opencode）。这是五家里权限覆盖最完整的程序化方案。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>模型生成的代码可能编译失败或逻辑出错，出错面从"选错工具"扩大到"写错程序"。</dd>
+</dl>
+
+<h3 id="sec-4-3-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>懒加载目录</th><th>程序化调用（Code Mode）</th><th>不做（pi）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>上下文节省</td><td>高，schema 按需下发</td><td>高，N 个工具换成一个</td><td>—</td></tr>
+    <tr><td>调用延迟</td><td>多一跳，先搜后调</td><td>单次调用内完成</td><td>零开销</td></tr>
+    <tr><td>新增出错面</td><td>搜索未命中，目录漂移</td><td>生成的代码编译或逻辑出错</td><td>无</td></tr>
+    <tr><td>权限复杂度</td><td>桥调用要还原真名再过权限</td><td>逐个内层工具检查，最完整</td><td>简单</td></tr>
+    <tr><td>适用规模</td><td>几十到几百</td><td>几十到几百</td><td>20 个以下</td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表时，先看上下文节省和新增出错面两行。两个流派都省了上下文，但出错的地方不同：一个出在搜索，一个出在模型写的代码。</p>
+
+<aside class="insight" id="sec-4-3-decision">
+  <p class="insight-label">◆ olympus 决策 · 暂缓</p>
+  <p><strong>结论：</strong>一期不做目录治理。工具数量可控，全量下发即可。</p>
+  <ul>
+    <li><strong>为什么：</strong>一期只有十几个内置工具，还没有 MCP 接入。为这个规模引入搜索与加载两步，只会增加出错的面。程序化调用需要 olympus 先具备安全的脚本执行能力，现在没有。</li>
+    <li><strong>触发条件：</strong>内置工具加 MCP 工具超过约 30 个，或单次请求的 tools 段实测超过预算。届时先做懒加载目录，并抄两条细节：ZCode 的"报错里带加载指令"，以及 hermes 的"目录无状态重建"。这两条都是踩坑后的修正。Code Mode 等脚本执行能力成熟后再评估。</li>
+  </ul>
+</aside>
+
+<div class="recap" id="sec-4-3-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>全量下发会同时占用上下文和稀释注意力，工具越多，这个问题越明显。</li>
+    <li>懒加载目录多一跳，程序化调用把编排放进代码，两者都需要保证权限不被绕过。</li>
+    <li>olympus 一期暂缓目录治理，触发条件满足后先做懒加载目录。</li>
+  </ol>
+  <p class="next">下一节：工具被选中之后，模型传来的参数如何校验？参数错误有哪几种坏法？</p>
+</div>
+
 
 </main>
 
@@ -470,10 +539,11 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   <p class="side-toc-heading">本页大纲</p>
   <ol>
     <li><a href="#sec-4-3-why"><span class="n">01</span>问题</a></li>
-    <li><a href="#fig-4-3-1"><span class="n">02</span>一图看懂</a></li>
+    <li><a href="#sec-4-3-fig"><span class="n">02</span>一图看懂</a></li>
     <li><a href="#sec-4-3-how"><span class="n">03</span>各家怎么做</a></li>
+    <li class="sub"><a href="#sec-4-3-how-1">流派一：懒加载目录 hermes codex ZCode</a></li>
+    <li class="sub"><a href="#sec-4-3-how-2">流派二：程序化调用 opencode</a></li>
     <li><a href="#sec-4-3-tradeoff"><span class="n">04</span>取舍对比</a></li>
-    <li><a href="#sec-4-3-decision"><span class="n">05</span>olympus 决策</a></li>
   </ol>
 </aside>
 </div>
@@ -481,7 +551,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 <nav class="pager">
   <a class="pager-card" href="04-2-mcp.html">
     <span class="dir">← 上一节</span>
-    <span class="name">4.2 外部工具从哪来：MCP</span>
+    <span class="name">4.2 MCP 接入</span>
   </a>
   <a class="pager-card is-next" href="04-4-validate.html">
     <span class="dir">下一节 →</span>
