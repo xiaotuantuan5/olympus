@@ -10,7 +10,7 @@ olympus 是一个 AI 智能体（agent）自研项目，定位：**客户端智�
 
 ## 学习笔记站点（notes/）
 
-纯手写 HTML，无 package.json / go.mod / 任何构建工具。唯一外部资源是 Google Fonts。
+手写 HTML 加一个 Python 外壳构建脚本，无 package.json / go.mod。页面不再依赖外部资源（字体用系统字体）。
 
 从第 4 章起，章节结构（大章 + 小章）、图解规则、olympus 决策写法和协作流程见 `notes/WRITING.md`，写新章节前必读。
 
@@ -31,12 +31,14 @@ latin = len(re.findall(r'[A-Za-z0-9]+(?:[_.\-/A-Za-z0-9]*[A-Za-z0-9])?', text))
 print(cjk + latin, round((cjk + latin) / 500))"
 ```
 
-### 样式规则
+### 样式与外壳（新版，全站统一）
 
-- 章节页布局为**三栏**（参考 dg-ai-notes 的 module 页，但更宽）：左栏 `chapter-toc` 章节目录（M01/M02/… 行，当前章加 `is-current` 高亮，末尾一条"写作中"占位）、中间 `prose` 正文（无宽度上限，占满两栏之间）、右栏 `side-toc` 本页大纲（小节锚点）。grid 容器 `max-width:1440px`，列：`var(--toc-width) minmax(0,1fr) var(--toc-width)`，≤1100px 时左栏隐藏、右栏变静态卡片。新章节照抄现有章节的这套结构
-- 新章节直接复制现有章节的 `<style>` 块（设计 token 与 dg-ai-notes 一致：`--paper:#f5f5f5`、`--accent:#eb6c36`、Instrument Serif/Geist 字体、`--read-width:720px`），不要重写
-- 主题切换持久化在 localStorage 键 `agent-notes-theme`，每页自带初始化脚本与明暗切换按钮
-- 数据快照日期写进页脚与章节 meta（格式 `2026-12-15`）
+- 所有页面共用 `notes/assets/site.css`（设计变量、版式、组件）和 `notes/assets/site.js`（主题、目录、搜索、阅读进度、键盘翻页）。**不要再在页面里内联 `<style>`**，也不要复制旧版的整块样式。
+- 外壳由 `notes/_build/build.py` 生成：顶栏、左栏全书目录（可折叠）、右栏本页目录、正文 `<article class="prose">`、翻页器、页脚。改页面后运行 `python3 notes/_build/build.py site`，会重写所有页面并更新 `notes/assets/search-index.json`。
+- 写新章节时只写正文内容，放进 `notes/_build/` 之外的片段或直接写页面都行；页面外壳以构建脚本为准，不要手改外壳部分。
+- 设计：亮色默认，主色浅粉（`--accent` 等变量），中文用系统黑体；暗色通过 `data-theme="dark"` 切换，主题记在 localStorage 键 `agent-notes-theme`。
+- 图用内联 SVG，颜色只用设计变量（`var(--ink)`、`var(--accent)` 等），这样明暗主题都能看清。
+- 数据快照日期写进页脚与章节 meta（格式 `2026-12-15`）。
 
 ## 环境坑（本机）
 

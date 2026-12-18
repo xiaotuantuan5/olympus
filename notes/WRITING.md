@@ -371,69 +371,14 @@ M04 工具系统            ← 大章：一个领域，一个总览页
 
 矩阵没有"未查"、问题库每条都有归宿、小标题粒度一致，才算大纲完成。大纲完成后再写正文，正文不再加新的小标题。写正文时发现的新问题，先记进"待解问题"，下一轮再决定是否开新小节。
 
-## 12. 页面 CSS 组件（第 4 章起统一使用）
+## 12. 页面组件（已并入 assets/site.css）
 
-第 4 章回改时，所有页面的 `<style>` 块都要包含下面这些组件。它们只新增，不修改已有样式。
+第 4 章回改时加入的组件，现已统一写在 `notes/assets/site.css` 里，页面不再内联样式。组件的 HTML 写法不变：
 
-```css
-/* 小章页：阅读路线与小结 */
-.takeaways{margin:20px 0 28px;padding:18px 22px;background:var(--paper-raised);
-  border:1px solid var(--rule);border-radius:var(--radius-md)}
-.takeaways-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
-  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
-.takeaways ol,.takeaways ul{margin:0;padding-left:1.4em}
-.takeaways li{margin:6px 0}
+- 读完你会知道：`<div class="takeaways">`，内含标题段 `takeaways-label` 和列表。
+- 流派：`<h4>` 标题，项目标签用 `<span class="proj">`，字段用 `<dl class="fields">`（做法、为什么、关键细节、代价）。
+- 本节小结：`<div class="recap">`，内含 `recap-label`、列表，末尾 `<p class="next">`。
+- 决策框：`<aside class="insight" id="…-decision">`，标签用 `insight-label`。
+- 图：`<figure class="figure">`，内含 `insight-label`、内联 SVG、`figcaption`。
 
-/* 流派标题与项目标签 */
-.prose h4{font-size:var(--fs-body);font-weight:600;color:var(--ink-strong);
-  margin:36px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}
-.proj{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
-  color:var(--soft);border:1px solid var(--rule-strong);border-radius:3px;
-  padding:0 6px;margin-left:4px;vertical-align:middle;font-weight:400}
-
-/* 流派字段：做法 / 为什么 / 关键细节 / 代价 */
-.fields{margin:12px 0 0;padding:0}
-.fields dt{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.06em;
-  color:var(--soft);margin-top:12px}
-.fields dd{margin:4px 0 0;font-size:var(--fs-body)}
-.fields dd ul{margin:6px 0 0;padding-left:1.4em}
-
-/* 本节小结 */
-.recap{margin:32px 0 8px;padding:18px 22px;border-top:2px solid var(--accent)}
-.recap-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
-  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
-.recap ol{margin:0;padding-left:1.4em}
-.recap .next{margin-top:12px;color:var(--muted);font-size:var(--fs-small)}
-```
-
-字段列表的 HTML 写法：
-
-```html
-<h4 id="sec-4-5-how-1">流派一：规则引擎 + 挂起恢复 <span class="proj">opencode</span> <span class="proj">ZCode</span></h4>
-<p>这一派把审批当成循环的一次受控暂停，而不是弹一个对话框。</p>
-<dl class="fields">
-  <dt>做法</dt><dd>……</dd>
-  <dt>为什么</dt><dd>……</dd>
-  <dt>关键细节</dt><dd><ul><li>……</li></ul></dd>
-  <dt>代价</dt><dd>……</dd>
-</dl>
-```
-
-"读完你会知道"的 HTML 写法（放在副标题之后、问题段之前）：
-
-```html
-<div class="takeaways" id="sec-4-5-key">
-  <p class="takeaways-label">读完你会知道</p>
-  <ol><li>……</li><li>……</li><li>……</li></ol>
-</div>
-```
-
-"本节小结"的 HTML 写法（放在决策框之后、翻页器之前）：
-
-```html
-<div class="recap" id="sec-4-5-recap">
-  <p class="recap-label">本节小结</p>
-  <ol><li>……</li><li>……</li><li>……</li></ol>
-  <p class="next">下一节：……</p>
-</div>
-```
+页面外壳（顶栏、目录、翻页器、页脚）由 `notes/_build/build.py` 生成，写作时不需要手写这些部分。改完正文后运行 `python3 notes/_build/build.py site`。
