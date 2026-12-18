@@ -351,7 +351,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   <h1 class="chapter-title">权限与审批</h1>
   <p class="chapter-sub">审批的本质是循环受控挂起再恢复。规则判定要不要问，问了就挂起，答复后原地恢复；pi 则证明不问也是一种选择。</p>
   <div class="chapter-meta">
-    <span id="ch-meta-words">2632 字</span>
+    <span id="ch-meta-words">2642 字</span>
     <span>阅读约 <span id="ch-meta-min">5</span> 分钟</span>
     <span>第4章 · 17 个小章</span>
     <span>数据快照 2026-12-18</span>
@@ -388,7 +388,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
         <li><a href="04-tools.html#decisions"><span class="n">◆</span>决策汇总</a></li>
       </ol>
     </li>
-    <li class="toc-more">第5章 · 写作中</li>
+    <li><a href="05-messages.html"><span class="n">M05</span>第5章 · 消息与会话</a></li>
+    <li class="toc-more">第6章 · 写作中</li>
   </ol>
 </aside>
 <main class="prose">
@@ -552,15 +553,15 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 
 <aside class="insight" id="sec-4-5-decision">
   <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
-  <p><strong>结论：</strong>Web 产品必须内建审批，骨架采用规则引擎加挂起恢复，安全铁律借鉴 ZCode，会话内缓存借鉴 codex。</p>
+  <p><strong>结论：</strong>本地客户端必须内建审批，骨架采用规则引擎加挂起恢复，安全铁律借鉴 ZCode，会话内缓存借鉴 codex。</p>
   <p><strong>参考：</strong></p>
   <ul>
     <li>骨架：opencode 的挂起恢复。olympus 的会话状态天然可以挂起 pending 请求，Web 端直接渲染为审批卡片。</li>
     <li>铁律：ZCode 的两条规则。工具声明的确认优先级压过一切放行分支；审批钩子只能放行，不能收紧。</li>
     <li>缓存：codex 的"本会话内批准"。</li>
   </ul>
-  <p><strong>为什么：</strong>pi 的做法不适合 Web 产品，因为 Web 端面向的是不可信输入，不能只靠信任门。hermes 的 LLM 复核可以作为第二层，但第一版先不做，以控制延迟和费用。</p>
-  <p><strong>改了什么：</strong>规则表改成服务端持久化，而不是放在本地配置文件里，这样同一个用户在不同设备上的规则保持一致。</p>
+  <p><strong>为什么：</strong>pi 的做法不适合 olympus，因为模型输出是不可信输入，不能只靠信任门。hermes 的 LLM 复核可以作为第二层，但第一版先不做，以控制延迟和费用。</p>
+  <p><strong>改了什么：</strong>规则表持久化到本地用户级配置文件（<code>~/.olympus/</code>），对齐五家客户端先例；跨设备同步暂缓，触发条件是多设备需求出现。</p>
   <p><strong>第一版范围：</strong>只读操作直接放行；写文件和执行命令需要确认；白名单内的命令直接放行。不做 LLM 复核，不做策略档位。</p>
   <p><strong>落点：</strong><code>internal/agent/approval.go</code>，前端审批卡片。</p>
 </aside>
@@ -570,7 +571,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   <ol>
     <li>审批要回答三个问题：什么要问、问完循环怎么活、用户疲劳之后怎么办。</li>
     <li>四派的分歧在于审批是基础设施还是替代手段，规则引擎派最能兼顾安全和打扰。</li>
-    <li>olympus 第一版采用规则引擎加挂起恢复，并把规则表持久化到服务端。</li>
+    <li>olympus 第一版采用规则引擎加挂起恢复，并把规则表持久化到本地用户级配置文件。</li>
   </ol>
   <p class="next">下一节：审批通过之后，命令在哪里执行？沙箱决定了执行环境能碰到什么。</p>
 </div>

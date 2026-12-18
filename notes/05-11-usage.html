@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="第5章 消息与会话 5.11 Token 和水位怎么数 —— 五家智能体的做法与 olympus 决策">
+<title>5.11 Token 和水位怎么数 · 第5章 消息与会话</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+(function(){var t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}
+if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
+document.documentElement.setAttribute('data-theme',t)})();
+</script>
+<style>
+:root{
+  --paper:#f5f5f5;--paper-raised:#ffffff;--paper-sunken:#ececec;--topbar-bg:rgb(245 245 245 / .85);
+  --ink:#2d3142;--ink-strong:#1a1d28;--muted:#4f5d75;--soft:#7a8399;
+  --rule:rgba(45,49,66,.12);--rule-strong:#bfc0c0;
+  --accent:#eb6c36;--accent-soft:rgba(235,108,54,.08);
+  --code-bg:#1e2130;--code-fg:#e8eaf2;--code-keyword:#c792ea;--code-string:#c3e88d;
+  --code-comment:#6b7089;--code-number:#f78c6c;--code-fn:#82aaff;
+  --font-display:"Instrument Serif","Songti SC","STSong",serif;
+  --font-body:"Geist","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --font-mono:"Geist Mono","JetBrains Mono",Consolas,monospace;
+  --fs-h2:32px;--fs-h3:22px;--fs-body:18px;--fs-small:14px;--fs-xs:12px;--fs-code:14px;
+  --lh-tight:1.15;--lh-prose:1.75;
+  --read-width:720px;--toc-width:240px;--page-max:1296px;--pad-x:16px;--topbar-h:56px;
+  --radius-sm:4px;--radius-md:8px;--radius-lg:16px;
+  --shadow-1:0 1px 2px rgba(45,49,66,.04);--shadow-2:0 4px 12px rgba(45,49,66,.06);
+  --ease:cubic-bezier(.4,0,.2,1);--dur-fast:.15s;--dur-base:.24s;
+  --c-rust:#eb6c36;--c-ts:#4a7fd4;--c-tsx:#8fb3e8;--c-py:#26a69a;--c-go:#3d9ab8;
+}
+:root[data-theme=dark]{
+  --paper:#1a1d28;--paper-raised:#232636;--paper-sunken:#14161f;--topbar-bg:rgb(26 29 40 / .85);
+  --ink:#e8eaf2;--ink-strong:#ffffff;--muted:#b8bfd1;--soft:#7a8399;
+  --rule:rgba(232,234,242,.12);--rule-strong:#3a3f52;
+  --accent-soft:rgba(235,108,54,.16);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:var(--fs-body);line-height:var(--lh-prose);
+  -webkit-font-smoothing:antialiased;transition:background var(--dur-base) var(--ease),color var(--dur-base) var(--ease);
+}
+a{color:var(--accent);text-decoration:none}
+::selection{background:var(--accent);color:#fff}
+
+/* ── 顶栏 ─────────────────────────── */
+.topbar{
+  position:fixed;top:0;left:0;right:0;height:var(--topbar-h);z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 var(--pad-x);
+  background:var(--topbar-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--rule);
+}
+.crumb{display:flex;align-items:center;gap:10px;font-size:var(--fs-small);color:var(--muted);min-width:0}
+.crumb .home{font-family:var(--font-display);font-size:19px;color:var(--ink-strong);white-space:nowrap}
+.crumb .home b{color:var(--accent);font-weight:400}
+.crumb .sep{color:var(--soft)}
+.crumb .here{font-family:var(--font-mono);font-size:var(--fs-xs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.theme-toggle{
+  width:36px;height:36px;border:1px solid var(--rule);border-radius:var(--radius-sm);
+  background:transparent;color:var(--ink);cursor:pointer;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  transition:border-color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease);
+}
+.theme-toggle:hover{border-color:var(--accent);background:var(--accent-soft)}
+.theme-toggle svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
+:root[data-theme=light] .icon-sun{display:none}
+:root[data-theme=dark] .icon-moon{display:none}
+
+/* ── 章首 ─────────────────────────── */
+.chapter-head{max-width:var(--page-max);margin:0 auto;padding:calc(var(--topbar-h) + 56px) var(--pad-x) 8px}
+.eyebrow{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  color:var(--accent);text-transform:uppercase;margin:0 0 12px;
+}
+.chapter-title{
+  font-family:var(--font-display);font-weight:400;
+  font-size:clamp(44px,6vw,76px);line-height:1;letter-spacing:-.02em;
+  margin:0 0 16px;color:var(--ink-strong);
+}
+.chapter-sub{
+  font-family:var(--font-display);font-style:italic;font-weight:400;
+  font-size:clamp(19px,2.2vw,26px);color:var(--muted);margin:0 0 24px;line-height:1.35;
+}
+.chapter-sub em{font-style:normal;color:var(--accent)}
+.chapter-meta{
+  display:flex;flex-wrap:wrap;gap:8px 20px;
+  font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);
+  border-top:1px solid var(--rule);padding-top:16px;
+}
+
+/* ── 布局 ─────────────────────────── */
+.chapter-layout{
+  max-width:1440px;margin:0 auto;padding:8px var(--pad-x) 64px;
+  display:grid;grid-template-columns:var(--toc-width) minmax(0,1fr) var(--toc-width);
+  column-gap:40px;justify-content:center;
+}
+.prose{min-width:0;width:100%}
+/* 左栏：章节目录 */
+.chapter-toc{
+  position:sticky;top:calc(var(--topbar-h) + 32px);align-self:start;
+  background:var(--paper-raised);border:1px solid var(--rule);border-radius:var(--radius-md);
+  padding:18px 10px 12px;box-shadow:var(--shadow-1);
+}
+.chapter-toc-heading{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--soft);margin:0 0 10px;padding:0 12px;
+}
+.chapter-toc ol{list-style:none;margin:0;padding:0}
+.chapter-toc a{
+  display:flex;gap:10px;align-items:baseline;
+  padding:8px 12px;border-radius:var(--radius-sm);font-size:var(--fs-small);color:var(--muted);
+  transition:color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease);
+}
+.chapter-toc a:hover{background:var(--paper-sunken);color:var(--ink)}
+.chapter-toc a .n{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);flex:none}
+.chapter-toc li.is-current>a{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.chapter-toc li.is-current>a .n{color:var(--accent)}
+.chapter-toc .sub{list-style:none;margin:2px 0 8px;padding:0}
+.chapter-toc .sub a{
+  padding:4px 12px 4px 34px;font-size:var(--fs-xs);color:var(--soft);font-weight:400;
+}
+.chapter-toc .sub a .n{color:var(--rule-strong)}
+.chapter-toc .sub a:hover{color:var(--ink)}
+:root[data-theme=dark] .chapter-toc .sub a .n{color:var(--soft)}
+.chapter-toc .toc-more{padding:8px 12px;font-size:var(--fs-xs);color:var(--soft);font-family:var(--font-mono)}
+.side-toc{
+  position:sticky;top:calc(var(--topbar-h) + 32px);align-self:start;
+  font-size:var(--fs-small);
+}
+.side-toc-heading{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--soft);margin:0 0 12px;
+}
+.side-toc ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--rule)}
+.side-toc li a{
+  display:block;padding:6px 0 6px 16px;color:var(--muted);
+  border-left:2px solid transparent;margin-left:-1px;
+  transition:color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease);
+}
+.side-toc li a:hover{color:var(--accent);border-left-color:var(--accent)}
+.side-toc li a .n{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);margin-right:8px}
+
+/* ── 正文元素 ─────────────────────── */
+.prose h2{
+  font-family:var(--font-display);font-weight:400;
+  font-size:var(--fs-h2);line-height:var(--lh-tight);color:var(--ink-strong);
+  margin:72px 0 8px;scroll-margin-top:calc(var(--topbar-h) + 24px);
+}
+.prose h2 .sec-n{
+  display:block;font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:500;
+  letter-spacing:.14em;color:var(--accent);margin-bottom:10px;
+}
+.prose h3{
+  font-size:var(--fs-h3);font-weight:600;color:var(--ink-strong);
+  margin:40px 0 8px;scroll-margin-top:calc(var(--topbar-h) + 24px);
+}
+.prose p{margin:16px 0}
+.prose strong{color:var(--ink-strong)}
+.prose a{border-bottom:1px solid transparent;transition:border-color var(--dur-fast) var(--ease)}
+.prose a:hover{border-bottom-color:var(--accent)}
+.prose code{
+  font-family:var(--font-mono);font-size:.82em;
+  background:var(--paper-sunken);border:1px solid var(--rule);
+  border-radius:var(--radius-sm);padding:1px 6px;word-break:break-word;
+}
+.prose ul,.prose ol{padding-left:24px;margin:16px 0}
+.prose li{margin:6px 0}
+.prose li::marker{color:var(--accent)}
+
+/* 代码块 */
+.codeblock{
+  background:var(--code-bg);color:var(--code-fg);
+  border-radius:var(--radius-md);margin:24px 0;overflow:hidden;
+  box-shadow:var(--shadow-1);
+}
+.codeblock-head{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:8px 16px;border-bottom:1px solid rgba(255,255,255,.08);
+  font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--code-comment);
+}
+.codeblock pre{
+  margin:0;padding:16px;overflow-x:auto;
+  font-family:var(--font-mono);font-size:var(--fs-code);line-height:1.6;
+}
+.k{color:var(--code-keyword)}.s{color:var(--code-string)}.c{color:var(--code-comment)}
+.n{color:var(--code-number)}.f{color:var(--code-fn)}
+
+/* 洞察框 / 决策框 */
+.insight{
+  border-left:4px solid var(--accent);background:var(--paper-raised);
+  border-radius:0 var(--radius-md) var(--radius-md) 0;
+  box-shadow:var(--shadow-2);padding:20px 24px;margin:28px 0;
+}
+.insight-label{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px;
+}
+.insight p{margin:8px 0;font-size:var(--fs-body)}
+.insight p:last-child{margin-bottom:0}
+.figure[id],.insight[id]{scroll-margin-top:calc(var(--topbar-h) + 24px)}
+
+/* 一句话结论 */
+.sub-lead{
+  font-size:var(--fs-body);color:var(--ink-strong);font-weight:500;
+  border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:20px 0 24px;
+}
+
+/* 图 */
+.figure{margin:32px 0;padding:20px 24px;background:var(--paper-raised);
+  border:1px solid var(--rule);border-radius:var(--radius-md)}
+.figure svg{display:block;width:100%;height:auto}
+.figure figcaption{margin-top:12px;font-size:var(--fs-small);color:var(--muted)}
+.figure figcaption strong{color:var(--ink-strong)}
+.figure .insight-label{margin:0 0 14px}
+
+/* 决策徽章 */
+.dec-chip{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  border-radius:3px;padding:1px 8px;white-space:nowrap}
+.dec-chip.is-adopt{background:var(--accent);color:#fff}
+.dec-chip.is-adapt{color:var(--accent);border:1px solid var(--accent)}
+.dec-chip.is-defer{color:var(--soft);border:1px solid var(--rule-strong)}
+.dec-chip.is-reject{color:var(--soft);background:var(--paper-sunken)}
+
+/* 表格 */
+.tbl-wrap{overflow-x:auto;margin:24px 0;border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised)}
+table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-width:640px}
+.tbl th{
+  font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:500;letter-spacing:.06em;
+  color:var(--soft);text-align:left;padding:10px 14px;border-bottom:1px solid var(--rule-strong);
+  white-space:nowrap;
+}
+.tbl td{padding:10px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:nth-child(even) td{background:var(--paper)}
+.tbl .num{font-family:var(--font-mono);white-space:nowrap}
+.tbl .lang-tag{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--muted)}
+.tbl td .hl{color:var(--accent);font-weight:600}
+
+/* 图例 */
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 20px;font-size:var(--fs-xs);color:var(--muted);font-family:var(--font-mono)}
+.legend .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+
+/* 底部翻页 */
+.pager{
+  max-width:var(--page-max);margin:0 auto;padding:0 var(--pad-x) 72px;
+  display:grid;grid-template-columns:1fr 1fr;gap:16px;
+}
+.pager-card{
+  border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised);
+  padding:16px 20px;box-shadow:var(--shadow-1);
+  display:block;transition:border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease);
+}
+.pager-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pager-card .dir{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);display:block;margin-bottom:6px}
+.pager-card .name{color:var(--ink-strong);font-size:var(--fs-body)}
+.pager-card.is-disabled{opacity:.45;pointer-events:none}
+.pager-card.is-next{text-align:right}
+
+.footer{
+  border-top:1px solid var(--rule);padding:32px var(--pad-x) 48px;
+  max-width:var(--page-max);margin:0 auto;
+  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  font-size:var(--fs-xs);color:var(--soft);font-family:var(--font-mono);
+}
+
+@media(max-width:1100px){
+  .chapter-layout{grid-template-columns:1fr;gap:32px}
+  .chapter-toc{display:none}
+  .side-toc{position:static;border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised);padding:20px 24px}
+  .side-toc ol{border-left:none}
+  .side-toc li a{padding:5px 0;margin-left:0;border-left:none}
+}
+@media(max-width:640px){
+  .pager{grid-template-columns:1fr}
+  .crumb .here{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.chapter-toc .sub li.is-current a{color:var(--accent);font-weight:500}
+.chapter-toc .sub li.is-current a .n{color:var(--accent)}
+
+/* 小章导航卡片（总览页用） */
+.sec-nav{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0}
+.sec-card{
+  display:block;border:1px solid var(--rule);border-radius:var(--radius-md);
+  background:var(--paper-raised);box-shadow:var(--shadow-1);padding:14px 16px;
+  transition:border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease);
+}
+.sec-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.sec-card .num{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--accent);letter-spacing:.08em}
+.sec-card .name{display:block;color:var(--ink-strong);font-size:var(--fs-body);margin:2px 0 6px}
+.sec-card .desc{display:block;font-size:var(--fs-xs);color:var(--muted);line-height:1.6;margin-bottom:8px}
+@media(max-width:760px){.sec-nav{grid-template-columns:1fr}}
+
+/* section 12: 小章组件 */
+/* 小章页：阅读路线与小结 */
+.takeaways{margin:20px 0 28px;padding:18px 22px;background:var(--paper-raised);
+  border:1px solid var(--rule);border-radius:var(--radius-md)}
+.takeaways-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.takeaways ol,.takeaways ul{margin:0;padding-left:1.4em}
+.takeaways li{margin:6px 0}
+
+/* 流派标题与项目标签 */
+.prose h4{font-size:var(--fs-body);font-weight:600;color:var(--ink-strong);
+  margin:36px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}
+.proj{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  color:var(--soft);border:1px solid var(--rule-strong);border-radius:3px;
+  padding:0 6px;margin-left:4px;vertical-align:middle;font-weight:400}
+
+/* 流派字段：做法 / 为什么 / 关键细节 / 代价 */
+.fields{margin:12px 0 0;padding:0}
+.fields dt{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.06em;
+  color:var(--soft);margin-top:12px}
+.fields dd{margin:4px 0 0;font-size:var(--fs-body)}
+.fields dd ul{margin:6px 0 0;padding-left:1.4em}
+
+/* 本节小结 */
+.recap{margin:32px 0 8px;padding:18px 22px;border-top:2px solid var(--accent)}
+.recap-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.recap ol{margin:0;padding-left:1.4em}
+.recap .next{margin-top:12px;color:var(--muted);font-size:var(--fs-small)}
+.side-toc li.sub{padding-left:14px}
+.side-toc li.sub a{font-size:var(--fs-small)}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <nav class="crumb">
+    <a class="home" href="index.html">Agent 内核拆解<b>.</b></a>
+    <span class="sep">/</span>
+    <span class="here">M05 · 5.11 Token 和水位怎么数</span>
+  </nav>
+  <button class="theme-toggle" id="themeToggle" aria-label="切换明暗主题" title="切换明暗主题">
+    <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+    <svg class="icon-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+  </button>
+</header>
+
+<header class="chapter-head">
+  <p class="eyebrow">M05 · 第5章 消息与会话 · 小章 5.11</p>
+  <h1 class="chapter-title">Token 和水位怎么数</h1>
+  <p class="chapter-sub">水位以 provider 上报为准、客户端估算只配补差——<em>hermes 把这个主次关系做成了机制</em>。</p>
+  <div class="chapter-meta">
+    <span id="ch-meta-words">1990 字</span>
+    <span>阅读约 <span id="ch-meta-min">4</span> 分钟</span>
+    <span>第5章 · 13 个小章</span>
+    <span>数据快照 2026-12-19</span>
+  </div>
+</header>
+
+<div class="chapter-layout">
+<aside class="chapter-toc" aria-label="章节目录">
+  <p class="chapter-toc-heading">章节目录</p>
+  <ol>
+    <li><a href="01-language.html"><span class="n">M01</span>第1章 · 语言选型</a></li>
+    <li><a href="02-agent-loop.html"><span class="n">M02</span>第2章 · Agent Loop</a></li>
+    <li><a href="03-model.html"><span class="n">M03</span>第3章 · 模型调用</a></li>
+    <li><a href="04-tools.html"><span class="n">M04</span>第4章 · 工具系统</a></li>
+    <li class="is-current">
+      <a href="05-messages.html"><span class="n">M05</span>第5章 · 消息与会话</a>
+      <ol class="sub">
+        <li><a href="05-1-represent.html"><span class="n">5.1</span>一条消息怎么表示</a></li>
+        <li><a href="05-2-two-views.html"><span class="n">5.2</span>两个视图怎么分开</a></li>
+        <li><a href="05-3-protocol.html"><span class="n">5.3</span>内核和界面怎么说话</a></li>
+        <li><a href="05-4-streaming.html"><span class="n">5.4</span>流式输出怎么传</a></li>
+        <li><a href="05-5-reconnect.html"><span class="n">5.5</span>断线重连怎么追进度</a></li>
+        <li><a href="05-6-persist.html"><span class="n">5.6</span>会话怎么落盘</a></li>
+        <li><a href="05-7-recovery.html"><span class="n">5.7</span>崩溃后消息怎么收场</a></li>
+        <li><a href="05-8-interrupt.html"><span class="n">5.8</span>运行中的新输入</a></li>
+        <li><a href="05-9-history-edit.html"><span class="n">5.9</span>分叉与回退怎么做</a></li>
+        <li><a href="05-10-sessions.html"><span class="n">5.10</span>很多会话怎么管</a></li>
+        <li class="is-current"><a href="05-11-usage.html"><span class="n">5.11</span>Token 和水位怎么数</a></li>
+        <li><a href="05-12-hooks.html"><span class="n">5.12</span>扩展能不能改消息</a></li>
+        <li><a href="05-13-bridge.html"><span class="n">5.13</span>别的程序怎么接入</a></li>
+        <li><a href="05-messages.html#decisions"><span class="n">◆</span>决策汇总</a></li>
+      </ol>
+    </li>
+    <li class="toc-more">第6章 · 写作中</li>
+  </ol>
+</aside>
+<main class="prose">
+
+<div class="takeaways" id="sec-5-11-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>用量有三层口径：每条助手消息的用量、每会话累计、统计区间聚合；落地时逐层滚动，不要只有一个总数。</li>
+    <li>估算永远不准（中文与 tokenizer 差三倍），只配填空：provider 真实用量是锚，估算只覆盖锚之后的增量。</li>
+    <li>水位条不只是显示：到阈值要触发压缩预警与自动压缩，它是第6章上下文工程的行为开关。</li>
+  </ol>
+</div>
+
+<h3 id="sec-5-11-why">问题</h3>
+<p>每条助手消息都带一个数字包袱：这次请求用了多少 token、多少命中缓存、花了多少钱。这些数字驱动界面的水位条、费用统计和自动压缩的扳机。</p>
+<p>失败场景都和“估”字有关。界面按字符数除以四估水位，中文实际膨胀近三倍，显示 80% 时请求早爆了。缓存命中没记录，月底对账发现“同一本书反复读”。更隐蔽的是两次真实用量之间的空窗：模型还没回复，界面只能估，估的基准若是上一条的旧值，误差会滚雪球。</p>
+<p>这个机制要回答的问题：</p>
+<ul>
+  <li>真值从哪来，怎么随消息落盘？</li>
+  <li>两次真值之间怎么估，误差怎么不滚雪球？</li>
+  <li>水位到阈值触发什么，缓存与费用怎么记？</li>
+</ul>
+
+<h3 id="sec-5-11-fig">一图看懂</h3>
+<figure class="figure" id="fig-5-11-1">
+  <p class="insight-label">图 5.11-1 · 用量的三层口径与锚定估算</p>
+  <svg viewBox="0 0 880 280" role="img" aria-label="用量三层口径">
+    <defs>
+      <marker id="m511" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
+      </marker>
+    </defs>
+    <rect x="40" y="30" width="190" height="64" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="135" y="54" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">provider 上报</text>
+    <text x="135" y="74" text-anchor="middle" style="fill:var(--soft);font-size:11px">唯一权威 · 锚</text>
+    <rect x="290" y="30" width="190" height="64" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="385" y="54" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">随消息落盘</text>
+    <text x="385" y="74" text-anchor="middle" style="fill:var(--soft);font-size:11px">含缓存读/写</text>
+    <rect x="540" y="30" width="190" height="64" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="635" y="54" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">会话累计行</text>
+    <text x="635" y="74" text-anchor="middle" style="fill:var(--soft);font-size:11px">分模型累计</text>
+    <rect x="40" y="150" width="690" height="54" rx="8" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+    <text x="385" y="172" text-anchor="middle" style="fill:var(--ink-strong);font-size:12.5px;font-weight:600">锚定估算（两次真值之间）</text>
+    <text x="385" y="192" text-anchor="middle" style="fill:var(--soft);font-size:11px">锚 = 最后一条带真实用量的消息；估算只补锚之后增量，误差不滚雪球</text>
+    <line x1="135" y1="94" x2="135" y2="146" style="stroke:var(--soft)" marker-end="url(#m511)"/>
+    <line x1="385" y1="94" x2="385" y2="146" style="stroke:var(--soft)" marker-end="url(#m511)"/>
+    <line x1="635" y1="94" x2="635" y2="146" style="stroke:var(--soft)" marker-end="url(#m511)"/>
+    <rect x="40" y="228" width="690" height="40" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="385" y="243" text-anchor="middle" style="fill:var(--ink);font-size:12px">水位条 = 模型窗口 − 已用（锚加估算）；到阈值 → 压缩预警 → 自动压缩（第6章）</text>
+    <text x="385" y="260" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">缓存命中单独记：既是费用项，也是缓存有效期管理的依据</text>
+  </svg>
+  <figcaption><strong>结论：</strong>三层口径逐层滚动，锚定估算保证误差只在最后一小段。　依据：五家的实现（示意）。</figcaption>
+</figure>
+
+<h3 id="sec-5-11-how">各家怎么做</h3>
+<p>三个流派的差异是“真值与估算的主从关系”：hermes 把主从做成显式机制，两家逐条落库顺带处理，两家把估算直接交给客户端。</p>
+
+<h4 id="sec-5-11-how-1">锚定估算 <span class="proj">hermes</span></h4>
+<p>把“provider 为准、估算补差”写成一个专门的机制。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>provider 返回的真实用量是唯一权威锚；本地估算只覆盖锚之后的增量消息；锚用内容指纹定位而不是对象引用，跨进程重启、重新读取都稳定；取不到锚时封闭回退为全量估算并明确标注。按会话乘模型乘计费档分行累计，缓存读、缓存写、费用分列。</dd>
+  <dt>为什么</dt>
+  <dd>估算误差被限制在两锚之间，永不滚雪球；指纹锚让这套机制不依赖内存状态，重启后照常工作。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>锚失效的回退是“降级”而非“沉默”，界面能区分真值与估算（hermes）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>锚管理多一层状态（指纹、校验、回退），实现比“直接累计”复杂。</dd>
+</dl>
+
+<h4 id="sec-5-11-how-2">逐条落库 + 事件广播 <span class="proj">ZCode</span> <span class="proj">opencode</span></h4>
+<p>用量随消息进库，变化时广播事件让界面自取。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>ZCode 按请求记录用量行（缓存读、缓存写、首字延迟、重试次数都入列），下发快照里带窗口大小、已用量与自动压缩阈值，客户端按持久化基线估算水位；opencode 的用量随助手消息落库并累计到会话行，步骤结束事件触发用量更新广播，另有按时间区间的统计查询。幂等靠请求逻辑 id 加尝试序号，重试不重复计数。</dd>
+  <dt>为什么</dt>
+  <dd>数据完整且可追溯，费用与延迟分析都能事后做；事件广播让多端界面免轮询。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>重试按尝试序号记，重复请求不会算两次钱（ZCode）。</li>
+      <li>统计区间接口直接服务报表场景（opencode）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>用量行比消息还多（每次请求一行），库膨胀要管理；客户端估算的基准维护分散在各端。</dd>
+</dl>
+
+<h4 id="sec-5-11-how-3">客户端估算 <span class="proj">pi</span> <span class="proj">codex</span></h4>
+<p>服务端只存真值，水位计算全部发生在界面。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>pi 在界面本地做 token 估算，对照模型窗口取百分比、按阈值着色；用量随助手消息存盘，另有按模型分组的会话累计与缓存未命中统计（带时效噪声过滤）。codex 下发用量信息（累计、上轮、窗口大小三件套）与计数事件，成本按轮由独立任务计算。</dd>
+  <dt>为什么</dt>
+  <dd>服务端零负担，界面响应即时；终端场景本来就有本地 tokenizer 的习惯。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>累计与“上一轮”并列下发，界面不用自己减（codex）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>估算精度全押在客户端 tokenizer 上，中文与特殊字符误差最大；多端实现各自漂移。</dd>
+</dl>
+
+<h3 id="sec-5-11-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>锚定估算（hermes）</th><th>逐条落库（ZCode/opencode）</th><th>客户端估算（pi/codex）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>水位精度</td><td><span class="hl">高，误差有界</span></td><td>中高</td><td>低，中文差数倍</td></tr>
+    <tr><td>实现成本</td><td>高</td><td>中</td><td><span class="hl">低</span></td></tr>
+    <tr><td>可追溯性（费用对账）</td><td>高</td><td><span class="hl">高，逐请求行</span></td><td>中</td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表先看精度行：水位不准的代价不是显示难看，而是自动压缩的扳机时机错误——早压浪费，晚压爆窗。精度是功能正确性问题，不只是体验问题。</p>
+
+<aside class="insight" id="sec-5-11-decision">
+  <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
+  <p><strong>结论：</strong>provider 真实用量为锚，估算只补锚后增量；水位等于模型窗口减已用（锚加估算），阈值触发压缩预警。费用统计第一版不做。</p>
+  <p><strong>参考：</strong></p>
+  <ul>
+    <li>锚定思想：hermes，锚简化为“最后一条带真实用量的消息”（olympus 单进程，不需要指纹跨进程定位）。</li>
+    <li>缓存读/写分列与重试幂等：ZCode 的用量行设计。</li>
+    <li>用量随消息落库：opencode 的投影路径，与 5.6 存储决策共用。</li>
+  </ul>
+  <p><strong>为什么：</strong>水位驱动压缩扳机，精度是正确性问题；锚定机制的增量成本（一个“最后锚”指针）远低于其收益。费用对 olympus 本地产品暂时无消费者。</p>
+  <p><strong>改了什么：</strong>不做内容指纹锚（单进程内对象引用稳定），不做按时间区间的统计接口。</p>
+  <p><strong>第一版范围：</strong>用量随助手消息落库（含缓存读写两列）、会话累计、水位条与阈值预警；费用与延迟统计暂缓（触发条件：接入计费或性能分析需求）。</p>
+  <p><strong>落点：</strong><code>internal/agent/usage.go</code>。</p>
+</aside>
+
+<div class="recap" id="sec-5-11-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>三层口径逐层滚动：消息级、会话级、统计级，别只存总数。</li>
+    <li>估算只配补差：真值为锚，误差被限制在两锚之间，水位才有资格驱动压缩扳机。</li>
+    <li>olympus：锚加增量估算，缓存读写分列，费用统计等有消费者再做。</li>
+  </ol>
+  <p class="next">下一节：数字管完了，还有一类特殊“读者”——扩展。它们能看见消息吗，能改吗？</p>
+</div>
+
+</main>
+
+<aside class="side-toc" aria-label="本页大纲">
+  <p class="side-toc-heading">本页大纲</p>
+  <ol>
+    <li><a href="#sec-5-11-why"><span class="n">01</span>问题</a></li>
+    <li><a href="#fig-5-11-1"><span class="n">02</span>一图看懂</a></li>
+    <li><a href="#sec-5-11-how"><span class="n">03</span>各家怎么做</a></li>
+    <li class="sub"><a href="#sec-5-11-how-1">锚定估算 hermes</a></li>
+    <li class="sub"><a href="#sec-5-11-how-2">逐条落库加事件广播 ZCode opencode</a></li>
+    <li class="sub"><a href="#sec-5-11-how-3">客户端估算 pi codex</a></li>
+    <li><a href="#sec-5-11-tradeoff"><span class="n">04</span>取舍对比</a></li>
+    <li><a href="#sec-5-11-decision"><span class="n">05</span>olympus 决策</a></li>
+  </ol>
+</aside>
+</div>
+
+<nav class="pager">
+  <a class="pager-card" href="05-10-sessions.html">
+    <span class="dir">← 上一节</span>
+    <span class="name">5.10 · 很多会话怎么管</span>
+  </a>
+  <a class="pager-card is-next" href="05-12-hooks.html">
+    <span class="dir">下一节 →</span>
+    <span class="name">5.12 · 扩展能不能改消息</span>
+  </a>
+</nav>
+
+<footer class="footer">
+  <span>Agent 内核拆解 · 源码学习笔记</span>
+  <span>数据快照 2026-12-19 · 基于本地克隆仓库实测</span>
+</footer>
+
+<script>
+(function(){
+  var btn=document.getElementById('themeToggle');
+  btn.addEventListener('click',function(){
+    var root=document.documentElement;
+    var next=root.getAttribute('data-theme')==='dark'?'light':'dark';
+    root.setAttribute('data-theme',next);
+    try{localStorage.setItem('agent-notes-theme',next)}catch(e){}
+  });
+})();
+</script>
+</body>
+</html>

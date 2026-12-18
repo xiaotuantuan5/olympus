@@ -350,7 +350,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   <h1 class="chapter-title">工具系统</h1>
   <p class="chapter-sub">工具系统由一张目录和一条调用流水线组成，外加一层常用工具的细节打磨。十七个小章逐一拆解，每章给出 olympus 的决策。</p>
   <div class="chapter-meta">
-    <span id="ch-meta-words">3173 字</span>
+    <span id="ch-meta-words">3201 字</span>
     <span>阅读约 <span id="ch-meta-min">6</span> 分钟</span>
     <span>17 个小章</span>
     <span>数据快照 2026-12-18</span>
@@ -387,7 +387,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
         <li><a href="04-tools.html#decisions"><span class="n">◆</span>决策汇总</a></li>
       </ol>
     </li>
-    <li class="toc-more">第5章 · 写作中</li>
+    <li><a href="05-messages.html"><span class="n">M05</span>第5章 · 消息与会话</a></li>
+    <li class="toc-more">第6章 · 写作中</li>
   </ol>
 </aside>
 <main class="prose">
@@ -491,7 +492,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   <a class="sec-card" href="04-3-scale.html"><span class="num">4.3 · 调用前</span><span class="name">工具太多怎么办</span><span class="desc">懒加载目录 vs Code Mode；规模没到不用解</span><span class="dec-chip is-defer">暂缓</span></a>
   <a class="sec-card" href="04-4-validate.html"><span class="num">4.4 · 调用中</span><span class="name">参数校验</span><span class="desc">宽容修复 vs 硬校验纠错报告；截断参数即使过了校验也要整体作废</span><span class="dec-chip is-adapt">改造后采用</span></a>
   <a class="sec-card" href="04-5-approval.html"><span class="num">4.5 · 调用中</span><span class="name">权限与审批</span><span class="desc">循环受控挂起再恢复；工具自报 alwaysAsk 压过一切模式</span><span class="dec-chip is-adapt">改造后采用</span></a>
-  <a class="sec-card" href="04-6-sandbox.html"><span class="num">4.6 · 调用中</span><span class="name">沙箱</span><span class="desc">审批管要不要执行，沙箱管能碰什么；服务端形态的容器隔离胜出</span><span class="dec-chip is-defer">暂缓</span></a>
+  <a class="sec-card" href="04-6-sandbox.html"><span class="num">4.6 · 调用中</span><span class="name">沙箱</span><span class="desc">审批管要不要执行，沙箱管能碰什么；第一版不做沙箱，审批顶替</span><span class="dec-chip is-adapt">改造后采用</span></a>
   <a class="sec-card" href="04-7-scheduler.html"><span class="num">4.7 · 调用中</span><span class="name">执行调度</span><span class="desc">并行资格由工具的安全元数据声明；结果按源顺序回填</span><span class="dec-chip is-adapt">改造后采用</span></a>
   <a class="sec-card" href="04-8-timeout.html"><span class="num">4.8 · 调用中</span><span class="name">超时、取消与长任务</span><span class="desc">暂停计时、转后台、会话化三个归宿；取消要传播到子进程</span><span class="dec-chip is-adapt">改造后采用</span></a>
   <a class="sec-card" href="04-9-output.html"><span class="num">4.9 · 调用后</span><span class="name">结果处理</span><span class="desc">超长输出截断并落盘，错误编码进结果是五家的共同做法</span><span class="dec-chip is-adopt">采用</span></a>
@@ -518,7 +519,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
     <tr><td>4.3</td><td>工具规模治理</td><td>暂缓</td><td>触发：工具超过 30 个，或 tools 段超出预算。届时先做懒加载目录</td></tr>
     <tr><td>4.4</td><td>参数校验</td><td>改造后采用</td><td>internal/tool/validate.go：硬校验报告 + 保守的类型修正；截断即整体作废</td></tr>
     <tr><td>4.5</td><td>权限与审批</td><td>改造后采用</td><td>internal/agent/approval.go + Web 审批卡片；alwaysAsk 压过一切模式</td></tr>
-    <tr><td>4.6</td><td>沙箱</td><td>暂缓</td><td>一期每会话一个容器；触发：容器成本成为瓶颈时再加 seccomp。现在留三个字段的接口位</td></tr>
+    <tr><td>4.6</td><td>沙箱</td><td>改造后采用</td><td>第一版不做沙箱，审批与权限规则顶替；触发：跑第三方代码或无人值守时上 OS 级沙箱（seccomp/Seatbelt）。留三个字段接口位</td></tr>
     <tr><td>4.7</td><td>执行调度</td><td>改造后采用</td><td>internal/tool/scheduler.go：三个布尔元数据 + 分组 barrier；并发上限默认 8</td></tr>
     <tr><td>4.8</td><td>超时与取消</td><td>改造后采用</td><td>取消要传播到子进程，默认超时 300 秒，前台可转后台；会话化 shell 放到二期</td></tr>
     <tr><td>4.9</td><td>结果处理</td><td>采用</td><td>internal/tool/output.go：2000 行或 50KB 截断 + 落盘标记 + 错误进结果</td></tr>
@@ -533,7 +534,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   </tbody>
 </table>
 </div>
-<p>十七个小章共用一条取向：把"模型可能出错"当成默认假设。参数要校验，副作用要审批，执行要隔离，并行要声明，超时要兜底，错误要回流。工具系统的每一层，都是为这六种可能加的保险。</p>
+<p>十七个小章共用一条取向：把"模型可能出错"当成默认假设。参数要校验，副作用要审批，执行要有边界，并行要声明，超时要兜底，错误要回流。工具系统的每一层，都是为这六种可能加的保险。</p>
 
 <h2 id="open">待解问题</h2>
 <p>写作中发现但尚未有结论的问题。每条标注了所属小章。</p>
@@ -546,12 +547,12 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
   <li><strong>重试与幂等（4.4、4.16）。</strong>校验失败后整条请求重发，或子代理失败后重新委派，会不会重复执行已生效的副作用。</li>
   <li><strong>子代理的并发上限和可观测性（4.16）。</strong>并发数量上限，以及子代理的执行记录能否用于复盘。</li>
   <li><strong>可暂停的超时（4.8）。</strong>Go 的计时器没有原生的暂停和恢复，需要自己封装。olympus 一期还没有进程级排队闸门，所以"暂停"的前提暂时不存在。</li>
-  <li><strong>权限规则的配置与热更（4.5）。</strong>规则文件放在仓库里，还是复用模型目录的远端热更通道？多端（Web 与 CLI）的规则如何同步？</li>
+  <li><strong>权限规则的配置与热更（4.5）。</strong>存储已定为本地用户级配置文件；项目级覆盖是否需要、规则热更是否复用模型目录的远端通道，待定。</li>
   <li><strong>审批缓存的作用域（4.5）。</strong>"本次允许"是会话级还是项目级？多个标签页共享同一会话时，"本次"如何界定？</li>
   <li><strong>工具结果的流式进度（4.9）。</strong>长任务执行中，进度如何回传给前端。可以扩展第二章的事件流，也可以走独立的轮询通道。</li>
-  <li><strong>Code Mode 在 olympus 中的可行性（4.3）。</strong>TypeScript 前端能否充当执行环境，还是由服务端运行脚本沙箱？它与 4.6 的容器隔离如何叠加？</li>
-  <li><strong>MCP 凭据的存储（4.2）。</strong>若接入 MCP，凭据存在服务端数据库还是系统加密存储，需要结合部署形态重新评估。</li>
-  <li><strong>PDF 与图片渲染的部署体积（4.10）。</strong>渲染依赖会增大服务端镜像。一期先支持哪些文件类型，需要结合镜像体积一起评审。</li>
+  <li><strong>Code Mode 在 olympus 中的可行性（4.3）。</strong>TypeScript 前端能否充当执行环境，还是由 Go 进程侧执行脚本？它与 4.6 的沙箱策略如何叠加？</li>
+  <li><strong>MCP 凭据的存储（4.2）。</strong>若接入 MCP，凭据存在本地配置文件还是系统加密存储（keychain），需要结合客户端形态评估。</li>
+  <li><strong>PDF 与图片渲染的部署体积（4.10）。</strong>渲染依赖会增大单二进制体积。一期先支持哪些文件类型，需要结合二进制体积一起评审。</li>
   <li><strong>子代理接口位的落地（4.16）。</strong>白名单裁剪、深度硬限、hand-back 框架三个接口形状先定下来，等出现"单个上下文装不下"的真实任务再实现。</li>
 </ul>
 
@@ -576,7 +577,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
 </table>
 </div>
 
-<p>工具系统讲完，agent 有了引擎（第二章）、油路（第三章），以及双手（本章）。下一章进入上下文工程：历史越来越长，指令越堆越多，五家如何让模型在很长的上下文里仍然记得开头的内容。</p>
+<p>工具系统讲完，agent 有了引擎（第二章）、油路（第三章），以及双手（本章）。下一章进入消息与会话：每条消息怎么表示、怎么流到界面、怎么落盘、被改写、被计量——落盘的记录是唯一真相，模型和界面看到的都是它的投影。</p>
 
 
 </main>

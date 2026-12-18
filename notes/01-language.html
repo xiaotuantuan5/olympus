@@ -306,7 +306,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
     <li><a href="02-agent-loop.html"><span class="n">M02</span>第2章 · Agent Loop</a></li>
     <li><a href="03-model.html"><span class="n">M03</span>第3章 · 模型调用</a></li>
     <li><a href="04-tools.html"><span class="n">M04</span>第4章 · 工具系统</a></li>
-    <li class="toc-more">第5章 · 写作中</li>
+    <li><a href="05-messages.html"><span class="n">M05</span>第5章 · 消息与会话</a></li>
+    <li class="toc-more">第6章 · 写作中</li>
   </ol>
 </aside>
 <main class="prose">
@@ -670,7 +671,7 @@ find hermes-agent -type f -name <span class="s">"*.py"</span> \
     这个组合不在五家样本里——结构上最接近的参照是 hermes 的「内核 + 界面分治」，只是把 Python 换成 Go；
     而 Go 恰好是五家头部样本中唯一缺席的主流语言。缺席的原因值得复读一遍：
     <strong>头部 agent 的核心资产是内核，内核拼迭代速度，所以它们倒向了 TS/Python；
-    而 Go 在 LLM 世界赢的是服务层（Ollama 后端即 Go）</strong>——olympus 的「服务 + Web」形态，
+    而 Go 在 LLM 世界赢的是服务层（Ollama 后端即 Go）</strong>——olympus 的「本地进程 + 浏览器 Web UI」形态，
     恰好站在这两个事实的交集上。
   </p>
 
@@ -719,7 +720,7 @@ find hermes-agent -type f -name <span class="s">"*.py"</span> \
 
   <div class="insight">
     <p class="insight-label">⚡ 为什么放弃「默认最优」的 TS 全栈</p>
-    <p><strong>① 部署体验即产品卖点</strong>——自部署场景下「一条命令、一个 20MB 镜像」是杀手锏，
+    <p><strong>① 分发体验即产品卖点</strong>——本地工具「一条命令、一个 20MB 单文件」是杀手锏，
     <code>go:embed</code> 还能把前端构建产物打进同一个二进制，TS 全栈没有这个形态。
     <strong>② 并发是核心负载</strong>——多会话 × 每会话 SSE 长连接 × 后台工具任务，goroutine 是主场。
     <strong>③ 主观偏好是正当权重</strong>——写自己想写的语言本身就是可持续的开发动力；

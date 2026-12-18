@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="第5章 消息与会话 5.13 别的程序怎么接入 —— 五家智能体的做法与 olympus 决策">
+<title>5.13 别的程序怎么接入 · 第5章 消息与会话</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+(function(){var t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}
+if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
+document.documentElement.setAttribute('data-theme',t)})();
+</script>
+<style>
+:root{
+  --paper:#f5f5f5;--paper-raised:#ffffff;--paper-sunken:#ececec;--topbar-bg:rgb(245 245 245 / .85);
+  --ink:#2d3142;--ink-strong:#1a1d28;--muted:#4f5d75;--soft:#7a8399;
+  --rule:rgba(45,49,66,.12);--rule-strong:#bfc0c0;
+  --accent:#eb6c36;--accent-soft:rgba(235,108,54,.08);
+  --code-bg:#1e2130;--code-fg:#e8eaf2;--code-keyword:#c792ea;--code-string:#c3e88d;
+  --code-comment:#6b7089;--code-number:#f78c6c;--code-fn:#82aaff;
+  --font-display:"Instrument Serif","Songti SC","STSong",serif;
+  --font-body:"Geist","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --font-mono:"Geist Mono","JetBrains Mono",Consolas,monospace;
+  --fs-h2:32px;--fs-h3:22px;--fs-body:18px;--fs-small:14px;--fs-xs:12px;--fs-code:14px;
+  --lh-tight:1.15;--lh-prose:1.75;
+  --read-width:720px;--toc-width:240px;--page-max:1296px;--pad-x:16px;--topbar-h:56px;
+  --radius-sm:4px;--radius-md:8px;--radius-lg:16px;
+  --shadow-1:0 1px 2px rgba(45,49,66,.04);--shadow-2:0 4px 12px rgba(45,49,66,.06);
+  --ease:cubic-bezier(.4,0,.2,1);--dur-fast:.15s;--dur-base:.24s;
+  --c-rust:#eb6c36;--c-ts:#4a7fd4;--c-tsx:#8fb3e8;--c-py:#26a69a;--c-go:#3d9ab8;
+}
+:root[data-theme=dark]{
+  --paper:#1a1d28;--paper-raised:#232636;--paper-sunken:#14161f;--topbar-bg:rgb(26 29 40 / .85);
+  --ink:#e8eaf2;--ink-strong:#ffffff;--muted:#b8bfd1;--soft:#7a8399;
+  --rule:rgba(232,234,242,.12);--rule-strong:#3a3f52;
+  --accent-soft:rgba(235,108,54,.16);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:var(--fs-body);line-height:var(--lh-prose);
+  -webkit-font-smoothing:antialiased;transition:background var(--dur-base) var(--ease),color var(--dur-base) var(--ease);
+}
+a{color:var(--accent);text-decoration:none}
+::selection{background:var(--accent);color:#fff}
+
+/* ── 顶栏 ─────────────────────────── */
+.topbar{
+  position:fixed;top:0;left:0;right:0;height:var(--topbar-h);z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 var(--pad-x);
+  background:var(--topbar-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--rule);
+}
+.crumb{display:flex;align-items:center;gap:10px;font-size:var(--fs-small);color:var(--muted);min-width:0}
+.crumb .home{font-family:var(--font-display);font-size:19px;color:var(--ink-strong);white-space:nowrap}
+.crumb .home b{color:var(--accent);font-weight:400}
+.crumb .sep{color:var(--soft)}
+.crumb .here{font-family:var(--font-mono);font-size:var(--fs-xs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.theme-toggle{
+  width:36px;height:36px;border:1px solid var(--rule);border-radius:var(--radius-sm);
+  background:transparent;color:var(--ink);cursor:pointer;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  transition:border-color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease);
+}
+.theme-toggle:hover{border-color:var(--accent);background:var(--accent-soft)}
+.theme-toggle svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
+:root[data-theme=light] .icon-sun{display:none}
+:root[data-theme=dark] .icon-moon{display:none}
+
+/* ── 章首 ─────────────────────────── */
+.chapter-head{max-width:var(--page-max);margin:0 auto;padding:calc(var(--topbar-h) + 56px) var(--pad-x) 8px}
+.eyebrow{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  color:var(--accent);text-transform:uppercase;margin:0 0 12px;
+}
+.chapter-title{
+  font-family:var(--font-display);font-weight:400;
+  font-size:clamp(44px,6vw,76px);line-height:1;letter-spacing:-.02em;
+  margin:0 0 16px;color:var(--ink-strong);
+}
+.chapter-sub{
+  font-family:var(--font-display);font-style:italic;font-weight:400;
+  font-size:clamp(19px,2.2vw,26px);color:var(--muted);margin:0 0 24px;line-height:1.35;
+}
+.chapter-sub em{font-style:normal;color:var(--accent)}
+.chapter-meta{
+  display:flex;flex-wrap:wrap;gap:8px 20px;
+  font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);
+  border-top:1px solid var(--rule);padding-top:16px;
+}
+
+/* ── 布局 ─────────────────────────── */
+.chapter-layout{
+  max-width:1440px;margin:0 auto;padding:8px var(--pad-x) 64px;
+  display:grid;grid-template-columns:var(--toc-width) minmax(0,1fr) var(--toc-width);
+  column-gap:40px;justify-content:center;
+}
+.prose{min-width:0;width:100%}
+/* 左栏：章节目录 */
+.chapter-toc{
+  position:sticky;top:calc(var(--topbar-h) + 32px);align-self:start;
+  background:var(--paper-raised);border:1px solid var(--rule);border-radius:var(--radius-md);
+  padding:18px 10px 12px;box-shadow:var(--shadow-1);
+}
+.chapter-toc-heading{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--soft);margin:0 0 10px;padding:0 12px;
+}
+.chapter-toc ol{list-style:none;margin:0;padding:0}
+.chapter-toc a{
+  display:flex;gap:10px;align-items:baseline;
+  padding:8px 12px;border-radius:var(--radius-sm);font-size:var(--fs-small);color:var(--muted);
+  transition:color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease);
+}
+.chapter-toc a:hover{background:var(--paper-sunken);color:var(--ink)}
+.chapter-toc a .n{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);flex:none}
+.chapter-toc li.is-current>a{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.chapter-toc li.is-current>a .n{color:var(--accent)}
+.chapter-toc .sub{list-style:none;margin:2px 0 8px;padding:0}
+.chapter-toc .sub a{
+  padding:4px 12px 4px 34px;font-size:var(--fs-xs);color:var(--soft);font-weight:400;
+}
+.chapter-toc .sub a .n{color:var(--rule-strong)}
+.chapter-toc .sub a:hover{color:var(--ink)}
+:root[data-theme=dark] .chapter-toc .sub a .n{color:var(--soft)}
+.chapter-toc .toc-more{padding:8px 12px;font-size:var(--fs-xs);color:var(--soft);font-family:var(--font-mono)}
+.side-toc{
+  position:sticky;top:calc(var(--topbar-h) + 32px);align-self:start;
+  font-size:var(--fs-small);
+}
+.side-toc-heading{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--soft);margin:0 0 12px;
+}
+.side-toc ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--rule)}
+.side-toc li a{
+  display:block;padding:6px 0 6px 16px;color:var(--muted);
+  border-left:2px solid transparent;margin-left:-1px;
+  transition:color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease);
+}
+.side-toc li a:hover{color:var(--accent);border-left-color:var(--accent)}
+.side-toc li a .n{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);margin-right:8px}
+
+/* ── 正文元素 ─────────────────────── */
+.prose h2{
+  font-family:var(--font-display);font-weight:400;
+  font-size:var(--fs-h2);line-height:var(--lh-tight);color:var(--ink-strong);
+  margin:72px 0 8px;scroll-margin-top:calc(var(--topbar-h) + 24px);
+}
+.prose h2 .sec-n{
+  display:block;font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:500;
+  letter-spacing:.14em;color:var(--accent);margin-bottom:10px;
+}
+.prose h3{
+  font-size:var(--fs-h3);font-weight:600;color:var(--ink-strong);
+  margin:40px 0 8px;scroll-margin-top:calc(var(--topbar-h) + 24px);
+}
+.prose p{margin:16px 0}
+.prose strong{color:var(--ink-strong)}
+.prose a{border-bottom:1px solid transparent;transition:border-color var(--dur-fast) var(--ease)}
+.prose a:hover{border-bottom-color:var(--accent)}
+.prose code{
+  font-family:var(--font-mono);font-size:.82em;
+  background:var(--paper-sunken);border:1px solid var(--rule);
+  border-radius:var(--radius-sm);padding:1px 6px;word-break:break-word;
+}
+.prose ul,.prose ol{padding-left:24px;margin:16px 0}
+.prose li{margin:6px 0}
+.prose li::marker{color:var(--accent)}
+
+/* 代码块 */
+.codeblock{
+  background:var(--code-bg);color:var(--code-fg);
+  border-radius:var(--radius-md);margin:24px 0;overflow:hidden;
+  box-shadow:var(--shadow-1);
+}
+.codeblock-head{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:8px 16px;border-bottom:1px solid rgba(255,255,255,.08);
+  font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--code-comment);
+}
+.codeblock pre{
+  margin:0;padding:16px;overflow-x:auto;
+  font-family:var(--font-mono);font-size:var(--fs-code);line-height:1.6;
+}
+.k{color:var(--code-keyword)}.s{color:var(--code-string)}.c{color:var(--code-comment)}
+.n{color:var(--code-number)}.f{color:var(--code-fn)}
+
+/* 洞察框 / 决策框 */
+.insight{
+  border-left:4px solid var(--accent);background:var(--paper-raised);
+  border-radius:0 var(--radius-md) var(--radius-md) 0;
+  box-shadow:var(--shadow-2);padding:20px 24px;margin:28px 0;
+}
+.insight-label{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px;
+}
+.insight p{margin:8px 0;font-size:var(--fs-body)}
+.insight p:last-child{margin-bottom:0}
+.figure[id],.insight[id]{scroll-margin-top:calc(var(--topbar-h) + 24px)}
+
+/* 一句话结论 */
+.sub-lead{
+  font-size:var(--fs-body);color:var(--ink-strong);font-weight:500;
+  border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:20px 0 24px;
+}
+
+/* 图 */
+.figure{margin:32px 0;padding:20px 24px;background:var(--paper-raised);
+  border:1px solid var(--rule);border-radius:var(--radius-md)}
+.figure svg{display:block;width:100%;height:auto}
+.figure figcaption{margin-top:12px;font-size:var(--fs-small);color:var(--muted)}
+.figure figcaption strong{color:var(--ink-strong)}
+.figure .insight-label{margin:0 0 14px}
+
+/* 决策徽章 */
+.dec-chip{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  border-radius:3px;padding:1px 8px;white-space:nowrap}
+.dec-chip.is-adopt{background:var(--accent);color:#fff}
+.dec-chip.is-adapt{color:var(--accent);border:1px solid var(--accent)}
+.dec-chip.is-defer{color:var(--soft);border:1px solid var(--rule-strong)}
+.dec-chip.is-reject{color:var(--soft);background:var(--paper-sunken)}
+
+/* 表格 */
+.tbl-wrap{overflow-x:auto;margin:24px 0;border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised)}
+table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-width:640px}
+.tbl th{
+  font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:500;letter-spacing:.06em;
+  color:var(--soft);text-align:left;padding:10px 14px;border-bottom:1px solid var(--rule-strong);
+  white-space:nowrap;
+}
+.tbl td{padding:10px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:nth-child(even) td{background:var(--paper)}
+.tbl .num{font-family:var(--font-mono);white-space:nowrap}
+.tbl .lang-tag{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--muted)}
+.tbl td .hl{color:var(--accent);font-weight:600}
+
+/* 图例 */
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 20px;font-size:var(--fs-xs);color:var(--muted);font-family:var(--font-mono)}
+.legend .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+
+/* 底部翻页 */
+.pager{
+  max-width:var(--page-max);margin:0 auto;padding:0 var(--pad-x) 72px;
+  display:grid;grid-template-columns:1fr 1fr;gap:16px;
+}
+.pager-card{
+  border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised);
+  padding:16px 20px;box-shadow:var(--shadow-1);
+  display:block;transition:border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease);
+}
+.pager-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pager-card .dir{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);display:block;margin-bottom:6px}
+.pager-card .name{color:var(--ink-strong);font-size:var(--fs-body)}
+.pager-card.is-disabled{opacity:.45;pointer-events:none}
+.pager-card.is-next{text-align:right}
+
+.footer{
+  border-top:1px solid var(--rule);padding:32px var(--pad-x) 48px;
+  max-width:var(--page-max);margin:0 auto;
+  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  font-size:var(--fs-xs);color:var(--soft);font-family:var(--font-mono);
+}
+
+@media(max-width:1100px){
+  .chapter-layout{grid-template-columns:1fr;gap:32px}
+  .chapter-toc{display:none}
+  .side-toc{position:static;border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised);padding:20px 24px}
+  .side-toc ol{border-left:none}
+  .side-toc li a{padding:5px 0;margin-left:0;border-left:none}
+}
+@media(max-width:640px){
+  .pager{grid-template-columns:1fr}
+  .crumb .here{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.chapter-toc .sub li.is-current a{color:var(--accent);font-weight:500}
+.chapter-toc .sub li.is-current a .n{color:var(--accent)}
+
+/* 小章导航卡片（总览页用） */
+.sec-nav{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0}
+.sec-card{
+  display:block;border:1px solid var(--rule);border-radius:var(--radius-md);
+  background:var(--paper-raised);box-shadow:var(--shadow-1);padding:14px 16px;
+  transition:border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease);
+}
+.sec-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.sec-card .num{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--accent);letter-spacing:.08em}
+.sec-card .name{display:block;color:var(--ink-strong);font-size:var(--fs-body);margin:2px 0 6px}
+.sec-card .desc{display:block;font-size:var(--fs-xs);color:var(--muted);line-height:1.6;margin-bottom:8px}
+@media(max-width:760px){.sec-nav{grid-template-columns:1fr}}
+
+/* section 12: 小章组件 */
+/* 小章页：阅读路线与小结 */
+.takeaways{margin:20px 0 28px;padding:18px 22px;background:var(--paper-raised);
+  border:1px solid var(--rule);border-radius:var(--radius-md)}
+.takeaways-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.takeaways ol,.takeaways ul{margin:0;padding-left:1.4em}
+.takeaways li{margin:6px 0}
+
+/* 流派标题与项目标签 */
+.prose h4{font-size:var(--fs-body);font-weight:600;color:var(--ink-strong);
+  margin:36px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}
+.proj{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  color:var(--soft);border:1px solid var(--rule-strong);border-radius:3px;
+  padding:0 6px;margin-left:4px;vertical-align:middle;font-weight:400}
+
+/* 流派字段：做法 / 为什么 / 关键细节 / 代价 */
+.fields{margin:12px 0 0;padding:0}
+.fields dt{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.06em;
+  color:var(--soft);margin-top:12px}
+.fields dd{margin:4px 0 0;font-size:var(--fs-body)}
+.fields dd ul{margin:6px 0 0;padding-left:1.4em}
+
+/* 本节小结 */
+.recap{margin:32px 0 8px;padding:18px 22px;border-top:2px solid var(--accent)}
+.recap-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.recap ol{margin:0;padding-left:1.4em}
+.recap .next{margin-top:12px;color:var(--muted);font-size:var(--fs-small)}
+.side-toc li.sub{padding-left:14px}
+.side-toc li.sub a{font-size:var(--fs-small)}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <nav class="crumb">
+    <a class="home" href="index.html">Agent 内核拆解<b>.</b></a>
+    <span class="sep">/</span>
+    <span class="here">M05 · 5.13 别的程序怎么接入</span>
+  </nav>
+  <button class="theme-toggle" id="themeToggle" aria-label="切换明暗主题" title="切换明暗主题">
+    <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+    <svg class="icon-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+  </button>
+</header>
+
+<header class="chapter-head">
+  <p class="eyebrow">M05 · 第5章 消息与会话 · 小章 5.13</p>
+  <h1 class="chapter-title">别的程序怎么接入</h1>
+  <p class="chapter-sub">对外形态越多，内核越要克制：<em>所有桥接都是把同一套消息流换个信封</em>。</p>
+  <div class="chapter-meta">
+    <span id="ch-meta-words">1941 字</span>
+    <span>阅读约 <span id="ch-meta-min">4</span> 分钟</span>
+    <span>第5章 · 13 个小章</span>
+    <span>数据快照 2026-12-19</span>
+  </div>
+</header>
+
+<div class="chapter-layout">
+<aside class="chapter-toc" aria-label="章节目录">
+  <p class="chapter-toc-heading">章节目录</p>
+  <ol>
+    <li><a href="01-language.html"><span class="n">M01</span>第1章 · 语言选型</a></li>
+    <li><a href="02-agent-loop.html"><span class="n">M02</span>第2章 · Agent Loop</a></li>
+    <li><a href="03-model.html"><span class="n">M03</span>第3章 · 模型调用</a></li>
+    <li><a href="04-tools.html"><span class="n">M04</span>第4章 · 工具系统</a></li>
+    <li class="is-current">
+      <a href="05-messages.html"><span class="n">M05</span>第5章 · 消息与会话</a>
+      <ol class="sub">
+        <li><a href="05-1-represent.html"><span class="n">5.1</span>一条消息怎么表示</a></li>
+        <li><a href="05-2-two-views.html"><span class="n">5.2</span>两个视图怎么分开</a></li>
+        <li><a href="05-3-protocol.html"><span class="n">5.3</span>内核和界面怎么说话</a></li>
+        <li><a href="05-4-streaming.html"><span class="n">5.4</span>流式输出怎么传</a></li>
+        <li><a href="05-5-reconnect.html"><span class="n">5.5</span>断线重连怎么追进度</a></li>
+        <li><a href="05-6-persist.html"><span class="n">5.6</span>会话怎么落盘</a></li>
+        <li><a href="05-7-recovery.html"><span class="n">5.7</span>崩溃后消息怎么收场</a></li>
+        <li><a href="05-8-interrupt.html"><span class="n">5.8</span>运行中的新输入</a></li>
+        <li><a href="05-9-history-edit.html"><span class="n">5.9</span>分叉与回退怎么做</a></li>
+        <li><a href="05-10-sessions.html"><span class="n">5.10</span>很多会话怎么管</a></li>
+        <li><a href="05-11-usage.html"><span class="n">5.11</span>Token 和水位怎么数</a></li>
+        <li><a href="05-12-hooks.html"><span class="n">5.12</span>扩展能不能改消息</a></li>
+        <li class="is-current"><a href="05-13-bridge.html"><span class="n">5.13</span>别的程序怎么接入</a></li>
+        <li><a href="05-messages.html#decisions"><span class="n">◆</span>决策汇总</a></li>
+      </ol>
+    </li>
+    <li class="toc-more">第6章 · 写作中</li>
+  </ol>
+</aside>
+<main class="prose">
+
+<div class="takeaways" id="sec-5-13-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>接入面从低到高：非交互模式（一条命令跑完退出）→ SDK/协议面 → 编辑器标准协议（ACP）→ 把自己暴露为工具（MCP server）→ 聊天平台网关。</li>
+    <li>hermes 全都要（五个门），pi 刻意都不要（连 MCP 都明确立场“不支持”），其余各家取中间两三样。</li>
+    <li>每个门都是一份长期维护责任：协议要向后兼容、行为要跨端一致——接入面数量是战略决定，不是功能清单。</li>
+  </ol>
+</div>
+
+<h3 id="sec-5-13-why">问题</h3>
+<p>前十二节都在伺候“自家界面”，这一节处理外部世界：脚本想批量调用、编辑器想内嵌、第三方想把 agent 当工具编排。</p>
+<p>失败场景两头有。没有非交互模式，自动化只能驱动伪终端模拟敲键盘——脆弱且不可观测。门开太多，每门一份协议兼容负担，一次内核改动要过五个门的回归。</p>
+<p>这个机制要回答的问题：</p>
+<ul>
+  <li>无界面的跑法有哪些，事件流怎么输出？</li>
+  <li>编辑器接入跟不跟标准协议？</li>
+  <li>要不要把自己暴露成工具让别人编排？</li>
+</ul>
+
+<h3 id="sec-5-13-fig">一图看懂</h3>
+<figure class="figure" id="fig-5-13-1">
+  <p class="insight-label">图 5.13-1 · 接入面金字塔与各家站位</p>
+  <svg viewBox="0 0 880 300" role="img" aria-label="接入面金字塔">
+    <rect x="340" y="30" width="200" height="42" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+    <text x="440" y="50" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px">聊天平台网关</text>
+    <text x="440" y="65" text-anchor="middle" style="fill:var(--soft);font-size:10px">hermes · ZCode</text>
+    <rect x="290" y="82" width="300" height="42" rx="6" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="440" y="102" text-anchor="middle" style="fill:var(--ink);font-size:12px">把自己当工具（MCP server）</text>
+    <text x="440" y="117" text-anchor="middle" style="fill:var(--soft);font-size:10px">只有 hermes · pi 明确拒绝</text>
+    <rect x="240" y="134" width="400" height="42" rx="6" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="440" y="154" text-anchor="middle" style="fill:var(--ink);font-size:12px">编辑器协议（ACP）</text>
+    <text x="440" y="169" text-anchor="middle" style="fill:var(--soft);font-size:10px">hermes · opencode 有 · ZCode 已退役 · codex/pi 无</text>
+    <rect x="190" y="186" width="500" height="42" rx="6" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="440" y="206" text-anchor="middle" style="fill:var(--ink);font-size:12px">协议面 / SDK</text>
+    <text x="440" y="221" text-anchor="middle" style="fill:var(--soft);font-size:10px">codex app-server · pi RPC · opencode HTTP+SDK · ZCode stdio surface</text>
+    <rect x="140" y="238" width="600" height="42" rx="6" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="440" y="258" text-anchor="middle" style="fill:var(--ink);font-size:12px">非交互模式（一条命令，跑完退出）</text>
+    <text x="440" y="273" text-anchor="middle" style="fill:var(--soft);font-size:10px">五家全有 · 事件流可选文本或 JSONL</text>
+  </svg>
+  <figcaption><strong>结论：</strong>塔基家家都有，塔尖各家按战略取舍；每上一层，长期维护责任加一档。　依据：五家的实现（示意）。</figcaption>
+</figure>
+
+<h3 id="sec-5-13-how">各家怎么做</h3>
+<p>按接入面数量分三个流派。共同的技术底座是：所有门都复用同一套会话与事件语义（前十二节的一切），差异只在信封。</p>
+
+<h4 id="sec-5-13-how-1">流派一：全家桶 <span class="proj">hermes</span></h4>
+<p>五层全占，一门一个适配器。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>批量模式吃任务清单跑完出报告；编辑器协议适配器把内部事件映射成会话更新；自己作为 MCP 工具暴露（每个会话是一个工具，走标准输入输出）；另开一套兼容 HTTP 接口配服务端事件流；聊天平台网关在 5.3 已提。批量跑与在线服务共用同一状态库。</dd>
+  <dt>为什么</dt>
+  <dd>hermes 的定位是多入口的“智能体服务”，IM、IDE、脚本、其他 agent 都是合法调用方，门即产品。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>会话即 MCP 工具：外部编排器把一次对话当一个可调用动作（hermes）。</li>
+      <li>兼容 HTTP 接口复用既有客户端生态（hermes）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>五份协议兼容矩阵、五套回归测试；一次内核语义变更要过五道门。</dd>
+</dl>
+
+<h4 id="sec-5-13-how-2">关键两三个 <span class="proj">opencode</span> <span class="proj">codex</span> <span class="proj">pi</span></h4>
+<p>按产品定位取两三层，其余明确不做或明确拒绝。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>opencode 取编辑器协议、HTTP 服务加自动生成的 SDK、非交互运行三层，客户端还能把自己的工具经反向通道暴露给会话；codex 取协议面（它就是 SDK 的底座）加非交互模式（事件流可选人类可读或机器可读两态），编辑器协议没有；pi 取 SDK、打印模式、RPC 子进程三层，并公开立场“不支持 MCP”——扩展能力用自家插件机制实现，MCP 需求留给宿主平台。</dd>
+  <dt>为什么</dt>
+  <dd>每个门对准一类真实消费者：脚本要非交互、编辑器要协议、生态要 SDK；没有消费者的门不开。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>反向工具通道：客户端工具进会话，方向与 MCP 相反（opencode）。</li>
+      <li>非交互的事件流双态输出，脚本与人类各取所需（codex）。</li>
+      <li>子代理用 RPC 子进程实现，SDK 的一个内部消费者（pi）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>生态兼容靠别人适配你，标准协议缺席时（如无 ACP）编辑器集成要等第三方。</dd>
+</dl>
+
+<h4 id="sec-5-13-how-3">约束在进程模型 <span class="proj">ZCode</span></h4>
+<p>门不多，但每一门都绑定清晰的进程语义。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>非交互提示模式跑完退出；对外协议面走标准输入输出的 JSON 协议，供宿主进程嵌入；编辑器协议适配器已退役，只留存量迁移代码。桌面、远程、嵌入式宿主共享同一协议版本体系。</dd>
+  <dt>为什么</dt>
+  <dd>ZCode 的外部消费者是“宿主进程”（桌面壳、服务器、手机），不是开放生态；协议面窄而稳比宽而散值钱。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>退役协议只留迁移路径不留双轨长期维护（ZCode）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>编辑器生态与开源生态的接入要等官方适配。</dd>
+</dl>
+
+<h3 id="sec-5-13-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>全家桶（hermes）</th><th>关键两三个（opencode/codex/pi）</th><th>窄协议面（ZCode）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>可服务的调用方</td><td><span class="hl">最广</span></td><td>按选型</td><td>宿主进程为主</td></tr>
+    <tr><td>协议维护负担</td><td>最高</td><td>中</td><td><span class="hl">低</span></td></tr>
+    <tr><td>内核演化的回归面</td><td>五门</td><td>两三门</td><td><span class="hl">一门</span></td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表先看最后一行：回归面大小决定内核迭代速度，接入面数量直接从内核身上抽税。开一门之前先问“谁是这门的具体消费者”，答不出就不开。</p>
+
+<aside class="insight" id="sec-5-13-decision">
+  <p class="insight-label">◆ olympus 决策 · 暂缓</p>
+  <p><strong>结论：</strong>第一版的对外面只有两个：5.3 已定的本地 HTTP API（它天然就是 SDK）加一个非交互模式（<code>--prompt</code> 跑完退出）。编辑器协议、MCP server、聊天网关全部暂缓。</p>
+  <p><strong>参考：</strong></p>
+  <ul>
+    <li>“HTTP API 即 SDK”：opencode 证明生成式 SDK 够用，不必另造门。</li>
+    <li>非交互语义：pi 的打印模式——复用同一内核，输出可人类可读或机器可读。</li>
+    <li>退役纪律：ZCode 的“只留迁移不留双轨”，将来若有协议退场照此办理。</li>
+  </ul>
+  <p><strong>为什么：</strong>olympus 第一消费者是自己人（自家浏览器前端与脚本），HTTP 加非交互已覆盖；每多一门都是一份永久兼容承诺，等有具体消费者再开。</p>
+  <p><strong>触发条件：</strong>编辑器集成需求出现时评估 ACP；批量编排需求出现时评估 MCP server；IM 需求出现时按 5.3 的聊天平台形态接入。三者独立评估、独立触发。</p>
+  <p><strong>落点：</strong><code>cmd/olympus</code>（非交互入口，复用 <code>internal/server</code> 内核）。</p>
+</aside>
+
+<div class="recap" id="sec-5-13-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>接入面是金字塔：非交互家家有，塔尖按战略取舍；每层一份永久兼容责任。</li>
+    <li>所有门共用同一套会话与事件语义，桥接只是换信封——这也是前十二节统一建模的回报。</li>
+    <li>olympus 一期只开 HTTP API 加非交互两扇门，其余按真实消费者逐个评估。</li>
+  </ol>
+  <p class="next">第5章到此完结：一条消息从表示、流动、存储、改写走到计量与对外，落盘记录始终是唯一真相。回到本章决策汇总，十三个小章的取舍一览无余。</p>
+</div>
+
+</main>
+
+<aside class="side-toc" aria-label="本页大纲">
+  <p class="side-toc-heading">本页大纲</p>
+  <ol>
+    <li><a href="#sec-5-13-why"><span class="n">01</span>问题</a></li>
+    <li><a href="#fig-5-13-1"><span class="n">02</span>一图看懂</a></li>
+    <li><a href="#sec-5-13-how"><span class="n">03</span>各家怎么做</a></li>
+    <li class="sub"><a href="#sec-5-13-how-1">全家桶 hermes</a></li>
+    <li class="sub"><a href="#sec-5-13-how-2">关键两三个 opencode codex pi</a></li>
+    <li class="sub"><a href="#sec-5-13-how-3">约束在进程模型 ZCode</a></li>
+    <li><a href="#sec-5-13-tradeoff"><span class="n">04</span>取舍对比</a></li>
+    <li><a href="#sec-5-13-decision"><span class="n">05</span>olympus 决策</a></li>
+  </ol>
+</aside>
+</div>
+
+<nav class="pager">
+  <a class="pager-card" href="05-12-hooks.html">
+    <span class="dir">← 上一节</span>
+    <span class="name">5.12 · 扩展能不能改消息</span>
+  </a>
+  <a class="pager-card is-next" href="05-messages.html#decisions">
+    <span class="dir">本章完 →</span>
+    <span class="name">本章决策汇总</span>
+  </a>
+</nav>
+
+<footer class="footer">
+  <span>Agent 内核拆解 · 源码学习笔记</span>
+  <span>数据快照 2026-12-19 · 基于本地克隆仓库实测</span>
+</footer>
+
+<script>
+(function(){
+  var btn=document.getElementById('themeToggle');
+  btn.addEventListener('click',function(){
+    var root=document.documentElement;
+    var next=root.getAttribute('data-theme')==='dark'?'light':'dark';
+    root.setAttribute('data-theme',next);
+    try{localStorage.setItem('agent-notes-theme',next)}catch(e){}
+  });
+})();
+</script>
+</body>
+</html>

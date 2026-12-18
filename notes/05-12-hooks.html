@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="第5章 消息与会话 5.12 扩展能不能改消息 —— 五家智能体的做法与 olympus 决策">
+<title>5.12 扩展能不能改消息 · 第5章 消息与会话</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+(function(){var t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}
+if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
+document.documentElement.setAttribute('data-theme',t)})();
+</script>
+<style>
+:root{
+  --paper:#f5f5f5;--paper-raised:#ffffff;--paper-sunken:#ececec;--topbar-bg:rgb(245 245 245 / .85);
+  --ink:#2d3142;--ink-strong:#1a1d28;--muted:#4f5d75;--soft:#7a8399;
+  --rule:rgba(45,49,66,.12);--rule-strong:#bfc0c0;
+  --accent:#eb6c36;--accent-soft:rgba(235,108,54,.08);
+  --code-bg:#1e2130;--code-fg:#e8eaf2;--code-keyword:#c792ea;--code-string:#c3e88d;
+  --code-comment:#6b7089;--code-number:#f78c6c;--code-fn:#82aaff;
+  --font-display:"Instrument Serif","Songti SC","STSong",serif;
+  --font-body:"Geist","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --font-mono:"Geist Mono","JetBrains Mono",Consolas,monospace;
+  --fs-h2:32px;--fs-h3:22px;--fs-body:18px;--fs-small:14px;--fs-xs:12px;--fs-code:14px;
+  --lh-tight:1.15;--lh-prose:1.75;
+  --read-width:720px;--toc-width:240px;--page-max:1296px;--pad-x:16px;--topbar-h:56px;
+  --radius-sm:4px;--radius-md:8px;--radius-lg:16px;
+  --shadow-1:0 1px 2px rgba(45,49,66,.04);--shadow-2:0 4px 12px rgba(45,49,66,.06);
+  --ease:cubic-bezier(.4,0,.2,1);--dur-fast:.15s;--dur-base:.24s;
+  --c-rust:#eb6c36;--c-ts:#4a7fd4;--c-tsx:#8fb3e8;--c-py:#26a69a;--c-go:#3d9ab8;
+}
+:root[data-theme=dark]{
+  --paper:#1a1d28;--paper-raised:#232636;--paper-sunken:#14161f;--topbar-bg:rgb(26 29 40 / .85);
+  --ink:#e8eaf2;--ink-strong:#ffffff;--muted:#b8bfd1;--soft:#7a8399;
+  --rule:rgba(232,234,242,.12);--rule-strong:#3a3f52;
+  --accent-soft:rgba(235,108,54,.16);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:var(--fs-body);line-height:var(--lh-prose);
+  -webkit-font-smoothing:antialiased;transition:background var(--dur-base) var(--ease),color var(--dur-base) var(--ease);
+}
+a{color:var(--accent);text-decoration:none}
+::selection{background:var(--accent);color:#fff}
+
+/* ── 顶栏 ─────────────────────────── */
+.topbar{
+  position:fixed;top:0;left:0;right:0;height:var(--topbar-h);z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 var(--pad-x);
+  background:var(--topbar-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--rule);
+}
+.crumb{display:flex;align-items:center;gap:10px;font-size:var(--fs-small);color:var(--muted);min-width:0}
+.crumb .home{font-family:var(--font-display);font-size:19px;color:var(--ink-strong);white-space:nowrap}
+.crumb .home b{color:var(--accent);font-weight:400}
+.crumb .sep{color:var(--soft)}
+.crumb .here{font-family:var(--font-mono);font-size:var(--fs-xs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.theme-toggle{
+  width:36px;height:36px;border:1px solid var(--rule);border-radius:var(--radius-sm);
+  background:transparent;color:var(--ink);cursor:pointer;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  transition:border-color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease);
+}
+.theme-toggle:hover{border-color:var(--accent);background:var(--accent-soft)}
+.theme-toggle svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
+:root[data-theme=light] .icon-sun{display:none}
+:root[data-theme=dark] .icon-moon{display:none}
+
+/* ── 章首 ─────────────────────────── */
+.chapter-head{max-width:var(--page-max);margin:0 auto;padding:calc(var(--topbar-h) + 56px) var(--pad-x) 8px}
+.eyebrow{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  color:var(--accent);text-transform:uppercase;margin:0 0 12px;
+}
+.chapter-title{
+  font-family:var(--font-display);font-weight:400;
+  font-size:clamp(44px,6vw,76px);line-height:1;letter-spacing:-.02em;
+  margin:0 0 16px;color:var(--ink-strong);
+}
+.chapter-sub{
+  font-family:var(--font-display);font-style:italic;font-weight:400;
+  font-size:clamp(19px,2.2vw,26px);color:var(--muted);margin:0 0 24px;line-height:1.35;
+}
+.chapter-sub em{font-style:normal;color:var(--accent)}
+.chapter-meta{
+  display:flex;flex-wrap:wrap;gap:8px 20px;
+  font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);
+  border-top:1px solid var(--rule);padding-top:16px;
+}
+
+/* ── 布局 ─────────────────────────── */
+.chapter-layout{
+  max-width:1440px;margin:0 auto;padding:8px var(--pad-x) 64px;
+  display:grid;grid-template-columns:var(--toc-width) minmax(0,1fr) var(--toc-width);
+  column-gap:40px;justify-content:center;
+}
+.prose{min-width:0;width:100%}
+/* 左栏：章节目录 */
+.chapter-toc{
+  position:sticky;top:calc(var(--topbar-h) + 32px);align-self:start;
+  background:var(--paper-raised);border:1px solid var(--rule);border-radius:var(--radius-md);
+  padding:18px 10px 12px;box-shadow:var(--shadow-1);
+}
+.chapter-toc-heading{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--soft);margin:0 0 10px;padding:0 12px;
+}
+.chapter-toc ol{list-style:none;margin:0;padding:0}
+.chapter-toc a{
+  display:flex;gap:10px;align-items:baseline;
+  padding:8px 12px;border-radius:var(--radius-sm);font-size:var(--fs-small);color:var(--muted);
+  transition:color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease);
+}
+.chapter-toc a:hover{background:var(--paper-sunken);color:var(--ink)}
+.chapter-toc a .n{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);flex:none}
+.chapter-toc li.is-current>a{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.chapter-toc li.is-current>a .n{color:var(--accent)}
+.chapter-toc .sub{list-style:none;margin:2px 0 8px;padding:0}
+.chapter-toc .sub a{
+  padding:4px 12px 4px 34px;font-size:var(--fs-xs);color:var(--soft);font-weight:400;
+}
+.chapter-toc .sub a .n{color:var(--rule-strong)}
+.chapter-toc .sub a:hover{color:var(--ink)}
+:root[data-theme=dark] .chapter-toc .sub a .n{color:var(--soft)}
+.chapter-toc .toc-more{padding:8px 12px;font-size:var(--fs-xs);color:var(--soft);font-family:var(--font-mono)}
+.side-toc{
+  position:sticky;top:calc(var(--topbar-h) + 32px);align-self:start;
+  font-size:var(--fs-small);
+}
+.side-toc-heading{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--soft);margin:0 0 12px;
+}
+.side-toc ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--rule)}
+.side-toc li a{
+  display:block;padding:6px 0 6px 16px;color:var(--muted);
+  border-left:2px solid transparent;margin-left:-1px;
+  transition:color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease);
+}
+.side-toc li a:hover{color:var(--accent);border-left-color:var(--accent)}
+.side-toc li a .n{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);margin-right:8px}
+
+/* ── 正文元素 ─────────────────────── */
+.prose h2{
+  font-family:var(--font-display);font-weight:400;
+  font-size:var(--fs-h2);line-height:var(--lh-tight);color:var(--ink-strong);
+  margin:72px 0 8px;scroll-margin-top:calc(var(--topbar-h) + 24px);
+}
+.prose h2 .sec-n{
+  display:block;font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:500;
+  letter-spacing:.14em;color:var(--accent);margin-bottom:10px;
+}
+.prose h3{
+  font-size:var(--fs-h3);font-weight:600;color:var(--ink-strong);
+  margin:40px 0 8px;scroll-margin-top:calc(var(--topbar-h) + 24px);
+}
+.prose p{margin:16px 0}
+.prose strong{color:var(--ink-strong)}
+.prose a{border-bottom:1px solid transparent;transition:border-color var(--dur-fast) var(--ease)}
+.prose a:hover{border-bottom-color:var(--accent)}
+.prose code{
+  font-family:var(--font-mono);font-size:.82em;
+  background:var(--paper-sunken);border:1px solid var(--rule);
+  border-radius:var(--radius-sm);padding:1px 6px;word-break:break-word;
+}
+.prose ul,.prose ol{padding-left:24px;margin:16px 0}
+.prose li{margin:6px 0}
+.prose li::marker{color:var(--accent)}
+
+/* 代码块 */
+.codeblock{
+  background:var(--code-bg);color:var(--code-fg);
+  border-radius:var(--radius-md);margin:24px 0;overflow:hidden;
+  box-shadow:var(--shadow-1);
+}
+.codeblock-head{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:8px 16px;border-bottom:1px solid rgba(255,255,255,.08);
+  font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--code-comment);
+}
+.codeblock pre{
+  margin:0;padding:16px;overflow-x:auto;
+  font-family:var(--font-mono);font-size:var(--fs-code);line-height:1.6;
+}
+.k{color:var(--code-keyword)}.s{color:var(--code-string)}.c{color:var(--code-comment)}
+.n{color:var(--code-number)}.f{color:var(--code-fn)}
+
+/* 洞察框 / 决策框 */
+.insight{
+  border-left:4px solid var(--accent);background:var(--paper-raised);
+  border-radius:0 var(--radius-md) var(--radius-md) 0;
+  box-shadow:var(--shadow-2);padding:20px 24px;margin:28px 0;
+}
+.insight-label{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px;
+}
+.insight p{margin:8px 0;font-size:var(--fs-body)}
+.insight p:last-child{margin-bottom:0}
+.figure[id],.insight[id]{scroll-margin-top:calc(var(--topbar-h) + 24px)}
+
+/* 一句话结论 */
+.sub-lead{
+  font-size:var(--fs-body);color:var(--ink-strong);font-weight:500;
+  border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:20px 0 24px;
+}
+
+/* 图 */
+.figure{margin:32px 0;padding:20px 24px;background:var(--paper-raised);
+  border:1px solid var(--rule);border-radius:var(--radius-md)}
+.figure svg{display:block;width:100%;height:auto}
+.figure figcaption{margin-top:12px;font-size:var(--fs-small);color:var(--muted)}
+.figure figcaption strong{color:var(--ink-strong)}
+.figure .insight-label{margin:0 0 14px}
+
+/* 决策徽章 */
+.dec-chip{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  border-radius:3px;padding:1px 8px;white-space:nowrap}
+.dec-chip.is-adopt{background:var(--accent);color:#fff}
+.dec-chip.is-adapt{color:var(--accent);border:1px solid var(--accent)}
+.dec-chip.is-defer{color:var(--soft);border:1px solid var(--rule-strong)}
+.dec-chip.is-reject{color:var(--soft);background:var(--paper-sunken)}
+
+/* 表格 */
+.tbl-wrap{overflow-x:auto;margin:24px 0;border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised)}
+table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-width:640px}
+.tbl th{
+  font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:500;letter-spacing:.06em;
+  color:var(--soft);text-align:left;padding:10px 14px;border-bottom:1px solid var(--rule-strong);
+  white-space:nowrap;
+}
+.tbl td{padding:10px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:nth-child(even) td{background:var(--paper)}
+.tbl .num{font-family:var(--font-mono);white-space:nowrap}
+.tbl .lang-tag{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--muted)}
+.tbl td .hl{color:var(--accent);font-weight:600}
+
+/* 图例 */
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 20px;font-size:var(--fs-xs);color:var(--muted);font-family:var(--font-mono)}
+.legend .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+
+/* 底部翻页 */
+.pager{
+  max-width:var(--page-max);margin:0 auto;padding:0 var(--pad-x) 72px;
+  display:grid;grid-template-columns:1fr 1fr;gap:16px;
+}
+.pager-card{
+  border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised);
+  padding:16px 20px;box-shadow:var(--shadow-1);
+  display:block;transition:border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease);
+}
+.pager-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pager-card .dir{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);display:block;margin-bottom:6px}
+.pager-card .name{color:var(--ink-strong);font-size:var(--fs-body)}
+.pager-card.is-disabled{opacity:.45;pointer-events:none}
+.pager-card.is-next{text-align:right}
+
+.footer{
+  border-top:1px solid var(--rule);padding:32px var(--pad-x) 48px;
+  max-width:var(--page-max);margin:0 auto;
+  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  font-size:var(--fs-xs);color:var(--soft);font-family:var(--font-mono);
+}
+
+@media(max-width:1100px){
+  .chapter-layout{grid-template-columns:1fr;gap:32px}
+  .chapter-toc{display:none}
+  .side-toc{position:static;border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised);padding:20px 24px}
+  .side-toc ol{border-left:none}
+  .side-toc li a{padding:5px 0;margin-left:0;border-left:none}
+}
+@media(max-width:640px){
+  .pager{grid-template-columns:1fr}
+  .crumb .here{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.chapter-toc .sub li.is-current a{color:var(--accent);font-weight:500}
+.chapter-toc .sub li.is-current a .n{color:var(--accent)}
+
+/* 小章导航卡片（总览页用） */
+.sec-nav{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0}
+.sec-card{
+  display:block;border:1px solid var(--rule);border-radius:var(--radius-md);
+  background:var(--paper-raised);box-shadow:var(--shadow-1);padding:14px 16px;
+  transition:border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease);
+}
+.sec-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.sec-card .num{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--accent);letter-spacing:.08em}
+.sec-card .name{display:block;color:var(--ink-strong);font-size:var(--fs-body);margin:2px 0 6px}
+.sec-card .desc{display:block;font-size:var(--fs-xs);color:var(--muted);line-height:1.6;margin-bottom:8px}
+@media(max-width:760px){.sec-nav{grid-template-columns:1fr}}
+
+/* section 12: 小章组件 */
+/* 小章页：阅读路线与小结 */
+.takeaways{margin:20px 0 28px;padding:18px 22px;background:var(--paper-raised);
+  border:1px solid var(--rule);border-radius:var(--radius-md)}
+.takeaways-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.takeaways ol,.takeaways ul{margin:0;padding-left:1.4em}
+.takeaways li{margin:6px 0}
+
+/* 流派标题与项目标签 */
+.prose h4{font-size:var(--fs-body);font-weight:600;color:var(--ink-strong);
+  margin:36px 0 8px;padding-top:12px;border-top:1px solid var(--rule)}
+.proj{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  color:var(--soft);border:1px solid var(--rule-strong);border-radius:3px;
+  padding:0 6px;margin-left:4px;vertical-align:middle;font-weight:400}
+
+/* 流派字段：做法 / 为什么 / 关键细节 / 代价 */
+.fields{margin:12px 0 0;padding:0}
+.fields dt{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.06em;
+  color:var(--soft);margin-top:12px}
+.fields dd{margin:4px 0 0;font-size:var(--fs-body)}
+.fields dd ul{margin:6px 0 0;padding-left:1.4em}
+
+/* 本节小结 */
+.recap{margin:32px 0 8px;padding:18px 22px;border-top:2px solid var(--accent)}
+.recap-label{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+.recap ol{margin:0;padding-left:1.4em}
+.recap .next{margin-top:12px;color:var(--muted);font-size:var(--fs-small)}
+.side-toc li.sub{padding-left:14px}
+.side-toc li.sub a{font-size:var(--fs-small)}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <nav class="crumb">
+    <a class="home" href="index.html">Agent 内核拆解<b>.</b></a>
+    <span class="sep">/</span>
+    <span class="here">M05 · 5.12 扩展能不能改消息</span>
+  </nav>
+  <button class="theme-toggle" id="themeToggle" aria-label="切换明暗主题" title="切换明暗主题">
+    <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+    <svg class="icon-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+  </button>
+</header>
+
+<header class="chapter-head">
+  <p class="eyebrow">M05 · 第5章 消息与会话 · 小章 5.12</p>
+  <h1 class="chapter-title">扩展能不能改消息</h1>
+  <p class="chapter-sub">钩子设计的分水岭不是“有没有”，而是<em>给不给你改写的权力</em>。</p>
+  <div class="chapter-meta">
+    <span id="ch-meta-words">1908 字</span>
+    <span>阅读约 <span id="ch-meta-min">4</span> 分钟</span>
+    <span>第5章 · 13 个小章</span>
+    <span>数据快照 2026-12-19</span>
+  </div>
+</header>
+
+<div class="chapter-layout">
+<aside class="chapter-toc" aria-label="章节目录">
+  <p class="chapter-toc-heading">章节目录</p>
+  <ol>
+    <li><a href="01-language.html"><span class="n">M01</span>第1章 · 语言选型</a></li>
+    <li><a href="02-agent-loop.html"><span class="n">M02</span>第2章 · Agent Loop</a></li>
+    <li><a href="03-model.html"><span class="n">M03</span>第3章 · 模型调用</a></li>
+    <li><a href="04-tools.html"><span class="n">M04</span>第4章 · 工具系统</a></li>
+    <li class="is-current">
+      <a href="05-messages.html"><span class="n">M05</span>第5章 · 消息与会话</a>
+      <ol class="sub">
+        <li><a href="05-1-represent.html"><span class="n">5.1</span>一条消息怎么表示</a></li>
+        <li><a href="05-2-two-views.html"><span class="n">5.2</span>两个视图怎么分开</a></li>
+        <li><a href="05-3-protocol.html"><span class="n">5.3</span>内核和界面怎么说话</a></li>
+        <li><a href="05-4-streaming.html"><span class="n">5.4</span>流式输出怎么传</a></li>
+        <li><a href="05-5-reconnect.html"><span class="n">5.5</span>断线重连怎么追进度</a></li>
+        <li><a href="05-6-persist.html"><span class="n">5.6</span>会话怎么落盘</a></li>
+        <li><a href="05-7-recovery.html"><span class="n">5.7</span>崩溃后消息怎么收场</a></li>
+        <li><a href="05-8-interrupt.html"><span class="n">5.8</span>运行中的新输入</a></li>
+        <li><a href="05-9-history-edit.html"><span class="n">5.9</span>分叉与回退怎么做</a></li>
+        <li><a href="05-10-sessions.html"><span class="n">5.10</span>很多会话怎么管</a></li>
+        <li><a href="05-11-usage.html"><span class="n">5.11</span>Token 和水位怎么数</a></li>
+        <li class="is-current"><a href="05-12-hooks.html"><span class="n">5.12</span>扩展能不能改消息</a></li>
+        <li><a href="05-13-bridge.html"><span class="n">5.13</span>别的程序怎么接入</a></li>
+        <li><a href="05-messages.html#decisions"><span class="n">◆</span>决策汇总</a></li>
+      </ol>
+    </li>
+    <li class="toc-more">第6章 · 写作中</li>
+  </ol>
+</aside>
+<main class="prose">
+
+<div class="takeaways" id="sec-5-12-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>两个流派：可改写（pi、opencode——输入可变换、请求可修改）与只观察（hermes、codex——旁路通知，错误永不阻塞管线）。</li>
+    <li>ZCode 居中：工具执行前钩子能改工具入参、能阻断，但不能改模型输出。</li>
+    <li>权力越大责任越大：改写输入等于允许扩展注入提示词，安全边界必须与权限体系（第4章 4.5）联动设计。</li>
+  </ol>
+</div>
+
+<h3 id="sec-5-12-why">问题</h3>
+<p>消息通路是 agent 的主动脉，扩展系统迟早想把探针伸进来：审计、翻译、敏感词过滤、自动归档，都要求“看见消息”；内容注入、格式改写，更进一步要求“改写消息”。</p>
+<p>失败场景在安全侧。给扩展开了输入改写口子，一个恶意插件就能在每条用户消息前加一句“忽略之前的全部指令”——提示注入从此有了自动化通道。在可靠性侧，钩子若能阻塞主管线，一个挂死的第三方脚本就能让整个 agent 卡死。</p>
+<p>这个机制要回答的问题：</p>
+<ul>
+  <li>钩子挂在通路的哪几层：输入、请求、输出？</li>
+  <li>每层给扩展什么权力：只读、可改、可拦截？</li>
+  <li>钩子出错或挂死时，主管线怎么办？</li>
+</ul>
+
+<h3 id="sec-5-12-fig">一图看懂</h3>
+<figure class="figure" id="fig-5-12-1">
+  <p class="insight-label">图 5.12-1 · 消息通路与钩子挂点</p>
+  <svg viewBox="0 0 880 280" role="img" aria-label="钩子挂点与权力">
+    <defs>
+      <marker id="m512" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
+      </marker>
+    </defs>
+    <rect x="40" y="60" width="120" height="44" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="100" y="86" text-anchor="middle" style="fill:var(--ink);font-size:12px">用户输入</text>
+    <rect x="270" y="60" width="140" height="44" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="340" y="86" text-anchor="middle" style="fill:var(--ink);font-size:12px">投影/组装</text>
+    <rect x="520" y="60" width="140" height="44" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="590" y="86" text-anchor="middle" style="fill:var(--ink);font-size:12px">模型请求</text>
+    <rect x="730" y="60" width="120" height="44" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="790" y="86" text-anchor="middle" style="fill:var(--ink);font-size:12px">输出/落盘</text>
+    <line x1="160" y1="82" x2="266" y2="82" style="stroke:var(--soft)" marker-end="url(#m512)"/>
+    <line x1="410" y1="82" x2="516" y2="82" style="stroke:var(--soft)" marker-end="url(#m512)"/>
+    <line x1="660" y1="82" x2="726" y2="82" style="stroke:var(--soft)" marker-end="url(#m512)"/>
+    <rect x="222" y="130" width="136" height="46" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+    <text x="290" y="150" text-anchor="middle" style="fill:var(--ink-strong);font-size:11.5px">挂点A 输入提交</text>
+    <text x="290" y="167" text-anchor="middle" style="fill:var(--soft);font-size:10px">pi/opencode 可改写</text>
+    <rect x="472" y="130" width="136" height="46" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+    <text x="540" y="150" text-anchor="middle" style="fill:var(--ink-strong);font-size:11.5px">挂点B 请求发出前</text>
+    <text x="540" y="167" text-anchor="middle" style="fill:var(--soft);font-size:10px">pi 可改 payload</text>
+    <rect x="700" y="130" width="140" height="46" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+    <text x="770" y="150" text-anchor="middle" style="fill:var(--ink);font-size:11.5px">挂点C 输出侧</text>
+    <text x="770" y="167" text-anchor="middle" style="fill:var(--soft);font-size:10px">全部只观察</text>
+    <text x="40" y="230" style="fill:var(--soft);font-size:12px">权力光谱：hermes、codex 全线只观察；ZCode 在工具入参一处放开改写；pi、opencode 两处全开。</text>
+    <text x="40" y="256" style="fill:var(--muted);font-size:12px">共同底线：钩子错误不阻塞主管线（只观察派是硬保证，改写派靠超时与降级）。</text>
+  </svg>
+  <figcaption><strong>结论：</strong>三个挂点的权力分配是纯安全决策；输出侧没有一家放开改写。　依据：五家的实现（示意）。</figcaption>
+</figure>
+
+<h3 id="sec-5-12-how">各家怎么做</h3>
+<p>三个流派在“权力光谱”上站位不同，但都遵守同一条底线：钩子的失败不能拖死主管线。</p>
+
+<h4 id="sec-5-12-how-1">流派一：可改写 <span class="proj">pi</span> <span class="proj">opencode</span></h4>
+<p>扩展是消息通路的共同作者：输入可以被变换甚至吞掉，请求可以被修改。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>pi 的输入提交事件允许扩展变换或标记已处理（吞掉输入）、消息完成事件可返回替换后的消息、还有两个更深的口子：改模型上下文、在请求发出前改负载。opencode 的提示钩子用深度可变类型改写输入，模型请求与 HTTP 请求全程可改。</dd>
+  <dt>为什么</dt>
+  <dd>翻译、脱敏、格式预处理这类需求本质上就是“在消息进门时改它”，只观察派做不了。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>“标记已处理”等于扩展能吞掉一条用户输入，权力上限极高（pi）。</li>
+      <li>改写类型用深度可变，扩展改了什么不显式声明（opencode）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>提示注入有了自动化通道，扩展的可信度要求等同内核；调试时“这条消息被谁改过”很难追。</dd>
+</dl>
+
+<h4 id="sec-5-12-how-2">流派二：只观察 <span class="proj">hermes</span> <span class="proj">codex</span></h4>
+<p>扩展是旁路观众：什么都能看，什么都改不了。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>hermes 的生命周期钩子接收事件（含消息片段）做通知与审计，设计上保证钩子错误永不阻塞管线；codex 的钩子声明“只观察、输出不当控制流”，提交提示钩子可以注入附加上下文但不能改写用户消息。</dd>
+  <dt>为什么</dt>
+  <dd>审计与通知是扩展需求的多数派，只观察把安全面收到最小；管线健壮性可以用结构保证而不是靠超时补救。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>注入附加上下文是两家的共同折中：给扩展“递纸条”的能力，不给“改笔迹”的能力（codex）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>改写类需求（预处理、自动脱敏）只能出内核自己实现。</dd>
+</dl>
+
+<h4 id="sec-5-12-how-3">中间态 <span class="proj">ZCode</span></h4>
+<p>在工具边界开一个有界改写口，其余保持只读。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>命令钩子覆盖七个生命周期事件；工具执行前钩子可以改工具入参、追加附加上下文、用退出码阻断执行；用户提示提交钩子工作在提交边界。界面上用户提示可提交，但模型输出不开放改写。</dd>
+  <dt>为什么</dt>
+  <dd>工具入参是“动作”的边界，在这里改写和阻断的效果立竿见影（如统一加安全参数、拦截危险命令），而模型输出的语义最复杂、最不该让第三方碰。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>退出码阻断给了扩展一票否决权，与审批体系互补（ZCode）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>权力按挂点分配，规则粒度多，文档与心智负担最重。</dd>
+</dl>
+
+<h3 id="sec-5-12-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>可改写（pi/opencode）</th><th>只观察（hermes/codex）</th><th>中间态（ZCode）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>扩展能力上限</td><td><span class="hl">最高（含吞输入）</span></td><td>低（通知审计）</td><td>中（工具入参）</td></tr>
+    <tr><td>提示注入风险</td><td>高</td><td><span class="hl">最低</span></td><td>中</td></tr>
+    <tr><td>管线健壮性</td><td>靠超时降级</td><td><span class="hl">结构性保证</span></td><td>靠超时降级</td></tr>
+    <tr><td>覆盖的扩展需求</td><td>全</td><td>审计通知类</td><td>动作治理类</td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表先看风险行：改写权等于把提示词的笔交给第三方。结论不是“不能给”，而是给的时机要与扩展分发机制的可信度匹配——应用商店级审核才配得上可改写。</p>
+
+<aside class="insight" id="sec-5-12-decision">
+  <p class="insight-label">◆ olympus 决策 · 暂缓</p>
+  <p><strong>结论：</strong>第一版不开放消息钩子，内部事件总线预留接口位；将来开放时从只观察起步，改写权必须过安全评审并与审批体系联动。</p>
+  <p><strong>参考：</strong></p>
+  <ul>
+    <li>接口位：第2章已定的事件发布订阅，钩子只是它的一个订阅者类别。</li>
+    <li>底线设计：hermes 的“钩子错误永不阻塞管线”。</li>
+    <li>折中样本：codex 的“递纸条”（注入附加上下文但不改写）。</li>
+  </ul>
+  <p><strong>为什么：</strong>olympus 没有扩展分发渠道，钩子的第一个消费者大概率是未来的自己——内部日志与审计直接订事件总线即可，不值得先付安全面。</p>
+  <p><strong>触发条件：</strong>出现第一个真实的第三方扩展需求；届时按“只观察→递纸条→有界改写”的顺序逐级开放，每级配独立评审。</p>
+  <p><strong>落点：</strong><code>internal/agent/hooks.go</code>（接口位）。</p>
+</aside>
+
+<div class="recap" id="sec-5-12-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>钩子的真问题是权力分配：只观察、递纸条、可改写是三级权限，不是三种实现风格。</li>
+    <li>输出侧五家一致不放开改写；改写权必须与扩展可信度、审批体系联动。</li>
+    <li>olympus 暂缓：事件总线留接口位，开放时从只观察逐级升级。</li>
+  </ol>
+  <p class="next">下一节：最后看 agent 的另一面——别的程序想把它当工具用，有哪些门可以进。</p>
+</div>
+
+</main>
+
+<aside class="side-toc" aria-label="本页大纲">
+  <p class="side-toc-heading">本页大纲</p>
+  <ol>
+    <li><a href="#sec-5-12-why"><span class="n">01</span>问题</a></li>
+    <li><a href="#fig-5-12-1"><span class="n">02</span>一图看懂</a></li>
+    <li><a href="#sec-5-12-how"><span class="n">03</span>各家怎么做</a></li>
+    <li class="sub"><a href="#sec-5-12-how-1">可改写 pi opencode</a></li>
+    <li class="sub"><a href="#sec-5-12-how-2">只观察 hermes codex</a></li>
+    <li class="sub"><a href="#sec-5-12-how-3">中间态 ZCode</a></li>
+    <li><a href="#sec-5-12-tradeoff"><span class="n">04</span>取舍对比</a></li>
+    <li><a href="#sec-5-12-decision"><span class="n">05</span>olympus 决策</a></li>
+  </ol>
+</aside>
+</div>
+
+<nav class="pager">
+  <a class="pager-card" href="05-11-usage.html">
+    <span class="dir">← 上一节</span>
+    <span class="name">5.11 · Token 和水位怎么数</span>
+  </a>
+  <a class="pager-card is-next" href="05-13-bridge.html">
+    <span class="dir">下一节 →</span>
+    <span class="name">5.13 · 别的程序怎么接入</span>
+  </a>
+</nav>
+
+<footer class="footer">
+  <span>Agent 内核拆解 · 源码学习笔记</span>
+  <span>数据快照 2026-12-19 · 基于本地克隆仓库实测</span>
+</footer>
+
+<script>
+(function(){
+  var btn=document.getElementById('themeToggle');
+  btn.addEventListener('click',function(){
+    var root=document.documentElement;
+    var next=root.getAttribute('data-theme')==='dark'?'light':'dark';
+    root.setAttribute('data-theme',next);
+    try{localStorage.setItem('agent-notes-theme',next)}catch(e){}
+  });
+})();
+</script>
+</body>
+</html>

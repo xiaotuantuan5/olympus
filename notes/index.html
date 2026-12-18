@@ -286,11 +286,17 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
       </a>
       <a class="toc-row" href="04-tools.html">
         <span class="toc-num">M04</span>
-        <span class="toc-title">第4章：工具系统 —— 给模型一双手，再给它戴上手套<span class="toc-badge-new">NEW</span><br>
+        <span class="toc-title">第4章：工具系统 —— 给模型一双手，再给它戴上手套<br>
           <span class="toc-sub">17 个小章：9 个讲调用生命周期机制（目录、校验、审批、沙箱、调度、截断），8 个逐工具深挖（读文件、改文件、搜索、Web、shell、计划、子代理、描述写法）</span></span>
-        <span class="toc-meta" id="ch4-words">41683 字</span>
+        <span class="toc-meta" id="ch4-words">41831 字</span>
       </a>
-      <div class="index-more"><span class="dots">···</span> 后续章节写作中：上下文工程、会话管理，持续更新</div>
+      <a class="toc-row" href="05-messages.html">
+        <span class="toc-num">M05</span>
+        <span class="toc-title">第5章：消息与会话 —— 落盘的记录是唯一真相<span class="toc-badge-new">NEW</span><br>
+          <span class="toc-sub">13 个小章跟一条消息走完一生：表示、流动、存储、改写、计量；协议选型 HTTP+SSE、存储 SQLite、回退树形指针</span></span>
+        <span class="toc-meta" id="ch5-words">29667 字</span>
+      </a>
+      <div class="index-more"><span class="dots">···</span> 后续章节写作中：上下文工程，持续更新</div>
     </div>
   </section>
 
@@ -339,8 +345,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
         <tr>
           <td class="num"><a href="04-6-sandbox.html">4.6</a></td>
           <td>沙箱</td>
-          <td>审批管要不要跑、沙箱管能碰什么；服务端形态用容器隔离顶</td>
-          <td><span class="dec-chip is-defer">暂缓</span></td>
+          <td>审批管要不要跑、沙箱管能碰什么；第一版不做沙箱，审批顶替</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
         </tr>
         <tr>
           <td class="num"><a href="04-7-scheduler.html">4.7</a></td>
@@ -407,6 +413,84 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
           <td>工具描述的写法</td>
           <td>82 到 1494 字符差 18 倍；教学走三通道；每条动态内容都在跟缓存作对</td>
           <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="05-1-represent.html">5.1</a></td>
+          <td>一条消息怎么表示</td>
+          <td>两套模型各读各的 vs 一份记录多投影；wire 自包含让协议加字段不炸旧前端</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="05-2-two-views.html">5.2</a></td>
+          <td>两个视图怎么分开</td>
+          <td>落盘记录是唯一真相，模型走投影管道读裁剪视图；ZCode 五档判据最显式</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="05-3-protocol.html">5.3</a></td>
+          <td>内核和界面怎么说话</td>
+          <td>命令下行、事件上行二分不变；olympus 选 HTTP+SSE，schema 单源生成两端类型</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="05-4-streaming.html">5.4</a></td>
+          <td>流式输出怎么传</td>
+          <td>增量按 messageId+contentIndex+kind 寻址；半截参数是字符串累积；服务端 16ms 合批</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="05-5-reconnect.html">5.5</a></td>
+          <td>断线重连怎么追进度</td>
+          <td>不补发加重读对齐起步，事件带 seq/epoch 预留；快照/续传双模等远程需求</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="05-6-persist.html">5.6</a></td>
+          <td>会话怎么落盘</td>
+          <td>SQLite WAL 单库加消息束事务；追加日志只在需要文件即会话时选</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="05-7-recovery.html">5.7</a></td>
+          <td>崩溃后消息怎么收场</td>
+          <td>完整才落盘加孤儿合成错误结果；预写声明是二期持久化执行的地基</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="05-8-interrupt.html">5.8</a></td>
+          <td>运行中的新输入</td>
+          <td>插话落 user 消息、排队不进模型、打断三件套收场；归宿与消化分层</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="05-9-history-edit.html">5.9</a></td>
+          <td>分叉与回退怎么做</td>
+          <td>树形 append-only：回退只是移动叶子指针，历史永不删；文件回滚独立决策</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="05-10-sessions.html">5.10</a></td>
+          <td>很多会话怎么管</td>
+          <td>绑目录/项目、标题三档、搜索分水岭是规模；分享必须先做脱敏投影</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="05-11-usage.html">5.11</a></td>
+          <td>Token 和水位怎么数</td>
+          <td>provider 用量为锚、估算只补差；水位条阈值联动压缩预警</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="05-12-hooks.html">5.12</a></td>
+          <td>扩展能不能改消息</td>
+          <td>只观察与可改写是权限级差，输出侧五家一致不放开；先留事件总线接口位</td>
+          <td><span class="dec-chip is-defer">暂缓</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="05-13-bridge.html">5.13</a></td>
+          <td>别的程序怎么接入</td>
+          <td>HTTP API 即 SDK 加一个非交互入口；ACP/MCP server/IM 等真实消费者</td>
+          <td><span class="dec-chip is-defer">暂缓</span></td>
         </tr>
 
       </tbody>

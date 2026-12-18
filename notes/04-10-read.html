@@ -388,7 +388,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
         <li><a href="04-tools.html#decisions"><span class="n">◆</span>决策汇总</a></li>
       </ol>
     </li>
-    <li class="toc-more">第5章 · 写作中</li>
+    <li><a href="05-messages.html"><span class="n">M05</span>第5章 · 消息与会话</a></li>
+    <li class="toc-more">第6章 · 写作中</li>
   </ol>
 </aside>
 <main class="prose">
@@ -562,7 +563,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
     <li>做：文本读取（行号、三重预算、截断横幅带 offset、同一视图的去重存根）。</li>
     <li>做：图片内联，加 5MB 和 2000px 的压缩。读取状态表（mtime 加 size）和同区域连读拦截。</li>
     <li>不做 PDF。触发条件是出现真实的 PDF 需求，届时先用 provider 原生直传，每次最多 10 页。</li>
-    <li>PDF 逐页渲染留到二期再议，因为依赖要进服务端镜像，需要过部署评审。notebook 不做。</li>
+    <li>PDF 逐页渲染留到二期再议，因为依赖会增大单二进制体积，需要过体积评审。notebook 不做。</li>
   </ul>
   <p><strong>落点：</strong><code>internal/tool/readfile.go</code>。</p>
 </aside>
