@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="第4章 工具系统 4.12 搜索工具 —— ripgrep 获取策略光谱、输出模式与零结果纠错">
+<title>搜索工具 · 第4章 工具系统</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+(function(){var t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}
+if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
+document.documentElement.setAttribute('data-theme',t)})();
+</script>
+<style>
+:root{
+  --paper:#f5f5f5;--paper-raised:#ffffff;--paper-sunken:#ececec;--topbar-bg:rgb(245 245 245 / .85);
+  --ink:#2d3142;--ink-strong:#1a1d28;--muted:#4f5d75;--soft:#7a8399;
+  --rule:rgba(45,49,66,.12);--rule-strong:#bfc0c0;
+  --accent:#eb6c36;--accent-soft:rgba(235,108,54,.08);
+  --code-bg:#1e2130;--code-fg:#e8eaf2;--code-keyword:#c792ea;--code-string:#c3e88d;
+  --code-comment:#6b7089;--code-number:#f78c6c;--code-fn:#82aaff;
+  --font-display:"Instrument Serif","Songti SC","STSong",serif;
+  --font-body:"Geist","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --font-mono:"Geist Mono","JetBrains Mono",Consolas,monospace;
+  --fs-h2:32px;--fs-h3:22px;--fs-body:18px;--fs-small:14px;--fs-xs:12px;--fs-code:14px;
+  --lh-tight:1.15;--lh-prose:1.75;
+  --read-width:720px;--toc-width:240px;--page-max:1296px;--pad-x:16px;--topbar-h:56px;
+  --radius-sm:4px;--radius-md:8px;--radius-lg:16px;
+  --shadow-1:0 1px 2px rgba(45,49,66,.04);--shadow-2:0 4px 12px rgba(45,49,66,.06);
+  --ease:cubic-bezier(.4,0,.2,1);--dur-fast:.15s;--dur-base:.24s;
+  --c-rust:#eb6c36;--c-ts:#4a7fd4;--c-tsx:#8fb3e8;--c-py:#26a69a;--c-go:#3d9ab8;
+}
+:root[data-theme=dark]{
+  --paper:#1a1d28;--paper-raised:#232636;--paper-sunken:#14161f;--topbar-bg:rgb(26 29 40 / .85);
+  --ink:#e8eaf2;--ink-strong:#ffffff;--muted:#b8bfd1;--soft:#7a8399;
+  --rule:rgba(232,234,242,.12);--rule-strong:#3a3f52;
+  --accent-soft:rgba(235,108,54,.16);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:var(--fs-body);line-height:var(--lh-prose);
+  -webkit-font-smoothing:antialiased;transition:background var(--dur-base) var(--ease),color var(--dur-base) var(--ease);
+}
+a{color:var(--accent);text-decoration:none}
+::selection{background:var(--accent);color:#fff}
+
+/* ── 顶栏 ─────────────────────────── */
+.topbar{
+  position:fixed;top:0;left:0;right:0;height:var(--topbar-h);z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 var(--pad-x);
+  background:var(--topbar-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--rule);
+}
+.crumb{display:flex;align-items:center;gap:10px;font-size:var(--fs-small);color:var(--muted);min-width:0}
+.crumb .home{font-family:var(--font-display);font-size:19px;color:var(--ink-strong);white-space:nowrap}
+.crumb .home b{color:var(--accent);font-weight:400}
+.crumb .sep{color:var(--soft)}
+.crumb .here{font-family:var(--font-mono);font-size:var(--fs-xs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.theme-toggle{
+  width:36px;height:36px;border:1px solid var(--rule);border-radius:var(--radius-sm);
+  background:transparent;color:var(--ink);cursor:pointer;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  transition:border-color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease);
+}
+.theme-toggle:hover{border-color:var(--accent);background:var(--accent-soft)}
+.theme-toggle svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
+:root[data-theme=light] .icon-sun{display:none}
+:root[data-theme=dark] .icon-moon{display:none}
+
+/* ── 章首 ─────────────────────────── */
+.chapter-head{max-width:var(--page-max);margin:0 auto;padding:calc(var(--topbar-h) + 56px) var(--pad-x) 8px}
+.eyebrow{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  color:var(--accent);text-transform:uppercase;margin:0 0 12px;
+}
+.chapter-title{
+  font-family:var(--font-display);font-weight:400;
+  font-size:clamp(44px,6vw,76px);line-height:1;letter-spacing:-.02em;
+  margin:0 0 16px;color:var(--ink-strong);
+}
+.chapter-sub{
+  font-family:var(--font-display);font-style:italic;font-weight:400;
+  font-size:clamp(19px,2.2vw,26px);color:var(--muted);margin:0 0 24px;line-height:1.35;
+}
+.chapter-sub em{font-style:normal;color:var(--accent)}
+.chapter-meta{
+  display:flex;flex-wrap:wrap;gap:8px 20px;
+  font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);
+  border-top:1px solid var(--rule);padding-top:16px;
+}
+
+/* ── 布局 ─────────────────────────── */
+.chapter-layout{
+  max-width:1440px;margin:0 auto;padding:8px var(--pad-x) 64px;
+  display:grid;grid-template-columns:var(--toc-width) minmax(0,1fr) var(--toc-width);
+  column-gap:40px;justify-content:center;
+}
+.prose{min-width:0;width:100%}
+/* 左栏：章节目录 */
+.chapter-toc{
+  position:sticky;top:calc(var(--topbar-h) + 32px);align-self:start;
+  background:var(--paper-raised);border:1px solid var(--rule);border-radius:var(--radius-md);
+  padding:18px 10px 12px;box-shadow:var(--shadow-1);
+}
+.chapter-toc-heading{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--soft);margin:0 0 10px;padding:0 12px;
+}
+.chapter-toc ol{list-style:none;margin:0;padding:0}
+.chapter-toc a{
+  display:flex;gap:10px;align-items:baseline;
+  padding:8px 12px;border-radius:var(--radius-sm);font-size:var(--fs-small);color:var(--muted);
+  transition:color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease);
+}
+.chapter-toc a:hover{background:var(--paper-sunken);color:var(--ink)}
+.chapter-toc a .n{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);flex:none}
+.chapter-toc li.is-current>a{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.chapter-toc li.is-current>a .n{color:var(--accent)}
+.chapter-toc .sub{list-style:none;margin:2px 0 8px;padding:0}
+.chapter-toc .sub a{
+  padding:4px 12px 4px 34px;font-size:var(--fs-xs);color:var(--soft);font-weight:400;
+}
+.chapter-toc .sub a .n{color:var(--rule-strong)}
+.chapter-toc .sub a:hover{color:var(--ink)}
+:root[data-theme=dark] .chapter-toc .sub a .n{color:var(--soft)}
+.chapter-toc .toc-more{padding:8px 12px;font-size:var(--fs-xs);color:var(--soft);font-family:var(--font-mono)}
+.side-toc{
+  position:sticky;top:calc(var(--topbar-h) + 32px);align-self:start;
+  font-size:var(--fs-small);
+}
+.side-toc-heading{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--soft);margin:0 0 12px;
+}
+.side-toc ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--rule)}
+.side-toc li a{
+  display:block;padding:6px 0 6px 16px;color:var(--muted);
+  border-left:2px solid transparent;margin-left:-1px;
+  transition:color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease);
+}
+.side-toc li a:hover{color:var(--accent);border-left-color:var(--accent)}
+.side-toc li a .n{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);margin-right:8px}
+
+/* ── 正文元素 ─────────────────────── */
+.prose h2{
+  font-family:var(--font-display);font-weight:400;
+  font-size:var(--fs-h2);line-height:var(--lh-tight);color:var(--ink-strong);
+  margin:72px 0 8px;scroll-margin-top:calc(var(--topbar-h) + 24px);
+}
+.prose h2 .sec-n{
+  display:block;font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:500;
+  letter-spacing:.14em;color:var(--accent);margin-bottom:10px;
+}
+.prose h3{
+  font-size:var(--fs-h3);font-weight:600;color:var(--ink-strong);
+  margin:40px 0 8px;scroll-margin-top:calc(var(--topbar-h) + 24px);
+}
+.prose p{margin:16px 0}
+.prose strong{color:var(--ink-strong)}
+.prose a{border-bottom:1px solid transparent;transition:border-color var(--dur-fast) var(--ease)}
+.prose a:hover{border-bottom-color:var(--accent)}
+.prose code{
+  font-family:var(--font-mono);font-size:.82em;
+  background:var(--paper-sunken);border:1px solid var(--rule);
+  border-radius:var(--radius-sm);padding:1px 6px;word-break:break-word;
+}
+.prose ul,.prose ol{padding-left:24px;margin:16px 0}
+.prose li{margin:6px 0}
+.prose li::marker{color:var(--accent)}
+
+/* 代码块 */
+.codeblock{
+  background:var(--code-bg);color:var(--code-fg);
+  border-radius:var(--radius-md);margin:24px 0;overflow:hidden;
+  box-shadow:var(--shadow-1);
+}
+.codeblock-head{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:8px 16px;border-bottom:1px solid rgba(255,255,255,.08);
+  font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--code-comment);
+}
+.codeblock pre{
+  margin:0;padding:16px;overflow-x:auto;
+  font-family:var(--font-mono);font-size:var(--fs-code);line-height:1.6;
+}
+.k{color:var(--code-keyword)}.s{color:var(--code-string)}.c{color:var(--code-comment)}
+.n{color:var(--code-number)}.f{color:var(--code-fn)}
+
+/* 洞察框 / 决策框 */
+.insight{
+  border-left:4px solid var(--accent);background:var(--paper-raised);
+  border-radius:0 var(--radius-md) var(--radius-md) 0;
+  box-shadow:var(--shadow-2);padding:20px 24px;margin:28px 0;
+}
+.insight-label{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px;
+}
+.insight p{margin:8px 0;font-size:var(--fs-body)}
+.insight p:last-child{margin-bottom:0}
+.figure[id],.insight[id]{scroll-margin-top:calc(var(--topbar-h) + 24px)}
+
+/* 一句话结论 */
+.sub-lead{
+  font-size:var(--fs-body);color:var(--ink-strong);font-weight:500;
+  border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:20px 0 24px;
+}
+
+/* 图 */
+.figure{margin:32px 0;padding:20px 24px;background:var(--paper-raised);
+  border:1px solid var(--rule);border-radius:var(--radius-md)}
+.figure svg{display:block;width:100%;height:auto}
+.figure figcaption{margin-top:12px;font-size:var(--fs-small);color:var(--muted)}
+.figure figcaption strong{color:var(--ink-strong)}
+.figure .insight-label{margin:0 0 14px}
+
+/* 决策徽章 */
+.dec-chip{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  border-radius:3px;padding:1px 8px;white-space:nowrap}
+.dec-chip.is-adopt{background:var(--accent);color:#fff}
+.dec-chip.is-adapt{color:var(--accent);border:1px solid var(--accent)}
+.dec-chip.is-defer{color:var(--soft);border:1px solid var(--rule-strong)}
+.dec-chip.is-reject{color:var(--soft);background:var(--paper-sunken)}
+
+/* 表格 */
+.tbl-wrap{overflow-x:auto;margin:24px 0;border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised)}
+table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-width:640px}
+.tbl th{
+  font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:500;letter-spacing:.06em;
+  color:var(--soft);text-align:left;padding:10px 14px;border-bottom:1px solid var(--rule-strong);
+  white-space:nowrap;
+}
+.tbl td{padding:10px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:nth-child(even) td{background:var(--paper)}
+.tbl .num{font-family:var(--font-mono);white-space:nowrap}
+.tbl .lang-tag{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--muted)}
+.tbl td .hl{color:var(--accent);font-weight:600}
+
+/* 图例 */
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 20px;font-size:var(--fs-xs);color:var(--muted);font-family:var(--font-mono)}
+.legend .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+
+/* 底部翻页 */
+.pager{
+  max-width:var(--page-max);margin:0 auto;padding:0 var(--pad-x) 72px;
+  display:grid;grid-template-columns:1fr 1fr;gap:16px;
+}
+.pager-card{
+  border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised);
+  padding:16px 20px;box-shadow:var(--shadow-1);
+  display:block;transition:border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease);
+}
+.pager-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pager-card .dir{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);display:block;margin-bottom:6px}
+.pager-card .name{color:var(--ink-strong);font-size:var(--fs-body)}
+.pager-card.is-disabled{opacity:.45;pointer-events:none}
+.pager-card.is-next{text-align:right}
+
+.footer{
+  border-top:1px solid var(--rule);padding:32px var(--pad-x) 48px;
+  max-width:var(--page-max);margin:0 auto;
+  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  font-size:var(--fs-xs);color:var(--soft);font-family:var(--font-mono);
+}
+
+@media(max-width:1100px){
+  .chapter-layout{grid-template-columns:1fr;gap:32px}
+  .chapter-toc{display:none}
+  .side-toc{position:static;border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised);padding:20px 24px}
+  .side-toc ol{border-left:none}
+  .side-toc li a{padding:5px 0;margin-left:0;border-left:none}
+}
+@media(max-width:640px){
+  .pager{grid-template-columns:1fr}
+  .crumb .here{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.chapter-toc .sub li.is-current a{color:var(--accent);font-weight:500}
+.chapter-toc .sub li.is-current a .n{color:var(--accent)}
+
+/* 小章导航卡片（总览页用） */
+.sec-nav{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0}
+.sec-card{
+  display:block;border:1px solid var(--rule);border-radius:var(--radius-md);
+  background:var(--paper-raised);box-shadow:var(--shadow-1);padding:14px 16px;
+  transition:border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease);
+}
+.sec-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.sec-card .num{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--accent);letter-spacing:.08em}
+.sec-card .name{display:block;color:var(--ink-strong);font-size:var(--fs-body);margin:2px 0 6px}
+.sec-card .desc{display:block;font-size:var(--fs-xs);color:var(--muted);line-height:1.6;margin-bottom:8px}
+@media(max-width:760px){.sec-nav{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <nav class="crumb">
+    <a class="home" href="index.html">Agent 内核拆解<b>.</b></a>
+    <span class="sep">/</span>
+    <span class="here">M04 · 4.12 搜索工具</span>
+  </nav>
+  <button class="theme-toggle" id="themeToggle" aria-label="切换明暗主题" title="切换明暗主题">
+    <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+    <svg class="icon-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+  </button>
+</header>
+
+<header class="chapter-head">
+  <p class="eyebrow">M04 · 第4章 工具系统 · 小章 4.12</p>
+  <h1 class="chapter-title">搜索工具</h1>
+  <p class="chapter-sub">同一个 ripgrep 依赖，五家给出五种工程解——<em>搜索工具买的不是 rg 本身，是权限整合、结构化输出与可中断性</em>。</p>
+  <div class="chapter-meta">
+    <span id="ch-meta-words">1535 字</span>
+    <span>阅读约 <span id="ch-meta-min">3</span> 分钟</span>
+    <span>第4章 · 17 个小章</span>
+    <span>数据快照 2026-12-18</span>
+  </div>
+</header>
+
+<div class="chapter-layout">
+<aside class="chapter-toc" aria-label="章节目录">
+  <p class="chapter-toc-heading">章节目录</p>
+  <ol>
+    <li><a href="01-language.html"><span class="n">M01</span>第1章 · 语言选型</a></li>
+    <li><a href="02-agent-loop.html"><span class="n">M02</span>第2章 · Agent Loop</a></li>
+    <li><a href="03-model.html"><span class="n">M03</span>第3章 · 模型调用</a></li>
+    <li class="is-current">
+      <a href="04-tools.html"><span class="n">M04</span>第4章 · 工具系统</a>
+      <ol class="sub">
+        <li><a href="04-1-define.html"><span class="n">4.1</span>定义与暴露</a></li>
+        <li><a href="04-2-mcp.html"><span class="n">4.2</span>MCP 接入</a></li>
+        <li><a href="04-3-scale.html"><span class="n">4.3</span>工具太多怎么办</a></li>
+        <li><a href="04-4-validate.html"><span class="n">4.4</span>参数校验</a></li>
+        <li><a href="04-5-approval.html"><span class="n">4.5</span>权限与审批</a></li>
+        <li><a href="04-6-sandbox.html"><span class="n">4.6</span>沙箱</a></li>
+        <li><a href="04-7-scheduler.html"><span class="n">4.7</span>执行调度</a></li>
+        <li><a href="04-8-timeout.html"><span class="n">4.8</span>超时与取消</a></li>
+        <li><a href="04-9-output.html"><span class="n">4.9</span>结果处理</a></li>
+        <li><a href="04-10-read.html"><span class="n">4.10</span>读文件与文件格式</a></li>
+        <li><a href="04-11-edit.html"><span class="n">4.11</span>改文件</a></li>
+        <li class="is-current"><a href="04-12-search.html"><span class="n">4.12</span>搜索工具</a></li>
+        <li><a href="04-13-web.html"><span class="n">4.13</span>Web 工具</a></li>
+        <li><a href="04-14-shell.html"><span class="n">4.14</span>Shell 进程模型</a></li>
+        <li><a href="04-15-plan.html"><span class="n">4.15</span>计划工具</a></li>
+        <li><a href="04-16-subagent.html"><span class="n">4.16</span>子代理作为工具</a></li>
+        <li><a href="04-17-describe.html"><span class="n">4.17</span>工具描述的写法</a></li>
+        <li><a href="04-tools.html#decisions"><span class="n">◆</span>决策汇总</a></li>
+      </ol>
+    </li>
+    <li class="toc-more">第5章 · 写作中</li>
+  </ol>
+</aside>
+<main class="prose">
+
+
+<h3 id="sec-4-12-why">问题</h3>
+  <p>"在十万个文件里找一个符号"，让模型在 shell 里裸跑 grep：输出要么淹没上下文，
+  要么被截断丢线索，还完全绕过权限系统。但 codex 什么搜索工具都没做，也活得很好。
+  所以问题不是"要不要搜索工具"，而是<strong>搜索工具买的到底是什么</strong>——
+  是 rg 这个二进制，还是它带来的权限整合、结构化输出与可中断性。
+  另一个被低估的问题是：rg 这个依赖本身怎么到位？</p>
+
+  <h3 id="sec-4-12-fig">一图看懂</h3>
+  <figure class="figure" id="fig-4-12-1">
+    <p class="insight-label">图 4.12-1 · rg 获取策略光谱</p>
+    <svg viewBox="0 0 880 252" role="img" aria-label="五家获取 ripgrep 的策略光谱">
+      <defs>
+        <marker id="ah412" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+          <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
+        </marker>
+      </defs>
+      <rect x="25" y="24" width="150" height="98" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <text x="100" y="46" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">codex</text>
+      <text x="100" y="66" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">无搜索工具</text>
+      <text x="100" y="84" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">发行包捆绑 rg</text>
+      <text x="100" y="102" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">+ 防 login shell 吞 PATH</text>
+      <rect x="195" y="24" width="150" height="98" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <text x="270" y="46" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">pi</text>
+      <text x="270" y="66" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">探测 PATH 失败</text>
+      <text x="270" y="84" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">现场 GitHub 下载</text>
+      <text x="270" y="102" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">（无 SHA 校验）</text>
+      <rect x="365" y="24" width="150" height="98" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+      <text x="440" y="46" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">opencode</text>
+      <text x="440" y="66" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">四级解析</text>
+      <text x="440" y="84" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">which → env → 内嵌 → 按版本下载</text>
+      <text x="440" y="102" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">+ SHA-256 校验</text>
+      <rect x="535" y="24" width="150" height="98" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <text x="610" y="46" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">ZCode</text>
+      <text x="610" y="66" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">WASM 版 rg</text>
+      <text x="610" y="84" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">跑在 Worker 线程</text>
+      <text x="610" y="102" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">+ JS 引擎兜底</text>
+      <rect x="705" y="24" width="150" height="98" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <text x="780" y="46" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">hermes</text>
+      <text x="780" y="66" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">只探测不下载</text>
+      <text x="780" y="84" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">rg → grep → find 降级</text>
+      <text x="780" y="102" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">报错带安装链接</text>
+      <line x1="25" y1="176" x2="855" y2="176" style="stroke:var(--soft)" marker-end="url(#ah412)"/>
+      <text x="25" y="200" style="fill:var(--soft);font-size:11px">← 零外部请求（信任系统）</text>
+      <text x="855" y="200" text-anchor="end" style="fill:var(--soft);font-size:11px">零系统依赖（自带一切）→</text>
+      <text x="25" y="236" style="fill:var(--soft);font-size:12px">除 codex 外四家都自建搜索工具——买的是权限整合、结构化输出与可中断性，不是 rg 本身。</text>
+    </svg>
+    <figcaption><strong>结论：</strong>获取策略是一条光谱：信任系统到自带一切；越靠右越可控，也越要自己管供应链。
+    依据：opencode core/src/ripgrep/binary.ts:92、ZCode adapters/src/fs/index.ts:1056、pi coding-agent utils/tools-manager.ts:50、hermes tools/file_operations_search.py:808。</figcaption>
+  </figure>
+
+  <h3 id="sec-4-12-how">各家怎么做</h3>
+  <p><strong>流派一：不做工具（codex）。</strong>系统提示里一句话教模型用 rg：
+  "prefer using <code>rg</code> or <code>rg --files</code>… because <code>rg</code> is
+  much faster… (If the <code>rg</code> command is not found, then use alternatives.)"
+  （<code>gpt_5_codex_prompt.md:5</code>）；发行包捆绑 rg 二进制，还做了"login shell
+  重置 PATH 后把捆绑目录塞回去"的特性。代价：搜索完全游离在权限 UI 与结构化输出之外
+  ——而 ZCode 的 grep 描述恰好拿这一点当自建理由："Prefer this over
+  <code>grep</code>/<code>rg</code> via Bash — results integrate with the permission
+  UI and file links"。</p>
+  <p><strong>流派二：自建工具、按需获取 rg（pi · opencode）。</strong>pi 探测失败就
+  现场从 GitHub release 下载（<code>utils/tools-manager.ts:50-54</code>），无校验；
+  opencode 是四级解析——系统 which → 环境变量 → 内嵌资产 → 按版本缓存下载
+  （<code>ripgrep/binary.ts:92-99</code>），下载必须过 SHA-256 校验，注释连
+  "per-version 目录让新 pin 替换旧副本"都想到了（<code>:165-169</code>）。</p>
+  <p><strong>流派三：WASM 化（ZCode）。</strong>npm 包里的 WASM 版 rg 跑在 Worker
+  线程，注释把动机说透了："大目录搜索会占住 Node event loop…放到 Worker 后，用户
+  stop 和超时都能从主线程 terminate 这个搜索执行单元"
+  （<code>adapters/fs/index.ts:1056-1058</code>）；rg 起不来还有纯 JS 逐行搜索引擎
+  兜底。<strong>可中断性是搜索工具的硬需求</strong>，不是优化项。</p>
+  <p><strong>流派四：只探测不下载（hermes）。</strong>rg → grep → find 三级降级，
+  找不到就报错并附安装链接（<code>file_operations_search.py:808-811</code>）；
+  无 rg 时拒绝大范围 find："find cannot keep this traversal safely bounded"——
+  降级也不放弃边界。</p>
+  <p><strong>横切细节。</strong>排序：ZCode 的 glob/grep 默认 mtime 降序
+  （<code>fs/index.ts:430-433</code>），hermes 是显式 opt-in 且要求 rg≥14；
+  pi/opencode 不排序。hermes 的零结果 steering probe 独一份：0 匹配时自动跑
+  <code>-i</code>、<code>--hidden --no-ignore</code>、<code>-F</code> 三个探测，
+  把"casing may be wrong / excluded by default / 需要转义"回给模型
+  （<code>:567-577</code>）——空结果变成纠错机会。另有两处小共识：
+  limit+1 探测截断而不做第二次搜索；单行截断各家实现一层
+  （rg <code>--max-columns</code> / 自研 truncate / 围绕首 match 的窗口摘录）。</p>
+
+  <h3 id="sec-4-12-tradeoff">取舍对比</h3>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead>
+      <tr><th>获取策略</th><th>零依赖部署</th><th>供应链安全</th><th>可中断性</th><th>权限整合</th><th>维护成本</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>发行包捆绑（codex）</td><td class="hl">高</td><td>随发行包签名</td><td>—（无工具层）</td><td>无</td><td class="hl">低</td></tr>
+      <tr><td>现场下载（pi）</td><td class="hl">高</td><td>无校验</td><td>进程可杀</td><td>有</td><td>中</td></tr>
+      <tr><td>四级解析 + SHA（opencode）</td><td class="hl">高</td><td class="hl">哈希校验</td><td>流式可断</td><td>有</td><td>高</td></tr>
+      <tr><td>WASM + Worker（ZCode）</td><td class="hl">高（npm 随包）</td><td>随 npm 审计</td><td class="hl">terminate 即停</td><td>有</td><td>高（双引擎）</td></tr>
+      <tr><td>只探测降级（hermes）</td><td>依赖系统</td><td class="hl">零下载面</td><td>管道可杀</td><td>有</td><td class="hl">低</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <aside class="insight" id="sec-4-12-decision">
+    <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
+    <p>落点 <code>internal/tool/search.go</code>。依赖系统 rg（探测不下载），
+    报错文案带安装指引（学 hermes）；Grep 输出三模式——files_with_matches 默认、
+    content、count——加 head_limit（默认 250）；Glob 按 mtime 降序；0 结果附
+    steering 提示（大小写 / 隐藏文件 / 转义三连问，抄 hermes）。
+    rg 也走 4.5 的审批与 4.7 的可取消调度——这是"买权限整合"的本意。
+    下载器与 WASM 暂缓：触发 = olympus 做成需分发的形态、目标机无 rg；
+    届时照 opencode 的"按版本缓存 + SHA-256"抄，供应链校验一步不让。</p>
+  </aside>
+
+
+</main>
+
+<aside class="side-toc" aria-label="本页大纲">
+  <p class="side-toc-heading">本页大纲</p>
+  <ol>
+    <li><a href="#sec-4-12-why"><span class="n">01</span>问题</a></li>
+    <li><a href="#fig-4-12-1"><span class="n">02</span>一图看懂</a></li>
+    <li><a href="#sec-4-12-how"><span class="n">03</span>各家怎么做</a></li>
+    <li><a href="#sec-4-12-tradeoff"><span class="n">04</span>取舍对比</a></li>
+    <li><a href="#sec-4-12-decision"><span class="n">05</span>olympus 决策</a></li>
+  </ol>
+</aside>
+</div>
+
+<nav class="pager">
+  <a class="pager-card" href="04-11-edit.html">
+    <span class="dir">← 上一节</span>
+    <span class="name">4.11 改文件</span>
+  </a>
+  <a class="pager-card is-next" href="04-13-web.html">
+    <span class="dir">下一节 →</span>
+    <span class="name">4.13 Web 工具</span>
+  </a>
+</nav>
+
+<footer class="footer">
+  <span>Agent 内核拆解 · 源码学习笔记</span>
+  <span>数据快照 2026-12-18 · 基于本地克隆仓库实测</span>
+</footer>
+
+<script>
+(function(){
+  var btn=document.getElementById('themeToggle');
+  btn.addEventListener('click',function(){
+    var root=document.documentElement;
+    var next=root.getAttribute('data-theme')==='dark'?'light':'dark';
+    root.setAttribute('data-theme',next);
+    try{localStorage.setItem('agent-notes-theme',next)}catch(e){}
+  });
+})();
+</script>
+</body>
+</html>

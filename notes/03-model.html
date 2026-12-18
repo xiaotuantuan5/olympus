@@ -286,7 +286,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-widt
     <li><a href="01-language.html"><span class="n">M01</span>第1章 · 语言选型</a></li>
     <li><a href="02-agent-loop.html"><span class="n">M02</span>第2章 · Agent Loop</a></li>
     <li class="is-current"><a href="03-model.html"><span class="n">M03</span>第3章 · 模型调用</a></li>
-    <li class="toc-more">第4章 工具系统 · 写作中</li>
+    <li><a href="04-tools.html"><span class="n">M04</span>第4章 · 工具系统</a></li>
+    <li class="toc-more">第5章 · 写作中</li>
   </ol>
 </aside>
 <main class="prose">
@@ -928,8 +929,11 @@ Event   = 归一化后的流事件   <span class="c">// ← text/thinking/toolca
   </div>
 
   <p style="margin-top:32px">
-    模型层讲完，agent 已经有了引擎（第二章）和油路（本章）。下一章进入工具系统：
-    五家如何注册、校验、沙箱化那些让 agent 真正"有手"的能力。
+    模型层讲完，agent 已经有了引擎（第二章）和油路（本章）。下一章进入工具系统——
+    给模型一双手，再给它戴上手套：17 个小章——9 个跟着一次工具调用走完机制全程
+    （schema 定义、MCP 接入、校验、审批、沙箱、并行调度、结果截断），
+    8 个逐个工具深挖细节（读文件、改文件、搜索、Web、shell、计划、子代理、描述写法）。
+    预告一个剧透级的结论：五家唯一完全一致的设计，是"错误编码进 result 让模型自纠"。
   </p>
 
 </main>
@@ -956,10 +960,10 @@ Event   = 归一化后的流事件   <span class="c">// ← text/thinking/toolca
     <span class="dir">← 上一章</span>
     <span class="name">第2章 · Agent Loop</span>
   </a>
-  <span class="pager-card is-next is-disabled">
+  <a class="pager-card is-next" href="04-tools.html">
     <span class="dir">下一章 →</span>
-    <span class="name">第4章 · 工具系统（写作中）</span>
-  </span>
+    <span class="name">第4章 · 工具系统</span>
+  </a>
 </nav>
 
 <footer class="footer">

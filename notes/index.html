@@ -164,6 +164,27 @@ a.toc-row:hover::before{transform:scaleY(1)}
 .index-more{padding:20px 12px;border-bottom:1px solid var(--rule);color:var(--soft);font-size:var(--fs-small);display:flex;align-items:center;gap:8px}
 .index-more .dots{font-family:var(--font-mono);letter-spacing:4px}
 
+/* ── 机制与决策索引 ───────────────── */
+.tbl-wrap{overflow-x:auto;margin:8px 0 0;border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised)}
+table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-width:640px}
+.tbl th{
+  font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:500;letter-spacing:.06em;
+  color:var(--soft);text-align:left;padding:10px 14px;border-bottom:1px solid var(--rule-strong);
+  white-space:nowrap;
+}
+.tbl td{padding:10px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:nth-child(even) td{background:var(--paper)}
+.tbl .num{font-family:var(--font-mono);white-space:nowrap}
+.tbl td .hl{color:var(--accent);font-weight:600}
+.tbl a{color:var(--accent)}
+.dec-chip{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  border-radius:3px;padding:1px 8px;white-space:nowrap}
+.dec-chip.is-adopt{background:var(--accent);color:#fff}
+.dec-chip.is-adapt{color:var(--accent);border:1px solid var(--accent)}
+.dec-chip.is-defer{color:var(--soft);border:1px solid var(--rule-strong)}
+.dec-chip.is-reject{color:var(--soft);background:var(--paper-sunken)}
+
 /* ── 页脚 ─────────────────────────── */
 .footer{
   border-top:1px solid var(--rule);padding:32px var(--pad-x) 48px;
@@ -259,18 +280,144 @@ a.toc-row:hover::before{transform:scaleY(1)}
       </a>
       <a class="toc-row" href="03-model.html">
         <span class="toc-num">M03</span>
-        <span class="toc-title">第3章：模型调用 —— 各家如何兼容所有厂商<span class="toc-badge-new">NEW</span><br>
+        <span class="toc-title">第3章：模型调用 —— 各家如何兼容所有厂商<br>
           <span class="toc-sub">从"迁就市场"到"让市场迁就我"：pi 的 compat 开关、opencode 的自研协议栈、codex 删掉 Chat Completions，附 Go 架构推荐</span></span>
         <span class="toc-meta" id="ch3-words">7058 字</span>
       </a>
-      <div class="index-more"><span class="dots">···</span> 后续章节写作中：工具系统、上下文工程、会话管理，持续更新</div>
+      <a class="toc-row" href="04-tools.html">
+        <span class="toc-num">M04</span>
+        <span class="toc-title">第4章：工具系统 —— 给模型一双手，再给它戴上手套<span class="toc-badge-new">NEW</span><br>
+          <span class="toc-sub">17 个小章：9 个讲调用生命周期机制（目录、校验、审批、沙箱、调度、截断），8 个逐工具深挖（读文件、改文件、搜索、Web、shell、计划、子代理、描述写法）</span></span>
+        <span class="toc-meta" id="ch4-words">28984 字</span>
+      </a>
+      <div class="index-more"><span class="dots">···</span> 后续章节写作中：上下文工程、会话管理，持续更新</div>
+    </div>
+  </section>
+
+  <section class="series">
+    <span class="series-badge">INDEX · 机制与决策索引</span>
+    <div class="series-head">
+      <h2 class="series-title">机制与决策索引</h2>
+    </div>
+    <p class="series-lead">每个小章一行：一句话结论与 olympus 决策，编号可跳到对应小章。随章节增加持续追加。</p>
+    <div class="tbl-wrap">
+    <table class="tbl">
+      <thead>
+        <tr><th>编号</th><th>机制</th><th>一句话结论</th><th>olympus 决策</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="num"><a href="04-1-define.html">4.1</a></td>
+          <td>工具定义与暴露</td>
+          <td>schema 单一事实源、错误挡在注册期，门控过滤决定模型可见集</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="04-2-mcp.html">4.2</a></td>
+          <td>MCP 接入</td>
+          <td>MCP 工具收编进统一注册表、命名空间防撞名；pi 用进程内扩展顶替</td>
+          <td><span class="dec-chip is-defer">暂缓</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="04-3-scale.html">4.3</a></td>
+          <td>工具规模治理</td>
+          <td>懒加载目录（先搜后调）或 Code Mode（写程序编排）；规模没到不用解</td>
+          <td><span class="dec-chip is-defer">暂缓</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="04-4-validate.html">4.4</a></td>
+          <td>参数校验</td>
+          <td>宽容修复 vs 硬校验纠错报告；pi 证明截断参数能过校验也要全废</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="04-5-approval.html">4.5</a></td>
+          <td>权限与审批</td>
+          <td>审批 = 循环受控挂起再恢复；工具自报 alwaysAsk 压过一切模式</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="04-6-sandbox.html">4.6</a></td>
+          <td>沙箱</td>
+          <td>审批管要不要跑、沙箱管能碰什么；服务端形态用容器隔离顶</td>
+          <td><span class="dec-chip is-defer">暂缓</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="04-7-scheduler.html">4.7</a></td>
+          <td>执行调度</td>
+          <td>并行资格由工具安全元数据声明而非模型输出；结果按源序回填</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="04-8-timeout.html">4.8</a></td>
+          <td>超时、取消与长任务</td>
+          <td>会话化、转后台、暂停计时三个归宿；取消必须传播到子进程</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="04-9-output.html">4.9</a></td>
+          <td>结果处理</td>
+          <td>2000 行/50KB 截断 + 全文落盘 marker；错误编码进 result 是五家唯一公约数</td>
+          <td><span class="dec-chip is-adopt">采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="04-10-read.html">4.10</a></td>
+          <td>读文件与文件格式</td>
+          <td>行号 gutter 连宽度都是 token 决策；三重预算 + 部分视图；图片直吐、PDF 三范式</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="04-11-edit.html">4.11</a></td>
+          <td>改文件</td>
+          <td>str_replace 与 patch 合流成按模型路由；硬先读后改门禁；报错文案即教学</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="04-12-search.html">4.12</a></td>
+          <td>搜索工具</td>
+          <td>rg 获取策略光谱五种；搜索工具买的是权限整合、结构化输出与可中断性</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="04-13-web.html">4.13</a></td>
+          <td>Web 工具</td>
+          <td>抽取 vs 整页直回定成本结构；SSRF 防御没有分歧只有深度；search 三架构</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="04-14-shell.html">4.14</a></td>
+          <td>Shell 进程模型</td>
+          <td>持久的是环境快照不是进程；cwd 持久两手法；进程级续接只有 codex 做</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="04-15-plan.html">4.15</a></td>
+          <td>计划工具</td>
+          <td>分歧在回灌：压缩后只重注入未完成项；约束放文本不放 schema（有演进案例）</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="04-16-subagent.html">4.16</a></td>
+          <td>子代理作为工具</td>
+          <td>四种嵌套硬护栏全是硬约束；只回 final message；hand-back 框架防注入</td>
+          <td><span class="dec-chip is-defer">暂缓</span></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="04-17-describe.html">4.17</a></td>
+          <td>工具描述的写法</td>
+          <td>82 到 1494 字符差 18 倍；教学走三通道；每条动态内容都在跟缓存作对</td>
+          <td><span class="dec-chip is-adapt">改造后采用</span></td>
+        </tr>
+
+      </tbody>
+    </table>
     </div>
   </section>
 </main>
 
 <footer class="footer">
   <span>Agent 内核拆解 · 源码学习笔记</span>
-  <span>数据快照 2026-12-14 · 基于本地克隆仓库实测</span>
+  <span>数据快照 2026-12-18 · 基于本地克隆仓库实测</span>
 </footer>
 
 <script>

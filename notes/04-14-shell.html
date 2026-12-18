@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="第4章 工具系统 4.14 Shell 进程模型 —— 环境快照、cwd 持久、PTY 与进程级续接">
+<title>Shell 进程模型 · 第4章 工具系统</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+(function(){var t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}
+if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
+document.documentElement.setAttribute('data-theme',t)})();
+</script>
+<style>
+:root{
+  --paper:#f5f5f5;--paper-raised:#ffffff;--paper-sunken:#ececec;--topbar-bg:rgb(245 245 245 / .85);
+  --ink:#2d3142;--ink-strong:#1a1d28;--muted:#4f5d75;--soft:#7a8399;
+  --rule:rgba(45,49,66,.12);--rule-strong:#bfc0c0;
+  --accent:#eb6c36;--accent-soft:rgba(235,108,54,.08);
+  --code-bg:#1e2130;--code-fg:#e8eaf2;--code-keyword:#c792ea;--code-string:#c3e88d;
+  --code-comment:#6b7089;--code-number:#f78c6c;--code-fn:#82aaff;
+  --font-display:"Instrument Serif","Songti SC","STSong",serif;
+  --font-body:"Geist","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --font-mono:"Geist Mono","JetBrains Mono",Consolas,monospace;
+  --fs-h2:32px;--fs-h3:22px;--fs-body:18px;--fs-small:14px;--fs-xs:12px;--fs-code:14px;
+  --lh-tight:1.15;--lh-prose:1.75;
+  --read-width:720px;--toc-width:240px;--page-max:1296px;--pad-x:16px;--topbar-h:56px;
+  --radius-sm:4px;--radius-md:8px;--radius-lg:16px;
+  --shadow-1:0 1px 2px rgba(45,49,66,.04);--shadow-2:0 4px 12px rgba(45,49,66,.06);
+  --ease:cubic-bezier(.4,0,.2,1);--dur-fast:.15s;--dur-base:.24s;
+  --c-rust:#eb6c36;--c-ts:#4a7fd4;--c-tsx:#8fb3e8;--c-py:#26a69a;--c-go:#3d9ab8;
+}
+:root[data-theme=dark]{
+  --paper:#1a1d28;--paper-raised:#232636;--paper-sunken:#14161f;--topbar-bg:rgb(26 29 40 / .85);
+  --ink:#e8eaf2;--ink-strong:#ffffff;--muted:#b8bfd1;--soft:#7a8399;
+  --rule:rgba(232,234,242,.12);--rule-strong:#3a3f52;
+  --accent-soft:rgba(235,108,54,.16);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:var(--fs-body);line-height:var(--lh-prose);
+  -webkit-font-smoothing:antialiased;transition:background var(--dur-base) var(--ease),color var(--dur-base) var(--ease);
+}
+a{color:var(--accent);text-decoration:none}
+::selection{background:var(--accent);color:#fff}
+
+/* ── 顶栏 ─────────────────────────── */
+.topbar{
+  position:fixed;top:0;left:0;right:0;height:var(--topbar-h);z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 var(--pad-x);
+  background:var(--topbar-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--rule);
+}
+.crumb{display:flex;align-items:center;gap:10px;font-size:var(--fs-small);color:var(--muted);min-width:0}
+.crumb .home{font-family:var(--font-display);font-size:19px;color:var(--ink-strong);white-space:nowrap}
+.crumb .home b{color:var(--accent);font-weight:400}
+.crumb .sep{color:var(--soft)}
+.crumb .here{font-family:var(--font-mono);font-size:var(--fs-xs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.theme-toggle{
+  width:36px;height:36px;border:1px solid var(--rule);border-radius:var(--radius-sm);
+  background:transparent;color:var(--ink);cursor:pointer;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  transition:border-color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease);
+}
+.theme-toggle:hover{border-color:var(--accent);background:var(--accent-soft)}
+.theme-toggle svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
+:root[data-theme=light] .icon-sun{display:none}
+:root[data-theme=dark] .icon-moon{display:none}
+
+/* ── 章首 ─────────────────────────── */
+.chapter-head{max-width:var(--page-max);margin:0 auto;padding:calc(var(--topbar-h) + 56px) var(--pad-x) 8px}
+.eyebrow{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  color:var(--accent);text-transform:uppercase;margin:0 0 12px;
+}
+.chapter-title{
+  font-family:var(--font-display);font-weight:400;
+  font-size:clamp(44px,6vw,76px);line-height:1;letter-spacing:-.02em;
+  margin:0 0 16px;color:var(--ink-strong);
+}
+.chapter-sub{
+  font-family:var(--font-display);font-style:italic;font-weight:400;
+  font-size:clamp(19px,2.2vw,26px);color:var(--muted);margin:0 0 24px;line-height:1.35;
+}
+.chapter-sub em{font-style:normal;color:var(--accent)}
+.chapter-meta{
+  display:flex;flex-wrap:wrap;gap:8px 20px;
+  font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);
+  border-top:1px solid var(--rule);padding-top:16px;
+}
+
+/* ── 布局 ─────────────────────────── */
+.chapter-layout{
+  max-width:1440px;margin:0 auto;padding:8px var(--pad-x) 64px;
+  display:grid;grid-template-columns:var(--toc-width) minmax(0,1fr) var(--toc-width);
+  column-gap:40px;justify-content:center;
+}
+.prose{min-width:0;width:100%}
+/* 左栏：章节目录 */
+.chapter-toc{
+  position:sticky;top:calc(var(--topbar-h) + 32px);align-self:start;
+  background:var(--paper-raised);border:1px solid var(--rule);border-radius:var(--radius-md);
+  padding:18px 10px 12px;box-shadow:var(--shadow-1);
+}
+.chapter-toc-heading{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--soft);margin:0 0 10px;padding:0 12px;
+}
+.chapter-toc ol{list-style:none;margin:0;padding:0}
+.chapter-toc a{
+  display:flex;gap:10px;align-items:baseline;
+  padding:8px 12px;border-radius:var(--radius-sm);font-size:var(--fs-small);color:var(--muted);
+  transition:color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease);
+}
+.chapter-toc a:hover{background:var(--paper-sunken);color:var(--ink)}
+.chapter-toc a .n{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);flex:none}
+.chapter-toc li.is-current>a{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.chapter-toc li.is-current>a .n{color:var(--accent)}
+.chapter-toc .sub{list-style:none;margin:2px 0 8px;padding:0}
+.chapter-toc .sub a{
+  padding:4px 12px 4px 34px;font-size:var(--fs-xs);color:var(--soft);font-weight:400;
+}
+.chapter-toc .sub a .n{color:var(--rule-strong)}
+.chapter-toc .sub a:hover{color:var(--ink)}
+:root[data-theme=dark] .chapter-toc .sub a .n{color:var(--soft)}
+.chapter-toc .toc-more{padding:8px 12px;font-size:var(--fs-xs);color:var(--soft);font-family:var(--font-mono)}
+.side-toc{
+  position:sticky;top:calc(var(--topbar-h) + 32px);align-self:start;
+  font-size:var(--fs-small);
+}
+.side-toc-heading{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--soft);margin:0 0 12px;
+}
+.side-toc ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--rule)}
+.side-toc li a{
+  display:block;padding:6px 0 6px 16px;color:var(--muted);
+  border-left:2px solid transparent;margin-left:-1px;
+  transition:color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease);
+}
+.side-toc li a:hover{color:var(--accent);border-left-color:var(--accent)}
+.side-toc li a .n{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);margin-right:8px}
+
+/* ── 正文元素 ─────────────────────── */
+.prose h2{
+  font-family:var(--font-display);font-weight:400;
+  font-size:var(--fs-h2);line-height:var(--lh-tight);color:var(--ink-strong);
+  margin:72px 0 8px;scroll-margin-top:calc(var(--topbar-h) + 24px);
+}
+.prose h2 .sec-n{
+  display:block;font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:500;
+  letter-spacing:.14em;color:var(--accent);margin-bottom:10px;
+}
+.prose h3{
+  font-size:var(--fs-h3);font-weight:600;color:var(--ink-strong);
+  margin:40px 0 8px;scroll-margin-top:calc(var(--topbar-h) + 24px);
+}
+.prose p{margin:16px 0}
+.prose strong{color:var(--ink-strong)}
+.prose a{border-bottom:1px solid transparent;transition:border-color var(--dur-fast) var(--ease)}
+.prose a:hover{border-bottom-color:var(--accent)}
+.prose code{
+  font-family:var(--font-mono);font-size:.82em;
+  background:var(--paper-sunken);border:1px solid var(--rule);
+  border-radius:var(--radius-sm);padding:1px 6px;word-break:break-word;
+}
+.prose ul,.prose ol{padding-left:24px;margin:16px 0}
+.prose li{margin:6px 0}
+.prose li::marker{color:var(--accent)}
+
+/* 代码块 */
+.codeblock{
+  background:var(--code-bg);color:var(--code-fg);
+  border-radius:var(--radius-md);margin:24px 0;overflow:hidden;
+  box-shadow:var(--shadow-1);
+}
+.codeblock-head{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:8px 16px;border-bottom:1px solid rgba(255,255,255,.08);
+  font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--code-comment);
+}
+.codeblock pre{
+  margin:0;padding:16px;overflow-x:auto;
+  font-family:var(--font-mono);font-size:var(--fs-code);line-height:1.6;
+}
+.k{color:var(--code-keyword)}.s{color:var(--code-string)}.c{color:var(--code-comment)}
+.n{color:var(--code-number)}.f{color:var(--code-fn)}
+
+/* 洞察框 / 决策框 */
+.insight{
+  border-left:4px solid var(--accent);background:var(--paper-raised);
+  border-radius:0 var(--radius-md) var(--radius-md) 0;
+  box-shadow:var(--shadow-2);padding:20px 24px;margin:28px 0;
+}
+.insight-label{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px;
+}
+.insight p{margin:8px 0;font-size:var(--fs-body)}
+.insight p:last-child{margin-bottom:0}
+.figure[id],.insight[id]{scroll-margin-top:calc(var(--topbar-h) + 24px)}
+
+/* 一句话结论 */
+.sub-lead{
+  font-size:var(--fs-body);color:var(--ink-strong);font-weight:500;
+  border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:20px 0 24px;
+}
+
+/* 图 */
+.figure{margin:32px 0;padding:20px 24px;background:var(--paper-raised);
+  border:1px solid var(--rule);border-radius:var(--radius-md)}
+.figure svg{display:block;width:100%;height:auto}
+.figure figcaption{margin-top:12px;font-size:var(--fs-small);color:var(--muted)}
+.figure figcaption strong{color:var(--ink-strong)}
+.figure .insight-label{margin:0 0 14px}
+
+/* 决策徽章 */
+.dec-chip{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  border-radius:3px;padding:1px 8px;white-space:nowrap}
+.dec-chip.is-adopt{background:var(--accent);color:#fff}
+.dec-chip.is-adapt{color:var(--accent);border:1px solid var(--accent)}
+.dec-chip.is-defer{color:var(--soft);border:1px solid var(--rule-strong)}
+.dec-chip.is-reject{color:var(--soft);background:var(--paper-sunken)}
+
+/* 表格 */
+.tbl-wrap{overflow-x:auto;margin:24px 0;border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised)}
+table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-width:640px}
+.tbl th{
+  font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:500;letter-spacing:.06em;
+  color:var(--soft);text-align:left;padding:10px 14px;border-bottom:1px solid var(--rule-strong);
+  white-space:nowrap;
+}
+.tbl td{padding:10px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:nth-child(even) td{background:var(--paper)}
+.tbl .num{font-family:var(--font-mono);white-space:nowrap}
+.tbl .lang-tag{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--muted)}
+.tbl td .hl{color:var(--accent);font-weight:600}
+
+/* 图例 */
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 20px;font-size:var(--fs-xs);color:var(--muted);font-family:var(--font-mono)}
+.legend .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+
+/* 底部翻页 */
+.pager{
+  max-width:var(--page-max);margin:0 auto;padding:0 var(--pad-x) 72px;
+  display:grid;grid-template-columns:1fr 1fr;gap:16px;
+}
+.pager-card{
+  border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised);
+  padding:16px 20px;box-shadow:var(--shadow-1);
+  display:block;transition:border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease);
+}
+.pager-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pager-card .dir{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);display:block;margin-bottom:6px}
+.pager-card .name{color:var(--ink-strong);font-size:var(--fs-body)}
+.pager-card.is-disabled{opacity:.45;pointer-events:none}
+.pager-card.is-next{text-align:right}
+
+.footer{
+  border-top:1px solid var(--rule);padding:32px var(--pad-x) 48px;
+  max-width:var(--page-max);margin:0 auto;
+  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  font-size:var(--fs-xs);color:var(--soft);font-family:var(--font-mono);
+}
+
+@media(max-width:1100px){
+  .chapter-layout{grid-template-columns:1fr;gap:32px}
+  .chapter-toc{display:none}
+  .side-toc{position:static;border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised);padding:20px 24px}
+  .side-toc ol{border-left:none}
+  .side-toc li a{padding:5px 0;margin-left:0;border-left:none}
+}
+@media(max-width:640px){
+  .pager{grid-template-columns:1fr}
+  .crumb .here{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.chapter-toc .sub li.is-current a{color:var(--accent);font-weight:500}
+.chapter-toc .sub li.is-current a .n{color:var(--accent)}
+
+/* 小章导航卡片（总览页用） */
+.sec-nav{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0}
+.sec-card{
+  display:block;border:1px solid var(--rule);border-radius:var(--radius-md);
+  background:var(--paper-raised);box-shadow:var(--shadow-1);padding:14px 16px;
+  transition:border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease);
+}
+.sec-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.sec-card .num{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--accent);letter-spacing:.08em}
+.sec-card .name{display:block;color:var(--ink-strong);font-size:var(--fs-body);margin:2px 0 6px}
+.sec-card .desc{display:block;font-size:var(--fs-xs);color:var(--muted);line-height:1.6;margin-bottom:8px}
+@media(max-width:760px){.sec-nav{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <nav class="crumb">
+    <a class="home" href="index.html">Agent 内核拆解<b>.</b></a>
+    <span class="sep">/</span>
+    <span class="here">M04 · 4.14 Shell 进程模型</span>
+  </nav>
+  <button class="theme-toggle" id="themeToggle" aria-label="切换明暗主题" title="切换明暗主题">
+    <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+    <svg class="icon-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+  </button>
+</header>
+
+<header class="chapter-head">
+  <p class="eyebrow">M04 · 第4章 工具系统 · 小章 4.14</p>
+  <h1 class="chapter-title">Shell 进程模型</h1>
+  <p class="chapter-sub">"持久 shell"持久的不是进程，是<em>环境快照</em>——三家各自实现了一遍这个洞察；codex 则给出唯一一个进程级续接的完整范本。</p>
+  <div class="chapter-meta">
+    <span id="ch-meta-words">1616 字</span>
+    <span>阅读约 <span id="ch-meta-min">3</span> 分钟</span>
+    <span>第4章 · 17 个小章</span>
+    <span>数据快照 2026-12-18</span>
+  </div>
+</header>
+
+<div class="chapter-layout">
+<aside class="chapter-toc" aria-label="章节目录">
+  <p class="chapter-toc-heading">章节目录</p>
+  <ol>
+    <li><a href="01-language.html"><span class="n">M01</span>第1章 · 语言选型</a></li>
+    <li><a href="02-agent-loop.html"><span class="n">M02</span>第2章 · Agent Loop</a></li>
+    <li><a href="03-model.html"><span class="n">M03</span>第3章 · 模型调用</a></li>
+    <li class="is-current">
+      <a href="04-tools.html"><span class="n">M04</span>第4章 · 工具系统</a>
+      <ol class="sub">
+        <li><a href="04-1-define.html"><span class="n">4.1</span>定义与暴露</a></li>
+        <li><a href="04-2-mcp.html"><span class="n">4.2</span>MCP 接入</a></li>
+        <li><a href="04-3-scale.html"><span class="n">4.3</span>工具太多怎么办</a></li>
+        <li><a href="04-4-validate.html"><span class="n">4.4</span>参数校验</a></li>
+        <li><a href="04-5-approval.html"><span class="n">4.5</span>权限与审批</a></li>
+        <li><a href="04-6-sandbox.html"><span class="n">4.6</span>沙箱</a></li>
+        <li><a href="04-7-scheduler.html"><span class="n">4.7</span>执行调度</a></li>
+        <li><a href="04-8-timeout.html"><span class="n">4.8</span>超时与取消</a></li>
+        <li><a href="04-9-output.html"><span class="n">4.9</span>结果处理</a></li>
+        <li><a href="04-10-read.html"><span class="n">4.10</span>读文件与文件格式</a></li>
+        <li><a href="04-11-edit.html"><span class="n">4.11</span>改文件</a></li>
+        <li><a href="04-12-search.html"><span class="n">4.12</span>搜索工具</a></li>
+        <li><a href="04-13-web.html"><span class="n">4.13</span>Web 工具</a></li>
+        <li class="is-current"><a href="04-14-shell.html"><span class="n">4.14</span>Shell 进程模型</a></li>
+        <li><a href="04-15-plan.html"><span class="n">4.15</span>计划工具</a></li>
+        <li><a href="04-16-subagent.html"><span class="n">4.16</span>子代理作为工具</a></li>
+        <li><a href="04-17-describe.html"><span class="n">4.17</span>工具描述的写法</a></li>
+        <li><a href="04-tools.html#decisions"><span class="n">◆</span>决策汇总</a></li>
+      </ol>
+    </li>
+    <li class="toc-more">第5章 · 写作中</li>
+  </ol>
+</aside>
+<main class="prose">
+
+
+<h3 id="sec-4-14-why">问题</h3>
+  <p>cd 进目录下一轮失效、activate 的 virtualenv 下轮就没了、交互式命令挂死管道、
+  前台跑了 10 分钟超时把输出全丢——shell 工具的状态问题不解决，模型每一轮都在
+  "失忆"地重复 setup。最反直觉的结论是：<strong>"持久 shell"持久的不是进程，
+  是环境快照</strong>。长驻一个 bash 进程要处理僵尸、句柄、崩溃恢复；
+  持久化的本质需求只是"export 过的变量和 cd 过的目录下一轮还在"。</p>
+
+  <h3 id="sec-4-14-fig">一图看懂</h3>
+  <figure class="figure" id="fig-4-14-1">
+    <p class="insight-label">图 4.14-1 · 三种快照路线 + 一个进程续接范本</p>
+    <svg viewBox="0 0 880 344" role="img" aria-label="shell 持久化的实现路线对比">
+      <defs>
+        <marker id="ah414" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+          <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
+        </marker>
+      </defs>
+      <rect x="25" y="24" width="266" height="118" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <text x="158" y="46" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">hermes · 快照文件</text>
+      <text x="158" y="68" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">每条命令 wrapper 先 source 快照</text>
+      <text x="158" y="86" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">（export -p env + declare -f 函数）</text>
+      <text x="158" y="104" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">命令结束重新 export -p 原子写回</text>
+      <text x="158" y="122" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">（mktemp + mv）</text>
+      <rect x="307" y="24" width="266" height="118" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+      <text x="440" y="46" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">ZCode · profile 快照</text>
+      <text x="440" y="68" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">首跑采集用户 profile（缓存 30 天）</text>
+      <text x="440" y="86" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">有快照就去掉 -l：登录开销只付一次</text>
+      <text x="440" y="104" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">env/函数不持久，只有 cwd 跨调用</text>
+      <text x="440" y="122" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">（出 workspace 边界即 reset）</text>
+      <rect x="589" y="24" width="266" height="118" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <text x="722" y="46" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">codex · 内存 env 快照 v2</text>
+      <text x="722" y="68" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">会话开始预捕获登录 env</text>
+      <text x="722" y="86" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">缓存在 executor（上限 16 份）</text>
+      <text x="722" y="104" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">后续 -c 调用回放</text>
+      <text x="722" y="122" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">pi：无任何持久（对照项）</text>
+      <rect x="25" y="166" width="830" height="66" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <text x="45" y="190" style="fill:var(--ink);font-size:12.5px">codex 独有 · 进程级续接</text>
+      <text x="45" y="210" style="fill:var(--soft);font-size:10.5px">命令不退出就返回 session_id，write_stdin 对同一进程续写 · 管道模式 stdin 只认 Ctrl+C · 全会话 64 进程 LRU</text>
+      <rect x="25" y="256" width="830" height="52" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <text x="45" y="278" style="fill:var(--ink);font-size:12.5px">cwd 持久两手法</text>
+      <text x="45" y="297" style="fill:var(--soft);font-size:10.5px">hermes：每条命令末尾 printf marker 回读 pwd · ZCode：pwd -P &gt; tmpfile 回传，策略层判边界（成功且在 workspace 内才写回）</text>
+      <text x="25" y="330" style="fill:var(--soft);font-size:12px">env 共同防线：注入 agent 身份标记 + PAGER=cat；会话身份变量先 unset 再注入、绝不进持久快照。</text>
+    </svg>
+    <figcaption><strong>结论：</strong>三家把"持久"都做成了快照回放而非长驻进程；进程级续接和 PTY 是另一条轴，只有交互需求出现才值得付。
+    依据：hermes tools/environments/base_session_env.py:139；ZCode adapters/src/exec/node-execution-adapter-process.ts:92、cwd-capture.ts:52；codex core/src/unified_exec/process_manager.rs:1022。</figcaption>
+  </figure>
+
+  <h3 id="sec-4-14-how">各家怎么做</h3>
+  <p><strong>流派一：快照回放（hermes · ZCode · codex 共识）。</strong>hermes 每条
+  命令的 wrapper 先 <code>source</code> 快照文件，命令结束重新 <code>export -p</code>
+  原子写回（mktemp + mv，<code>base_session_env.py:139-158</code>）；ZCode 首跑采集
+  用户 profile 快照（缓存 30 天），然后干脆去掉 <code>-l</code>——
+  <code>useLoginShell = 有快照 ? false : true</code>
+  （<code>node-execution-adapter-process.ts:92-93</code>），登录开销只付一次；
+  codex 在 executor 内存里预捕获登录 env（上限 16 份）供 <code>-c</code> 调用回放。
+  三家殊途同归：<strong>持久的是快照，进程每次都是新的</strong>。</p>
+  <p><strong>流派二：无状态（pi）。</strong>每调用新进程，无任何持久；取消就是杀
+  整棵进程树（POSIX 进程组 SIGKILL / Windows taskkill）。简单到极致，
+  代价是模型每轮自己重放 setup——pi 的内核哲学本来就是把状态管理推给上层。</p>
+  <p><strong>进程级续接（codex 独有）。</strong>命令不退出就返回 session_id，模型用
+  write_stdin 对同一进程续写；管道模式下 stdin 只认 Ctrl+C 中断字符
+  （<code>process_manager.rs:1022-1027</code>），PTY 模式才收任意字节；全会话
+  64 进程上限 + LRU 剪枝（<code>unified_exec/mod.rs:75</code>），session 关闭统一
+  收割。交互式进程在这里成了<strong>显式生命周期的资源</strong>。</p>
+  <p><strong>PTY 定位差异。</strong>codex 做成 per-call 开关（默认关），并配套压彩色
+  env 全家桶：NO_COLOR=1、TERM=dumb、PAGER/GIT_PAGER=cat（<code>process_manager.rs:
+  93-104</code>）；hermes 只许 PTY+background 组合（前台带 pty 直接报错教学）；
+  opencode 的 PTY daemon 只服务交互终端，shell 工具特意走管道、却注入
+  TERM=xterm-256color 骗过按 TERM 判断能力的 CLI；pi 无 PTY。</p>
+  <p><strong>超时晋升后台的话术（与 4.8 呼应）。</strong>hermes 的 _PROMOTED_NOTE：
+  "this command was started as a tracked background process… Do NOT re-run it"
+  （<code>terminal_tool.py:898-904</code>）；opencode 更进一步："Repeatedly sleeping
+  and reading or searching the output file is polling, not useful work"
+  （<code>shell.ts:43-44</code>）。三家独立演化出同一机制 + 同一话术：
+  <strong>转后台可以，重跑和轮询不行</strong>。</p>
+
+  <h3 id="sec-4-14-tradeoff">取舍对比</h3>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead>
+      <tr><th>路线</th><th>状态保真</th><th>资源占用</th><th>交互命令</th><th>崩溃恢复</th><th>实现复杂度</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>快照文件（hermes）</td><td class="hl">env+函数+别名</td><td class="hl">无常驻</td><td>PTY 仅后台</td><td>快照在盘</td><td>中</td></tr>
+      <tr><td>profile 快照 + 去 -l（ZCode）</td><td>仅初始化面</td><td class="hl">无常驻</td><td>无</td><td>快照可缓存</td><td>中</td></tr>
+      <tr><td>内存快照（codex）</td><td>登录 env</td><td class="hl">无常驻</td><td class="hl">PTY 开关 + 续接</td><td>随进程丢</td><td>高</td></tr>
+      <tr><td>无状态（pi）</td><td>无</td><td class="hl">最小</td><td>无</td><td>—</td><td class="hl">极低</td></tr>
+      <tr><td>长驻 shell（五家都没选）</td><td>最高</td><td>高</td><td>高</td><td>差（要守护）</td><td>最高</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <aside class="insight" id="sec-4-14-decision">
+    <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
+    <p>落点 <code>internal/tool/shell.go</code>。一期：无状态 spawn + env 快照回放
+    （学 ZCode：有快照去掉 -l，登录开销只付一次）+ cwd 持久（pwd 回读 +
+    workspace 边界 reset）+ NO_COLOR / PAGER=cat 注入 + 超时晋升后台（4.8 已定）
+    + 转后台后禁重跑禁轮询的话术（hermes/opencode 原句照抄）。
+    PTY 暂缓（触发：出现必须驱动交互式 CLI 的场景）；进程级续接暂缓（触发：长交互
+    进程成为真实需求；届时 codex 的 session_id + write_stdin + 64 进程 LRU 是完整范本）。</p>
+  </aside>
+
+
+</main>
+
+<aside class="side-toc" aria-label="本页大纲">
+  <p class="side-toc-heading">本页大纲</p>
+  <ol>
+    <li><a href="#sec-4-14-why"><span class="n">01</span>问题</a></li>
+    <li><a href="#fig-4-14-1"><span class="n">02</span>一图看懂</a></li>
+    <li><a href="#sec-4-14-how"><span class="n">03</span>各家怎么做</a></li>
+    <li><a href="#sec-4-14-tradeoff"><span class="n">04</span>取舍对比</a></li>
+    <li><a href="#sec-4-14-decision"><span class="n">05</span>olympus 决策</a></li>
+  </ol>
+</aside>
+</div>
+
+<nav class="pager">
+  <a class="pager-card" href="04-13-web.html">
+    <span class="dir">← 上一节</span>
+    <span class="name">4.13 Web 工具</span>
+  </a>
+  <a class="pager-card is-next" href="04-15-plan.html">
+    <span class="dir">下一节 →</span>
+    <span class="name">4.15 计划工具</span>
+  </a>
+</nav>
+
+<footer class="footer">
+  <span>Agent 内核拆解 · 源码学习笔记</span>
+  <span>数据快照 2026-12-18 · 基于本地克隆仓库实测</span>
+</footer>
+
+<script>
+(function(){
+  var btn=document.getElementById('themeToggle');
+  btn.addEventListener('click',function(){
+    var root=document.documentElement;
+    var next=root.getAttribute('data-theme')==='dark'?'light':'dark';
+    root.setAttribute('data-theme',next);
+    try{localStorage.setItem('agent-notes-theme',next)}catch(e){}
+  });
+})();
+</script>
+</body>
+</html>

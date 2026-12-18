@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="第4章 工具系统 4.10 读文件与文件格式 —— 行号格式、预算闸门、图片/PDF 入口与读取状态">
+<title>读文件与文件格式 · 第4章 工具系统</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+(function(){var t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}
+if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
+document.documentElement.setAttribute('data-theme',t)})();
+</script>
+<style>
+:root{
+  --paper:#f5f5f5;--paper-raised:#ffffff;--paper-sunken:#ececec;--topbar-bg:rgb(245 245 245 / .85);
+  --ink:#2d3142;--ink-strong:#1a1d28;--muted:#4f5d75;--soft:#7a8399;
+  --rule:rgba(45,49,66,.12);--rule-strong:#bfc0c0;
+  --accent:#eb6c36;--accent-soft:rgba(235,108,54,.08);
+  --code-bg:#1e2130;--code-fg:#e8eaf2;--code-keyword:#c792ea;--code-string:#c3e88d;
+  --code-comment:#6b7089;--code-number:#f78c6c;--code-fn:#82aaff;
+  --font-display:"Instrument Serif","Songti SC","STSong",serif;
+  --font-body:"Geist","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --font-mono:"Geist Mono","JetBrains Mono",Consolas,monospace;
+  --fs-h2:32px;--fs-h3:22px;--fs-body:18px;--fs-small:14px;--fs-xs:12px;--fs-code:14px;
+  --lh-tight:1.15;--lh-prose:1.75;
+  --read-width:720px;--toc-width:240px;--page-max:1296px;--pad-x:16px;--topbar-h:56px;
+  --radius-sm:4px;--radius-md:8px;--radius-lg:16px;
+  --shadow-1:0 1px 2px rgba(45,49,66,.04);--shadow-2:0 4px 12px rgba(45,49,66,.06);
+  --ease:cubic-bezier(.4,0,.2,1);--dur-fast:.15s;--dur-base:.24s;
+  --c-rust:#eb6c36;--c-ts:#4a7fd4;--c-tsx:#8fb3e8;--c-py:#26a69a;--c-go:#3d9ab8;
+}
+:root[data-theme=dark]{
+  --paper:#1a1d28;--paper-raised:#232636;--paper-sunken:#14161f;--topbar-bg:rgb(26 29 40 / .85);
+  --ink:#e8eaf2;--ink-strong:#ffffff;--muted:#b8bfd1;--soft:#7a8399;
+  --rule:rgba(232,234,242,.12);--rule-strong:#3a3f52;
+  --accent-soft:rgba(235,108,54,.16);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--font-body);font-size:var(--fs-body);line-height:var(--lh-prose);
+  -webkit-font-smoothing:antialiased;transition:background var(--dur-base) var(--ease),color var(--dur-base) var(--ease);
+}
+a{color:var(--accent);text-decoration:none}
+::selection{background:var(--accent);color:#fff}
+
+/* ── 顶栏 ─────────────────────────── */
+.topbar{
+  position:fixed;top:0;left:0;right:0;height:var(--topbar-h);z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 var(--pad-x);
+  background:var(--topbar-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--rule);
+}
+.crumb{display:flex;align-items:center;gap:10px;font-size:var(--fs-small);color:var(--muted);min-width:0}
+.crumb .home{font-family:var(--font-display);font-size:19px;color:var(--ink-strong);white-space:nowrap}
+.crumb .home b{color:var(--accent);font-weight:400}
+.crumb .sep{color:var(--soft)}
+.crumb .here{font-family:var(--font-mono);font-size:var(--fs-xs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.theme-toggle{
+  width:36px;height:36px;border:1px solid var(--rule);border-radius:var(--radius-sm);
+  background:transparent;color:var(--ink);cursor:pointer;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  transition:border-color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease);
+}
+.theme-toggle:hover{border-color:var(--accent);background:var(--accent-soft)}
+.theme-toggle svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
+:root[data-theme=light] .icon-sun{display:none}
+:root[data-theme=dark] .icon-moon{display:none}
+
+/* ── 章首 ─────────────────────────── */
+.chapter-head{max-width:var(--page-max);margin:0 auto;padding:calc(var(--topbar-h) + 56px) var(--pad-x) 8px}
+.eyebrow{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  color:var(--accent);text-transform:uppercase;margin:0 0 12px;
+}
+.chapter-title{
+  font-family:var(--font-display);font-weight:400;
+  font-size:clamp(44px,6vw,76px);line-height:1;letter-spacing:-.02em;
+  margin:0 0 16px;color:var(--ink-strong);
+}
+.chapter-sub{
+  font-family:var(--font-display);font-style:italic;font-weight:400;
+  font-size:clamp(19px,2.2vw,26px);color:var(--muted);margin:0 0 24px;line-height:1.35;
+}
+.chapter-sub em{font-style:normal;color:var(--accent)}
+.chapter-meta{
+  display:flex;flex-wrap:wrap;gap:8px 20px;
+  font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);
+  border-top:1px solid var(--rule);padding-top:16px;
+}
+
+/* ── 布局 ─────────────────────────── */
+.chapter-layout{
+  max-width:1440px;margin:0 auto;padding:8px var(--pad-x) 64px;
+  display:grid;grid-template-columns:var(--toc-width) minmax(0,1fr) var(--toc-width);
+  column-gap:40px;justify-content:center;
+}
+.prose{min-width:0;width:100%}
+/* 左栏：章节目录 */
+.chapter-toc{
+  position:sticky;top:calc(var(--topbar-h) + 32px);align-self:start;
+  background:var(--paper-raised);border:1px solid var(--rule);border-radius:var(--radius-md);
+  padding:18px 10px 12px;box-shadow:var(--shadow-1);
+}
+.chapter-toc-heading{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--soft);margin:0 0 10px;padding:0 12px;
+}
+.chapter-toc ol{list-style:none;margin:0;padding:0}
+.chapter-toc a{
+  display:flex;gap:10px;align-items:baseline;
+  padding:8px 12px;border-radius:var(--radius-sm);font-size:var(--fs-small);color:var(--muted);
+  transition:color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease);
+}
+.chapter-toc a:hover{background:var(--paper-sunken);color:var(--ink)}
+.chapter-toc a .n{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);flex:none}
+.chapter-toc li.is-current>a{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.chapter-toc li.is-current>a .n{color:var(--accent)}
+.chapter-toc .sub{list-style:none;margin:2px 0 8px;padding:0}
+.chapter-toc .sub a{
+  padding:4px 12px 4px 34px;font-size:var(--fs-xs);color:var(--soft);font-weight:400;
+}
+.chapter-toc .sub a .n{color:var(--rule-strong)}
+.chapter-toc .sub a:hover{color:var(--ink)}
+:root[data-theme=dark] .chapter-toc .sub a .n{color:var(--soft)}
+.chapter-toc .toc-more{padding:8px 12px;font-size:var(--fs-xs);color:var(--soft);font-family:var(--font-mono)}
+.side-toc{
+  position:sticky;top:calc(var(--topbar-h) + 32px);align-self:start;
+  font-size:var(--fs-small);
+}
+.side-toc-heading{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--soft);margin:0 0 12px;
+}
+.side-toc ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--rule)}
+.side-toc li a{
+  display:block;padding:6px 0 6px 16px;color:var(--muted);
+  border-left:2px solid transparent;margin-left:-1px;
+  transition:color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease);
+}
+.side-toc li a:hover{color:var(--accent);border-left-color:var(--accent)}
+.side-toc li a .n{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);margin-right:8px}
+
+/* ── 正文元素 ─────────────────────── */
+.prose h2{
+  font-family:var(--font-display);font-weight:400;
+  font-size:var(--fs-h2);line-height:var(--lh-tight);color:var(--ink-strong);
+  margin:72px 0 8px;scroll-margin-top:calc(var(--topbar-h) + 24px);
+}
+.prose h2 .sec-n{
+  display:block;font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:500;
+  letter-spacing:.14em;color:var(--accent);margin-bottom:10px;
+}
+.prose h3{
+  font-size:var(--fs-h3);font-weight:600;color:var(--ink-strong);
+  margin:40px 0 8px;scroll-margin-top:calc(var(--topbar-h) + 24px);
+}
+.prose p{margin:16px 0}
+.prose strong{color:var(--ink-strong)}
+.prose a{border-bottom:1px solid transparent;transition:border-color var(--dur-fast) var(--ease)}
+.prose a:hover{border-bottom-color:var(--accent)}
+.prose code{
+  font-family:var(--font-mono);font-size:.82em;
+  background:var(--paper-sunken);border:1px solid var(--rule);
+  border-radius:var(--radius-sm);padding:1px 6px;word-break:break-word;
+}
+.prose ul,.prose ol{padding-left:24px;margin:16px 0}
+.prose li{margin:6px 0}
+.prose li::marker{color:var(--accent)}
+
+/* 代码块 */
+.codeblock{
+  background:var(--code-bg);color:var(--code-fg);
+  border-radius:var(--radius-md);margin:24px 0;overflow:hidden;
+  box-shadow:var(--shadow-1);
+}
+.codeblock-head{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:8px 16px;border-bottom:1px solid rgba(255,255,255,.08);
+  font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--code-comment);
+}
+.codeblock pre{
+  margin:0;padding:16px;overflow-x:auto;
+  font-family:var(--font-mono);font-size:var(--fs-code);line-height:1.6;
+}
+.k{color:var(--code-keyword)}.s{color:var(--code-string)}.c{color:var(--code-comment)}
+.n{color:var(--code-number)}.f{color:var(--code-fn)}
+
+/* 洞察框 / 决策框 */
+.insight{
+  border-left:4px solid var(--accent);background:var(--paper-raised);
+  border-radius:0 var(--radius-md) var(--radius-md) 0;
+  box-shadow:var(--shadow-2);padding:20px 24px;margin:28px 0;
+}
+.insight-label{
+  font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);margin:0 0 8px;
+}
+.insight p{margin:8px 0;font-size:var(--fs-body)}
+.insight p:last-child{margin-bottom:0}
+.figure[id],.insight[id]{scroll-margin-top:calc(var(--topbar-h) + 24px)}
+
+/* 一句话结论 */
+.sub-lead{
+  font-size:var(--fs-body);color:var(--ink-strong);font-weight:500;
+  border-left:3px solid var(--accent);padding:4px 0 4px 16px;margin:20px 0 24px;
+}
+
+/* 图 */
+.figure{margin:32px 0;padding:20px 24px;background:var(--paper-raised);
+  border:1px solid var(--rule);border-radius:var(--radius-md)}
+.figure svg{display:block;width:100%;height:auto}
+.figure figcaption{margin-top:12px;font-size:var(--fs-small);color:var(--muted)}
+.figure figcaption strong{color:var(--ink-strong)}
+.figure .insight-label{margin:0 0 14px}
+
+/* 决策徽章 */
+.dec-chip{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);
+  border-radius:3px;padding:1px 8px;white-space:nowrap}
+.dec-chip.is-adopt{background:var(--accent);color:#fff}
+.dec-chip.is-adapt{color:var(--accent);border:1px solid var(--accent)}
+.dec-chip.is-defer{color:var(--soft);border:1px solid var(--rule-strong)}
+.dec-chip.is-reject{color:var(--soft);background:var(--paper-sunken)}
+
+/* 表格 */
+.tbl-wrap{overflow-x:auto;margin:24px 0;border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised)}
+table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-width:640px}
+.tbl th{
+  font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:500;letter-spacing:.06em;
+  color:var(--soft);text-align:left;padding:10px 14px;border-bottom:1px solid var(--rule-strong);
+  white-space:nowrap;
+}
+.tbl td{padding:10px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:nth-child(even) td{background:var(--paper)}
+.tbl .num{font-family:var(--font-mono);white-space:nowrap}
+.tbl .lang-tag{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--muted)}
+.tbl td .hl{color:var(--accent);font-weight:600}
+
+/* 图例 */
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 20px;font-size:var(--fs-xs);color:var(--muted);font-family:var(--font-mono)}
+.legend .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+
+/* 底部翻页 */
+.pager{
+  max-width:var(--page-max);margin:0 auto;padding:0 var(--pad-x) 72px;
+  display:grid;grid-template-columns:1fr 1fr;gap:16px;
+}
+.pager-card{
+  border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised);
+  padding:16px 20px;box-shadow:var(--shadow-1);
+  display:block;transition:border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease);
+}
+.pager-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.pager-card .dir{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--soft);display:block;margin-bottom:6px}
+.pager-card .name{color:var(--ink-strong);font-size:var(--fs-body)}
+.pager-card.is-disabled{opacity:.45;pointer-events:none}
+.pager-card.is-next{text-align:right}
+
+.footer{
+  border-top:1px solid var(--rule);padding:32px var(--pad-x) 48px;
+  max-width:var(--page-max);margin:0 auto;
+  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  font-size:var(--fs-xs);color:var(--soft);font-family:var(--font-mono);
+}
+
+@media(max-width:1100px){
+  .chapter-layout{grid-template-columns:1fr;gap:32px}
+  .chapter-toc{display:none}
+  .side-toc{position:static;border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--paper-raised);padding:20px 24px}
+  .side-toc ol{border-left:none}
+  .side-toc li a{padding:5px 0;margin-left:0;border-left:none}
+}
+@media(max-width:640px){
+  .pager{grid-template-columns:1fr}
+  .crumb .here{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.chapter-toc .sub li.is-current a{color:var(--accent);font-weight:500}
+.chapter-toc .sub li.is-current a .n{color:var(--accent)}
+
+/* 小章导航卡片（总览页用） */
+.sec-nav{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0}
+.sec-card{
+  display:block;border:1px solid var(--rule);border-radius:var(--radius-md);
+  background:var(--paper-raised);box-shadow:var(--shadow-1);padding:14px 16px;
+  transition:border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease);
+}
+.sec-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.sec-card .num{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--accent);letter-spacing:.08em}
+.sec-card .name{display:block;color:var(--ink-strong);font-size:var(--fs-body);margin:2px 0 6px}
+.sec-card .desc{display:block;font-size:var(--fs-xs);color:var(--muted);line-height:1.6;margin-bottom:8px}
+@media(max-width:760px){.sec-nav{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <nav class="crumb">
+    <a class="home" href="index.html">Agent 内核拆解<b>.</b></a>
+    <span class="sep">/</span>
+    <span class="here">M04 · 4.10 读文件与文件格式</span>
+  </nav>
+  <button class="theme-toggle" id="themeToggle" aria-label="切换明暗主题" title="切换明暗主题">
+    <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+    <svg class="icon-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+  </button>
+</header>
+
+<header class="chapter-head">
+  <p class="eyebrow">M04 · 第4章 工具系统 · 小章 4.10</p>
+  <h1 class="chapter-title">读文件与文件格式</h1>
+  <p class="chapter-sub">行号 gutter 连宽度都是 token 决策、PDF 有三种进上下文的范式——<em>read 的每个细节都在替模型省预算、防迷路</em>。</p>
+  <div class="chapter-meta">
+    <span id="ch-meta-words">1670 字</span>
+    <span>阅读约 <span id="ch-meta-min">3</span> 分钟</span>
+    <span>第4章 · 17 个小章</span>
+    <span>数据快照 2026-12-18</span>
+  </div>
+</header>
+
+<div class="chapter-layout">
+<aside class="chapter-toc" aria-label="章节目录">
+  <p class="chapter-toc-heading">章节目录</p>
+  <ol>
+    <li><a href="01-language.html"><span class="n">M01</span>第1章 · 语言选型</a></li>
+    <li><a href="02-agent-loop.html"><span class="n">M02</span>第2章 · Agent Loop</a></li>
+    <li><a href="03-model.html"><span class="n">M03</span>第3章 · 模型调用</a></li>
+    <li class="is-current">
+      <a href="04-tools.html"><span class="n">M04</span>第4章 · 工具系统</a>
+      <ol class="sub">
+        <li><a href="04-1-define.html"><span class="n">4.1</span>定义与暴露</a></li>
+        <li><a href="04-2-mcp.html"><span class="n">4.2</span>MCP 接入</a></li>
+        <li><a href="04-3-scale.html"><span class="n">4.3</span>工具太多怎么办</a></li>
+        <li><a href="04-4-validate.html"><span class="n">4.4</span>参数校验</a></li>
+        <li><a href="04-5-approval.html"><span class="n">4.5</span>权限与审批</a></li>
+        <li><a href="04-6-sandbox.html"><span class="n">4.6</span>沙箱</a></li>
+        <li><a href="04-7-scheduler.html"><span class="n">4.7</span>执行调度</a></li>
+        <li><a href="04-8-timeout.html"><span class="n">4.8</span>超时与取消</a></li>
+        <li><a href="04-9-output.html"><span class="n">4.9</span>结果处理</a></li>
+        <li class="is-current"><a href="04-10-read.html"><span class="n">4.10</span>读文件与文件格式</a></li>
+        <li><a href="04-11-edit.html"><span class="n">4.11</span>改文件</a></li>
+        <li><a href="04-12-search.html"><span class="n">4.12</span>搜索工具</a></li>
+        <li><a href="04-13-web.html"><span class="n">4.13</span>Web 工具</a></li>
+        <li><a href="04-14-shell.html"><span class="n">4.14</span>Shell 进程模型</a></li>
+        <li><a href="04-15-plan.html"><span class="n">4.15</span>计划工具</a></li>
+        <li><a href="04-16-subagent.html"><span class="n">4.16</span>子代理作为工具</a></li>
+        <li><a href="04-17-describe.html"><span class="n">4.17</span>工具描述的写法</a></li>
+        <li><a href="04-tools.html#decisions"><span class="n">◆</span>决策汇总</a></li>
+      </ol>
+    </li>
+    <li class="toc-more">第5章 · 写作中</li>
+  </ol>
+</aside>
+<main class="prose">
+
+
+<h3 id="sec-4-10-why">问题</h3>
+  <p>"把文件内容给模型"看起来一个 <code>read()</code> 就能解决，实际处处是坑：
+  一个 5MB 的 JSON 整只灌进上下文，一轮预算直接见底；模型看到的是带行号的输出，
+  下一轮编辑时把行号前缀原样抄进 old_string；图片、PDF、notebook 这些非文本格式
+  要么被拒之门外，要么变成 base64 炸弹。读文件工具真正要回答的是：
+  <strong>什么格式能进上下文、以什么形状进、进了多少、读完之后怎么不留后患</strong>。</p>
+
+  <h3 id="sec-4-10-fig">一图看懂</h3>
+  <figure class="figure" id="fig-4-10-1">
+    <p class="insight-label">图 4.10-1 · 一次 read 调用的格式分发</p>
+    <svg viewBox="0 0 880 330" role="img" aria-label="read 工具按文件类型分发的处理管线">
+      <defs>
+        <marker id="ah410" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+          <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
+        </marker>
+      </defs>
+      <rect x="25" y="140" width="150" height="60" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+      <text x="100" y="165" text-anchor="middle" style="fill:var(--ink);font-size:13px">read 调用</text>
+      <text x="100" y="184" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">path · offset · limit</text>
+      <rect x="240" y="140" width="150" height="60" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <text x="315" y="165" text-anchor="middle" style="fill:var(--ink);font-size:13px">判型</text>
+      <text x="315" y="184" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">扩展名声明 → 魔数证实</text>
+      <rect x="465" y="24" width="390" height="68" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <text x="660" y="46" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">文本：行号 gutter + 预算闸门</text>
+      <text x="660" y="64" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">2000 行 / 256KB / 25K token 三重预算（ZCode）</text>
+      <text x="660" y="82" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">截断 → PARTIAL 横幅 + offset 指路</text>
+      <rect x="465" y="104" width="390" height="50" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <text x="660" y="124" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">图片 → 压缩 → base64 image block</text>
+      <text x="660" y="142" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">base64 ≤5MB · 最长边 2000px（ZCode 管线）</text>
+      <rect x="465" y="166" width="390" height="50" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <text x="660" y="186" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">PDF 三种范式</text>
+      <text x="660" y="204" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">原生直传 ≤10 页 / 逐页渲染成图 / 文本层 + NEEDS OCR 检测</text>
+      <rect x="465" y="228" width="390" height="50" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
+      <text x="660" y="248" text-anchor="middle" style="fill:var(--ink);font-size:12.5px">二进制 · 设备文件 → 拒绝 + 指路</text>
+      <text x="660" y="266" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">"would block or produce infinite output" → vision / terminal</text>
+      <line x1="175" y1="170" x2="236" y2="170" style="stroke:var(--soft)" marker-end="url(#ah410)"/>
+      <polyline points="390,162 428,162 428,58 461,58" style="fill:none;stroke:var(--soft)" marker-end="url(#ah410)"/>
+      <line x1="390" y1="170" x2="461" y2="128" style="stroke:var(--soft)" marker-end="url(#ah410)"/>
+      <line x1="390" y1="172" x2="461" y2="190" style="stroke:var(--soft)" marker-end="url(#ah410)"/>
+      <polyline points="390,180 428,180 428,252 461,252" style="fill:none;stroke:var(--soft)" marker-end="url(#ah410)"/>
+      <text x="25" y="312" style="fill:var(--soft);font-size:12px">读取状态：hermes 同区域连读 3 警 4 拦 · ZCode 记 mtime+size（供 edit 门禁）· pi / opencode 无状态现场重读</text>
+    </svg>
+    <figcaption><strong>结论：</strong>判型在读取之前，预算在格式化之后，每一格都带"下一步指令"——读文件工具是个分发器，不是搬运工。
+    依据：ZCode contracts/src/tools/read.ts:15、core read-text/read-image/read-pdf handler 链；opencode tool/read-filesystem.ts:12；hermes tools/file_tools.py:636（示意，省略 notebook 与视频分支）。</figcaption>
+  </figure>
+
+  <h3 id="sec-4-10-how">各家怎么做</h3>
+  <p><strong>流派一：行号 gutter 是契约，宽度都是 token 决策。</strong>
+  hermes 用 <code>N|</code> 竖线格式、刻意不做定宽填充——docstring 里留了 A/B 结论：
+  "padding cost ~16% more tokens per line for no accuracy gain in A/B, while dropping
+  numbers regressed line-referencing"（<code>tools/file_operations.py:310-313</code>）。
+  ZCode 用 cat -n 风格、tab 分隔（<code>handlers/read-text.ts</code> 的
+  <code>addReadLineNumbers</code>）；opencode 用 <code>N: </code> 并在描述里声明
+  "前缀仅供引用、不是文件内容的一部分"（<code>plugin/read.ts:41</code>）；
+  pi 是五家中唯一不给行号的——纯文本切片。行号是模型下一轮引用和编辑的锚点，
+  它的格式本身就是成本与精度的权衡。</p>
+  <p><strong>流派二：预算闸门与截断后的路标。</strong>默认行数三家收敛在 2000
+  （opencode <code>read-filesystem.ts:12</code>、ZCode <code>contracts/read.ts:17</code>），
+  但预算形状不同：ZCode 是 256KB 文件 + 25K token 双闸，超了不是硬截断而是"部分视图"
+  算法，横幅直接给出下一页的调用参数；hermes 是 100K 字符按行边界截断并返回
+  <code>next_offset</code>；opencode 独有负 offset——从文件尾部倒着读；pi 对单行超限
+  的文件直接指路 bash：<code>sed -n 'Np' file | head -c 50000</code>。
+  共同点：<strong>截断永远带续读指令，模型能自己翻页</strong>。</p>
+  <p><strong>流派三：非文本格式，三种入口哲学。</strong>图片：pi/ZCode/opencode 让
+  read 直接返回 image block（ZCode 有完整压缩管线：base64 ≤5MB、最长边 2000px、
+  token ≤25K，<code>contracts/read.ts:18-22</code>）；codex 单列 view_image 工具，
+  模型不支持图片输入时整个工具直接拒绝
+  （<code>handlers/view_image.rs:99-108</code>）；hermes 单列 vision_analyze，
+  read_file 描述明说 "Cannot read images/binary"。
+  PDF 三种范式：ZCode 无 pages 参数走 provider 原生直传、超过 10 页强制分页且每次
+  ≤20 页（<code>handlers/read-pdf.ts:147-152</code>）；opencode 把 PDF 当 20MB 上限的
+  媒体整块 base64（<code>tool/read-filesystem.ts:14</code>）；hermes 抽文本层，
+  并逐页检测扫描页——空文本页达阈值就在正文前注入 NEEDS OCR 警告和修复命令。</p>
+  <p><strong>流派四：读取状态与防复读机。</strong>hermes 给每次读取记三套状态
+  （mtime、时间戳、partial 标记），同一区域连读 3 次开始警告、第 4 次硬拦：
+  "BLOCKED: You have read this exact file region N times in a row… STOP re-reading"
+  （<code>tools/file_tools.py:636-642</code>）。ZCode 给每文件记一条 ReadFileState
+  （mtime + size + revision），重复读未变内容返回 "Wasted call" 存根——这份状态
+  同时是 4.11 先读后改门禁的依据。pi 和 opencode 无状态：edit 现场重读文件，
+  天然免疫 stale，也永远拿不到"文件被别人改过"的信号。</p>
+
+  <h3 id="sec-4-10-tradeoff">取舍对比</h3>
+  <div class="tbl-wrap">
+  <table class="tbl">
+    <thead>
+      <tr><th>维度</th><th>行号 gutter（不定宽）</th><th>多重重预算闸</th><th>图片 read 直吐</th><th>图片独立工具</th><th>读取状态表</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>引用 / 编辑精度</td><td class="hl">行锚点可引用</td><td>—</td><td>—</td><td>—</td><td class="hl">支撑 stale 检测</td></tr>
+      <tr><td>token 成本</td><td class="hl">省（A/B 验证）</td><td>硬上限</td><td>压缩后可控</td><td>按需才付</td><td>—</td></tr>
+      <tr><td>上下文安全</td><td>—</td><td class="hl">防大文件炸轮</td><td class="hl">带尺寸上限</td><td class="hl">可按模型门控</td><td>防复读空转</td></tr>
+      <tr><td>实现成本</td><td class="hl">极低</td><td>中（部分视图算法）</td><td>中（压缩管线）</td><td class="hl">低</td><td>中（要防键覆盖）</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <aside class="insight" id="sec-4-10-decision">
+    <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
+    <p>落点 <code>internal/tool/readfile.go</code>。文本一期：cat -n tab gutter、
+    2000 行 + 256KB + 25K token 三重预算、截断横幅带 offset 指路、同视图去重存根；
+    图片 base64 内联 + 5MB / 2000px 压缩。读取状态表（mtime + size）一期就上——
+    它是 4.11 硬门禁的前置，hermes 的"同区域连读拦截"作为它的防呆补充。
+    PDF 暂缓：触发条件 = 出现真实 PDF 需求；届时先 provider 原生直传（≤10 页），
+    逐页渲染二期再议，Poppler 类依赖进服务端镜像要过部署评审。notebook 不做。</p>
+  </aside>
+
+
+</main>
+
+<aside class="side-toc" aria-label="本页大纲">
+  <p class="side-toc-heading">本页大纲</p>
+  <ol>
+    <li><a href="#sec-4-10-why"><span class="n">01</span>问题</a></li>
+    <li><a href="#fig-4-10-1"><span class="n">02</span>一图看懂</a></li>
+    <li><a href="#sec-4-10-how"><span class="n">03</span>各家怎么做</a></li>
+    <li><a href="#sec-4-10-tradeoff"><span class="n">04</span>取舍对比</a></li>
+    <li><a href="#sec-4-10-decision"><span class="n">05</span>olympus 决策</a></li>
+  </ol>
+</aside>
+</div>
+
+<nav class="pager">
+  <a class="pager-card" href="04-9-output.html">
+    <span class="dir">← 上一节</span>
+    <span class="name">4.9 结果处理</span>
+  </a>
+  <a class="pager-card is-next" href="04-11-edit.html">
+    <span class="dir">下一节 →</span>
+    <span class="name">4.11 改文件</span>
+  </a>
+</nav>
+
+<footer class="footer">
+  <span>Agent 内核拆解 · 源码学习笔记</span>
+  <span>数据快照 2026-12-18 · 基于本地克隆仓库实测</span>
+</footer>
+
+<script>
+(function(){
+  var btn=document.getElementById('themeToggle');
+  btn.addEventListener('click',function(){
+    var root=document.documentElement;
+    var next=root.getAttribute('data-theme')==='dark'?'light':'dark';
+    root.setAttribute('data-theme',next);
+    try{localStorage.setItem('agent-notes-theme',next)}catch(e){}
+  });
+})();
+</script>
+</body>
+</html>
