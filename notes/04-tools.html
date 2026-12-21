@@ -27,103 +27,15 @@
 <nav class="sidebar" aria-label="全书目录">
   <p class="nav-title">目录</p>
   <a class="nav-single" href="index.html"><span class="no">00</span>首页</a>
+  <a class="nav-single" href="projects.html"><span class="no">—</span>五家速览</a>
+  <a class="nav-single" href="glossary.html"><span class="no">—</span>术语表</a>
   <a class="nav-single" href="01-language.html"><span class="no">M01</span>语言选型</a>
   <a class="nav-single" href="02-agent-loop.html"><span class="no">M02</span>Agent Loop</a>
   <a class="nav-single" href="03-model.html"><span class="no">M03</span>模型调用</a>
-  <details class="nav-chapter is-current" open>
-    <summary><span class="no">M04</span><span class="t">工具系统</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
-    <ul class="nav-sub">
-      <li><a class="is-current" href="04-tools.html"><span class="no">总览</span>本章地图</a></li>
-      <li><a href="04-1-define.html"><span class="no">4.1</span>定义与暴露</a></li>
-      <li><a href="04-2-mcp.html"><span class="no">4.2</span>MCP 接入</a></li>
-      <li><a href="04-3-scale.html"><span class="no">4.3</span>工具太多怎么办</a></li>
-      <li><a href="04-4-validate.html"><span class="no">4.4</span>参数校验</a></li>
-      <li><a href="04-5-approval.html"><span class="no">4.5</span>权限与审批</a></li>
-      <li><a href="04-6-sandbox.html"><span class="no">4.6</span>沙箱</a></li>
-      <li><a href="04-7-scheduler.html"><span class="no">4.7</span>执行调度</a></li>
-      <li><a href="04-8-timeout.html"><span class="no">4.8</span>超时与取消</a></li>
-      <li><a href="04-9-output.html"><span class="no">4.9</span>结果处理</a></li>
-      <li><a href="04-10-read.html"><span class="no">4.10</span>读文件与文件格式</a></li>
-      <li><a href="04-11-edit.html"><span class="no">4.11</span>改文件</a></li>
-      <li><a href="04-12-search.html"><span class="no">4.12</span>搜索工具</a></li>
-      <li><a href="04-13-web.html"><span class="no">4.13</span>Web 工具</a></li>
-      <li><a href="04-14-shell.html"><span class="no">4.14</span>Shell 进程模型</a></li>
-      <li><a href="04-15-plan.html"><span class="no">4.15</span>计划工具</a></li>
-      <li><a href="04-16-subagent.html"><span class="no">4.16</span>子代理作为工具</a></li>
-      <li><a href="04-17-describe.html"><span class="no">4.17</span>工具描述的写法</a></li>
-      <li><a href="04-tools.html#decisions"><span class="no">◆</span>决策汇总</a></li>
-    </ul>
-  </details>
-  <details class="nav-chapter">
-    <summary><span class="no">M05</span><span class="t">消息与会话</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
-    <ul class="nav-sub">
-      <li><a href="05-messages.html"><span class="no">总览</span>本章地图</a></li>
-      <li><a href="05-1-represent.html"><span class="no">5.1</span>一条消息怎么表示</a></li>
-      <li><a href="05-2-two-views.html"><span class="no">5.2</span>两个视图怎么分开</a></li>
-      <li><a href="05-3-protocol.html"><span class="no">5.3</span>内核和界面怎么说话</a></li>
-      <li><a href="05-4-streaming.html"><span class="no">5.4</span>流式输出怎么传</a></li>
-      <li><a href="05-5-reconnect.html"><span class="no">5.5</span>断线重连怎么追进度</a></li>
-      <li><a href="05-6-persist.html"><span class="no">5.6</span>会话怎么落盘</a></li>
-      <li><a href="05-7-recovery.html"><span class="no">5.7</span>崩溃后消息怎么收场</a></li>
-      <li><a href="05-8-interrupt.html"><span class="no">5.8</span>运行中的新输入</a></li>
-      <li><a href="05-9-history-edit.html"><span class="no">5.9</span>分叉与回退怎么做</a></li>
-      <li><a href="05-10-sessions.html"><span class="no">5.10</span>很多会话怎么管</a></li>
-      <li><a href="05-11-usage.html"><span class="no">5.11</span>Token 和水位怎么数</a></li>
-      <li><a href="05-12-hooks.html"><span class="no">5.12</span>扩展能不能改消息</a></li>
-      <li><a href="05-13-bridge.html"><span class="no">5.13</span>别的程序怎么接入</a></li>
-      <li><a href="05-messages.html#decisions"><span class="no">◆</span>决策汇总</a></li>
-    </ul>
-  </details>
-  <details class="nav-chapter">
-    <summary><span class="no">M06</span><span class="t">上下文工程</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
-    <ul class="nav-sub">
-      <li><a href="06-context.html"><span class="no">总览</span>本章地图</a></li>
-      <li><a href="06-1-system-prompt.html"><span class="no">6.1</span>系统提示词</a></li>
-      <li><a href="06-2-instructions.html"><span class="no">6.2</span>规则文件</a></li>
-      <li><a href="06-3-env.html"><span class="no">6.3</span>环境信息</a></li>
-      <li><a href="06-4-prune.html"><span class="no">6.4</span>旧输出瘦身</a></li>
-      <li><a href="06-5-media.html"><span class="no">6.5</span>图片附件</a></li>
-      <li><a href="06-6-cache.html"><span class="no">6.6</span>提示词缓存</a></li>
-      <li><a href="06-7-visibility.html"><span class="no">6.7</span>可见性</a></li>
-      <li><a href="06-8-threshold.html"><span class="no">6.8</span>压缩时机</a></li>
-      <li><a href="06-9-compact.html"><span class="no">6.9</span>压缩怎么做</a></li>
-      <li><a href="06-10-keep.html"><span class="no">6.10</span>压缩后留什么</a></li>
-      <li><a href="06-11-recover.html"><span class="no">6.11</span>找回</a></li>
-      <li><a href="06-12-race.html"><span class="no">6.12</span>打断并发</a></li>
-      <li><a href="06-13-overflow.html"><span class="no">6.13</span>超限兜底</a></li>
-      <li><a href="06-14-skills.html"><span class="no">6.14</span>技能</a></li>
-      <li><a href="06-15-subagent.html"><span class="no">6.15</span>子代理隔离</a></li>
-      <li><a href="06-16-memory.html"><span class="no">6.16</span>记忆进窗口</a></li>
-      <li><a href="06-17-curation.html"><span class="no">6.17</span>记忆写入</a></li>
-      <li><a href="06-context.html#decisions"><span class="no">◆</span>决策汇总</a></li>
-    </ul>
-  </details>
-    <details class="nav-chapter">
-    <summary><span class="no">M07</span><span class="t">扩展与事件</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
-    <ul class="nav-sub">
-      <li><a href="07-ext-events.html"><span class="no">总览</span>本章地图</a></li>
-      <li><a href="07-1-bus.html"><span class="no">7.1</span>内部总线</a></li>
-      <li><a href="07-2-delivery.html"><span class="no">7.2</span>事件递送</a></li>
-      <li><a href="07-3-schema.html"><span class="no">7.3</span>事件定义</a></li>
-      <li><a href="07-4-persist.html"><span class="no">7.4</span>事件落盘</a></li>
-      <li><a href="07-5-evolution.html"><span class="no">7.5</span>类型演进</a></li>
-      <li><a href="07-6-shape.html"><span class="no">7.6</span>接入形态</a></li>
-      <li><a href="07-7-discovery.html"><span class="no">7.7</span>发现加载</a></li>
-      <li><a href="07-8-trust.html"><span class="no">7.8</span>信任门</a></li>
-      <li><a href="07-9-capabilities.html"><span class="no">7.9</span>能力面</a></li>
-      <li><a href="07-10-hookrun.html"><span class="no">7.10</span>钩子运行</a></li>
-      <li><a href="07-11-reload.html"><span class="no">7.11</span>重载卸载</a></li>
-      <li><a href="07-12-commands.html"><span class="no">7.12</span>自定义命令</a></li>
-      <li><a href="07-13-ui.html"><span class="no">7.13</span>界面扩展</a></li>
-      <li><a href="07-14-config.html"><span class="no">7.14</span>配置版本</a></li>
-      <li><a href="07-15-market.html"><span class="no">7.15</span>分发安装</a></li>
-      <li><a href="07-16-cron.html"><span class="no">7.16</span>定时任务</a></li>
-      <li><a href="07-17-triggers.html"><span class="no">7.17</span>外部事件</a></li>
-      <li><a href="07-18-unattended.html"><span class="no">7.18</span>无人值守</a></li>
-      <li><a href="07-19-observability.html"><span class="no">7.19</span>可观测</a></li>
-      <li><a href="07-ext-events.html#decisions"><span class="no">◆</span>决策汇总</a></li>
-    </ul>
-  </details>
+  <a class="nav-single is-current" href="04-tools.html"><span class="no">M04</span>工具系统</a>
+  <a class="nav-single" href="05-messages.html"><span class="no">M05</span>消息与会话</a>
+  <a class="nav-single" href="06-context.html"><span class="no">M06</span>上下文工程</a>
+  <a class="nav-single" href="07-ext-events.html"><span class="no">M07</span>扩展与事件系统</a>
   <p class="nav-more">更多章节持续更新</p>
 </nav>
 <main class="content" id="main">
@@ -131,9 +43,39 @@
   <p class="eyebrow">第4章 工具系统 · 总览</p>
   <h1 class="page-title">工具系统</h1>
   <p class="page-lead">工具系统由一张目录和一条调用流水线组成，外加一层常用工具的细节打磨。十七个小章逐一拆解，每章给出 olympus 的决策。</p>
-  <div class="page-meta"><span>3201 字</span><span>阅读约 6 分钟</span><span>17 个小章</span><span>数据快照 2026-12-18</span></div>
+  <div class="page-meta"><span>3550 字</span><span>阅读约 7 分钟</span><span>17 个小章</span><span>数据快照 2026-12-18</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#map">本章地图：工具系统在 agent 里的位置</a></li>
+    <li class="lv3"><a href="#origins">各家的出发点</a></li>
+    <li class="lv3"><a href="#subnav">小章导航</a></li>
+    <li class="lv3"><a href="#decisions">本章决策汇总</a></li>
+    <li class="lv3"><a href="#open">待解问题</a></li>
+    <li class="lv3"><a href="#sources">源码版本</a></li>
+  </ol>
+</details>
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#map">本章地图：工具系统在 agent 里的位置</a></li>
+    <li class="lv3"><a href="#origins">各家的出发点</a></li>
+    <li class="lv3"><a href="#subnav">小章导航</a></li>
+    <li class="lv3"><a href="#decisions">本章决策汇总</a></li>
+    <li class="lv3"><a href="#open">待解问题</a></li>
+    <li class="lv3"><a href="#sources">源码版本</a></li>
+  </ol>
+</details>
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#map">本章地图：工具系统在 agent 里的位置</a></li>
+    <li class="lv3"><a href="#origins">各家的出发点</a></li>
+    <li class="lv3"><a href="#subnav">小章导航</a></li>
+    <li class="lv3"><a href="#decisions">本章决策汇总</a></li>
+    <li class="lv3"><a href="#open">待解问题</a></li>
+    <li class="lv3"><a href="#sources">源码版本</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#map">本章地图：工具系统在 agent 里的位置</a></li>
@@ -234,6 +176,19 @@
 </div>
 <p>读这张表时，关注"审批"和"沙箱"两列。两者分工不同：审批决定要不要执行，沙箱决定执行时能碰到什么。五家都做了审批，但只有 codex 把两者耦合在一起。</p>
 
+<h2 id="origins">各家的出发点</h2>
+<p>五家的定位见<a href="projects.html">五家速览</a>。下表说明每家的定位如何影响本章的选择。标为"推测"的部分是推论，没有直接依据。</p>
+<div class="tbl-wrap"><table class="tbl">
+<thead><tr><th>项目</th><th>出发点</th><th>对本章的影响</th></tr></thead>
+<tbody>
+<tr><td>codex</td><td>本机运行的编码 CLI，OpenAI 出品</td><td>操作系统级沙箱默认开启（4.6），审批与沙箱耦合，这一点只有它这么做（本页对比表）。推测：这与它在用户电脑上运行的定位有关。</td></tr>
+<tr><td>hermes-agent</td><td>多入口服务，支持多种终端后端</td><td>隔离交给容器或远程环境（4.6）。核心工具约 60 个（本页对比表）。推测：多入口需要的工具和运行后端更多。</td></tr>
+<tr><td>pi</td><td>极简、扩展优先，默认不带权限系统</td><td>内置工具只有 7 个，审批和隔离都不做，靠信任门与扩展顶替（4.5、4.6）。推测：能力放在扩展里，内核保持小。</td></tr>
+<tr><td>opencode</td><td>开源编码代理，内置 plan（只读）与 build（完全权限）两种代理</td><td>审批靠规则引擎和已保存的规则（4.5），沙箱不做（4.6）。</td></tr>
+<tr><td>ZCode</td><td>未核实</td><td>本章结论只描述实现，出发点待补（见五家速览）。</td></tr>
+</tbody>
+</table></div>
+
 <h2 id="subnav">小章导航</h2>
 <p>十七个小章各自独立成页。4.1 到 4.9 按一次调用的生命周期从上往下读，4.10 到 4.17 逐个工具深挖。也可以直接点卡片进入，每个小章都能单独读。</p>
 <div class="sec-nav">
@@ -329,13 +284,14 @@
 
 <p>工具系统讲完，agent 有了引擎（第二章）、油路（第三章），以及双手（本章）。下一章进入消息与会话：每条消息怎么表示、怎么流到界面、怎么落盘、被改写、被计量——落盘的记录是唯一真相，模型和界面看到的都是它的投影。</p>
 </article>
-<nav class="pager" aria-label="翻页"><a class="pager-card is-prev" href="03-model.html"><span class="dir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>上一章</span><span class="name">第3章 · 模型调用</span></a><a class="pager-card is-next" href="04-1-define.html"><span class="dir">开始阅读<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="name">4.1 · 工具怎么定义与暴露</span></a></nav>
+<nav class="pager" aria-label="翻页"><span class="pager-card is-empty"></span><span class="pager-card is-empty"></span></nav>
 <p class="pager-hint">也可以用键盘 ← → 翻页</p>
 </main>
 <aside class="page-toc" aria-label="本页目录">
   <p class="page-toc-title">本页目录</p>
   <ol>
     <li class="lv3"><a href="#map">本章地图：工具系统在 agent 里的位置</a></li>
+    <li class="lv3"><a href="#origins">各家的出发点</a></li>
     <li class="lv3"><a href="#subnav">小章导航</a></li>
     <li class="lv3"><a href="#decisions">本章决策汇总</a></li>
     <li class="lv3"><a href="#open">待解问题</a></li>

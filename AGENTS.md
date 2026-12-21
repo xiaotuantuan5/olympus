@@ -16,7 +16,8 @@ olympus 是一个 AI 智能体（agent）自研项目，定位：**客户端智�
 
 ### 页面联动义务（改章节时必须全做）
 
-1. `index.html` 章节目录：新增章节行（NEW 徽章只挂最新一章，旧章要摘掉）、更新占位文本
+1. `index.html` 首页：章节目录（`li.toc-dir-item`）新增章节行，NEW 只挂最新一章（`is-new`，旧章摘掉）；更新 `toc-more` 占位文本；按问题导航（`li.qa-item`）补入本章的问题。首页的数据格式见 `notes/WRITING.md` 第 2.3 节
+1a. 大章总览页的"各家的出发点"表与五家速览（`notes/projects.html`）一致；新术语登记到术语表（`notes/glossary.html`）
 2. 上一章的结尾预告段 + 底部翻页器（pager 的 next 链接从 disabled 换成真实链接）
 3. 字数回填：章节头 `<span id="ch-meta-words">` 与首页 `chN-words`，口径为 CJK 字符数 + 拉丁词数，阅读分钟 = 字数 ÷ 500：
 
