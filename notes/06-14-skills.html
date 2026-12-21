@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.14 技能怎么按需加载 · 第6章 上下文工程</title>
+<meta name="description" content="第6章 上下文工程 6.14 技能怎么按需加载 —— 五家智能体的做法与 olympus 决策">
+<meta name="theme-color" content="#ffffff">
+<script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}d.setAttribute('data-theme',t||'light');})();</script>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="progress" aria-hidden="true"></div>
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" aria-label="打开目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Agent 内核拆解</a>
+  <nav class="crumb" aria-label="当前位置"><a href="06-context.html">第6章 上下文工程</a><span aria-hidden="true">/</span><span class="here">6.14 技能怎么按需加载</span></nav>
+  <div class="top-actions">
+    <button type="button" class="search-btn" aria-label="搜索（Ctrl K）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">搜索笔记</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="icon-btn theme-btn" aria-label="切换明暗主题" title="切换明暗主题"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <a class="icon-btn" href="https://github.com/xiaotuantuan5/olympus/tree/main/notes" aria-label="在 GitHub 查看" title="在 GitHub 查看" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></a>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="全书目录">
+  <p class="nav-title">目录</p>
+  <a class="nav-single" href="index.html"><span class="no">00</span>首页</a>
+  <a class="nav-single" href="01-language.html"><span class="no">M01</span>语言选型</a>
+  <a class="nav-single" href="02-agent-loop.html"><span class="no">M02</span>Agent Loop</a>
+  <a class="nav-single" href="03-model.html"><span class="no">M03</span>模型调用</a>
+  <details class="nav-chapter">
+    <summary><span class="no">M04</span><span class="t">工具系统</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="04-tools.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="04-1-define.html"><span class="no">4.1</span>定义与暴露</a></li>
+      <li><a href="04-2-mcp.html"><span class="no">4.2</span>MCP 接入</a></li>
+      <li><a href="04-3-scale.html"><span class="no">4.3</span>工具太多怎么办</a></li>
+      <li><a href="04-4-validate.html"><span class="no">4.4</span>参数校验</a></li>
+      <li><a href="04-5-approval.html"><span class="no">4.5</span>权限与审批</a></li>
+      <li><a href="04-6-sandbox.html"><span class="no">4.6</span>沙箱</a></li>
+      <li><a href="04-7-scheduler.html"><span class="no">4.7</span>执行调度</a></li>
+      <li><a href="04-8-timeout.html"><span class="no">4.8</span>超时与取消</a></li>
+      <li><a href="04-9-output.html"><span class="no">4.9</span>结果处理</a></li>
+      <li><a href="04-10-read.html"><span class="no">4.10</span>读文件与文件格式</a></li>
+      <li><a href="04-11-edit.html"><span class="no">4.11</span>改文件</a></li>
+      <li><a href="04-12-search.html"><span class="no">4.12</span>搜索工具</a></li>
+      <li><a href="04-13-web.html"><span class="no">4.13</span>Web 工具</a></li>
+      <li><a href="04-14-shell.html"><span class="no">4.14</span>Shell 进程模型</a></li>
+      <li><a href="04-15-plan.html"><span class="no">4.15</span>计划工具</a></li>
+      <li><a href="04-16-subagent.html"><span class="no">4.16</span>子代理作为工具</a></li>
+      <li><a href="04-17-describe.html"><span class="no">4.17</span>工具描述的写法</a></li>
+      <li><a href="04-tools.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M05</span><span class="t">消息与会话</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="05-messages.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="05-1-represent.html"><span class="no">5.1</span>一条消息怎么表示</a></li>
+      <li><a href="05-2-two-views.html"><span class="no">5.2</span>两个视图怎么分开</a></li>
+      <li><a href="05-3-protocol.html"><span class="no">5.3</span>内核和界面怎么说话</a></li>
+      <li><a href="05-4-streaming.html"><span class="no">5.4</span>流式输出怎么传</a></li>
+      <li><a href="05-5-reconnect.html"><span class="no">5.5</span>断线重连怎么追进度</a></li>
+      <li><a href="05-6-persist.html"><span class="no">5.6</span>会话怎么落盘</a></li>
+      <li><a href="05-7-recovery.html"><span class="no">5.7</span>崩溃后消息怎么收场</a></li>
+      <li><a href="05-8-interrupt.html"><span class="no">5.8</span>运行中的新输入</a></li>
+      <li><a href="05-9-history-edit.html"><span class="no">5.9</span>分叉与回退怎么做</a></li>
+      <li><a href="05-10-sessions.html"><span class="no">5.10</span>很多会话怎么管</a></li>
+      <li><a href="05-11-usage.html"><span class="no">5.11</span>Token 和水位怎么数</a></li>
+      <li><a href="05-12-hooks.html"><span class="no">5.12</span>扩展能不能改消息</a></li>
+      <li><a href="05-13-bridge.html"><span class="no">5.13</span>别的程序怎么接入</a></li>
+      <li><a href="05-messages.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter is-current" open>
+    <summary><span class="no">M06</span><span class="t">上下文工程</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="06-context.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="06-1-system-prompt.html"><span class="no">6.1</span>系统提示词</a></li>
+      <li><a href="06-2-instructions.html"><span class="no">6.2</span>规则文件</a></li>
+      <li><a href="06-3-env.html"><span class="no">6.3</span>环境信息</a></li>
+      <li><a href="06-4-prune.html"><span class="no">6.4</span>旧输出瘦身</a></li>
+      <li><a href="06-5-media.html"><span class="no">6.5</span>图片附件</a></li>
+      <li><a href="06-6-cache.html"><span class="no">6.6</span>提示词缓存</a></li>
+      <li><a href="06-7-visibility.html"><span class="no">6.7</span>可见性</a></li>
+      <li><a href="06-8-threshold.html"><span class="no">6.8</span>压缩时机</a></li>
+      <li><a href="06-9-compact.html"><span class="no">6.9</span>压缩怎么做</a></li>
+      <li><a href="06-10-keep.html"><span class="no">6.10</span>压缩后留什么</a></li>
+      <li><a href="06-11-recover.html"><span class="no">6.11</span>找回</a></li>
+      <li><a href="06-12-race.html"><span class="no">6.12</span>打断并发</a></li>
+      <li><a href="06-13-overflow.html"><span class="no">6.13</span>超限兜底</a></li>
+      <li><a class="is-current" aria-current="page" href="06-14-skills.html"><span class="no">6.14</span>技能</a></li>
+      <li><a href="06-15-subagent.html"><span class="no">6.15</span>子代理隔离</a></li>
+      <li><a href="06-16-memory.html"><span class="no">6.16</span>记忆进窗口</a></li>
+      <li><a href="06-17-curation.html"><span class="no">6.17</span>记忆写入</a></li>
+      <li><a href="06-context.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+    <details class="nav-chapter">
+    <summary><span class="no">M07</span><span class="t">扩展与事件</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="07-ext-events.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="07-1-bus.html"><span class="no">7.1</span>内部总线</a></li>
+      <li><a href="07-2-delivery.html"><span class="no">7.2</span>事件递送</a></li>
+      <li><a href="07-3-schema.html"><span class="no">7.3</span>事件定义</a></li>
+      <li><a href="07-4-persist.html"><span class="no">7.4</span>事件落盘</a></li>
+      <li><a href="07-5-evolution.html"><span class="no">7.5</span>类型演进</a></li>
+      <li><a href="07-6-shape.html"><span class="no">7.6</span>接入形态</a></li>
+      <li><a href="07-7-discovery.html"><span class="no">7.7</span>发现加载</a></li>
+      <li><a href="07-8-trust.html"><span class="no">7.8</span>信任门</a></li>
+      <li><a href="07-9-capabilities.html"><span class="no">7.9</span>能力面</a></li>
+      <li><a href="07-10-hookrun.html"><span class="no">7.10</span>钩子运行</a></li>
+      <li><a href="07-11-reload.html"><span class="no">7.11</span>重载卸载</a></li>
+      <li><a href="07-12-commands.html"><span class="no">7.12</span>自定义命令</a></li>
+      <li><a href="07-13-ui.html"><span class="no">7.13</span>界面扩展</a></li>
+      <li><a href="07-14-config.html"><span class="no">7.14</span>配置版本</a></li>
+      <li><a href="07-15-market.html"><span class="no">7.15</span>分发安装</a></li>
+      <li><a href="07-16-cron.html"><span class="no">7.16</span>定时任务</a></li>
+      <li><a href="07-17-triggers.html"><span class="no">7.17</span>外部事件</a></li>
+      <li><a href="07-18-unattended.html"><span class="no">7.18</span>无人值守</a></li>
+      <li><a href="07-19-observability.html"><span class="no">7.19</span>可观测</a></li>
+      <li><a href="07-ext-events.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <p class="nav-more">更多章节持续更新</p>
+</nav>
+<main class="content" id="main">
+<header class="page-head">
+  <p class="eyebrow">第6章 上下文工程 · 小章 6.14</p>
+  <h1 class="page-title">技能怎么按需加载</h1>
+  <p class="page-lead">技能是"目录常驻、正文按需"的渐进披露——<em>五家做法高度一致，这是本章分歧最小的一节</em>。</p>
+  <div class="page-meta"><span>1870 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+</header>
+<article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-14-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-14-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-14-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-14-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-14-how-1">共同做法：渐进披露</a></li>
+    <li class="lv4"><a href="#sec-6-14-how-2">变体一：read 加载</a></li>
+    <li class="lv4"><a href="#sec-6-14-how-3">变体二：专用工具加载</a></li>
+    <li class="lv3"><a href="#sec-6-14-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-14-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-14-recap">本节小结</a></li>
+  </ol>
+</details>
+<div class="takeaways" id="sec-6-14-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>五家一致走渐进披露：技能目录只放名字加描述（几十到两百字），正文命中任务才加载。</li>
+    <li>加载动作一个变体：pi 让模型用读工具打开技能文件，其余四家有专用技能工具，正文包在固定标签里返回。</li>
+    <li>预算护栏是差异点：ZCode 目录预算两万 token、描述超两百字降级；codex 有可配的技能目录 token 上限；hermes 被压缩掉的技能在摘要里留"可重载"标记。</li>
+  </ol>
+</div>
+
+<h3 id="sec-6-14-why">问题</h3>
+<p>技能解决的是"能力太多与窗口太窄"的矛盾：五十个技能的全文可能有几十万 token，全量常驻直接把窗口吃光；一个都不放，模型根本不知道这些能力存在。</p>
+<p>渐进披露的思路是把技能拆成两级：目录级（名字加一句话描述，回答"有什么"）和正文级（完整指令，回答"怎么做"）。设计问题只剩三个：目录放多少信息、正文什么时候加载、目录本身超预算怎么办。</p>
+<p>这个机制要回答的问题：</p>
+<ul>
+  <li>目录级信息包含什么，占多少窗口？</li>
+  <li>正文用什么方式加载，加载后放哪里？</li>
+  <li>目录数量大、描述超长时怎么降级？</li>
+  <li>压缩把技能公告盖掉后怎么办？</li>
+</ul>
+
+<h3 id="sec-6-14-fig">一图看懂</h3>
+<figure class="figure" id="fig-6-14-1">
+  <p class="insight-label">图 6.14-1 · 技能的三级加载</p>
+  <svg viewBox="0 0 880 290" role="img" aria-label="技能三级加载">
+    <defs>
+      <marker id="m614" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
+      </marker>
+    </defs>
+    <rect x="60" y="40" width="760" height="60" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="440" y="64" text-anchor="middle" style="fill:var(--ink-strong);font-size:12.5px;font-weight:600">第 1 级 · 目录常驻窗口</text>
+    <text x="440" y="85" text-anchor="middle" style="fill:var(--ink);font-size:11.5px">名字 + 描述（+路径）：每条几十字，预算超了降级为名字+路径</text>
+    <rect x="60" y="120" width="360" height="60" rx="8" style="fill:var(--paper-sunken);stroke:var(--rule)"/>
+    <text x="240" y="144" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px">第 2 级 · 正文按需加载</text>
+    <text x="240" y="165" text-anchor="middle" style="fill:var(--soft);font-size:11px">专用工具（四家）或 read（pi）</text>
+    <rect x="460" y="120" width="360" height="60" rx="8" style="fill:var(--paper-sunken);stroke:var(--rule)"/>
+    <text x="640" y="144" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px">第 3 级 · 资源文件再按需</text>
+    <text x="640" y="165" text-anchor="middle" style="fill:var(--soft);font-size:11px">正文里引用的脚本/模板按路径再读</text>
+    <rect x="250" y="205" width="380" height="52" rx="8" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+    <text x="440" y="226" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px">预算护栏：目录 20k token / 正文单文件 100k</text>
+    <text x="440" y="246" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">压缩掉的技能在摘要里留「可重载」标记（hermes）</text>
+    <line x1="300" y1="100" x2="240" y2="120" style="stroke:var(--soft)" marker-end="url(#m614)"/>
+    <line x1="580" y1="100" x2="640" y2="120" style="stroke:var(--soft)" marker-end="url(#m614)"/>
+    <line x1="300" y1="180" x2="400" y2="205" style="stroke:var(--soft)" marker-end="url(#m614)"/>
+    <line x1="580" y1="180" x2="480" y2="205" style="stroke:var(--soft)" marker-end="url(#m614)"/>
+    <text x="120" y="278" style="fill:var(--soft);font-size:12px">五家在第 1 级几乎无分歧；第 2 级的加载动作是唯一变体</text>
+  </svg>
+  <figcaption><strong>结论：</strong>渐进披露是本章共识度最高的机制，采纳决策不需要犹豫。　依据：五家的实现（示意）。</figcaption>
+</figure>
+
+<h3 id="sec-6-14-how">各家怎么做</h3>
+
+<h4 id="sec-6-14-how-1">共同做法：渐进披露 <span class="proj">codex</span> <span class="proj">hermes</span> <span class="proj">pi</span> <span class="proj">ZCode</span> <span class="proj">opencode</span></h4>
+<p>五家的技能目录都以 XML 风格的清单进提示词，条目只含名字、一句话描述，至多加一个位置信息。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>目录以固定格式的清单进入系统提示词，明确提示模型"任务匹配描述时加载该技能"。pi 的目录条目带文件路径并写明"用读工具加载"；opencode、ZCode、hermes、codex 用专用工具加载正文，正文包在固定标签里进入对话。目录本身有预算：ZCode 两万 token、单条描述超两百字降级为只留名字和路径；codex 的技能目录上限可配。</dd>
+  <dt>为什么</dt>
+  <dd>目录占窗口几百到几千 token，换来"模型知道能力全集"；正文按需加载让开销只发生在真正用到的技能上。描述写得好坏直接决定模型会不会选对技能——所以描述是技能的界面。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>标记为"仅用户手动调用"的技能不进目录，防止模型误选（pi）。</li>
+      <li>被压缩剥离的技能在摘要里原样保留"可重载"标记，模型能自己恢复（hermes）。</li>
+      <li>正文单文件大小上限十万 token 量级，防一个坏技能吃掉半个窗口（ZCode）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>两级之间隔着一次工具调用，选错技能要多花一轮；目录描述质量依赖作者，坏描述的直接后果是技能永远不被选中。</dd>
+</dl>
+
+<h4 id="sec-6-14-how-2">变体一：read 加载 <span class="proj">pi</span></h4>
+<p>pi 不为技能单开工具，复用读工具完成加载。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>目录条目直接带 SKILL.md 的绝对路径，指导语写明"任务匹配时用读工具加载技能文件"；正文里引用的相对路径按技能目录解析成绝对路径再交给模型。</dd>
+  <dt>为什么</dt>
+  <dd>少一个工具就少一份 schema 常驻（第三章讲过工具表的窗口成本）；读工具的权限模型（4.5 的审批）天然复用，不需要为技能另设门禁。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>相对路径解析规则写进目录提示，模型不会读错位置。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>加载动作没有专用语义，界面无法区分"读技能"和"读普通文件"；依赖提示词纪律，弱模型可能跳过加载直接猜。</dd>
+</dl>
+
+<h4 id="sec-6-14-how-3">变体二：专用工具加载 <span class="proj">hermes</span> <span class="proj">ZCode</span> <span class="proj">opencode</span> <span class="proj">codex</span></h4>
+<p>四家为技能单开工具，加载是一个显式的、可审计的动作。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>两段式工具：列表工具返回目录级信息，加载工具按名字取正文，正文包在固定标签（如技能内容标签）里进入对话；用户手动调用技能时，界面把同款标签注入对话，模型无需再加载。</dd>
+  <dt>为什么</dt>
+  <dd>专用语义带来三样东西：权限可以单独设（加载技能不等于任意读文件）、界面可以渲染成技能卡片、压缩可以识别"哪些技能正文在场"。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>手动调用的技能正文直接注入，模型看到后不再重复加载（opencode）。</li>
+      <li>ZCode 的延迟工具目录（4.3 讲过）与技能目录是同一套预算思路的两个应用。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>多一份工具 schema 常驻；工具与目录的一致性要维护（目录里有但加载不到就是 bug）。</dd>
+</dl>
+
+<h3 id="sec-6-14-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>read 加载（pi）</th><th>专用工具（四家）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>窗口开销</td><td><span class="hl">零新增 schema</span></td><td>一份工具 schema</td></tr>
+    <tr><td>权限粒度</td><td>复用读权限</td><td><span class="hl">技能独立门禁</span></td></tr>
+    <tr><td>界面可辨识</td><td>无</td><td><span class="hl">技能卡片/标签</span></td></tr>
+    <tr><td>弱模型友好度</td><td>靠提示词纪律</td><td><span class="hl">动作语义明确</span></td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表：两个变体是"少一份 schema"对"多一层语义"的交换；olympus 的工具表本来就贵（第四章 4.3 的结论），但技能作为一等概念需要可辨识性。</p>
+
+<aside class="insight" id="sec-6-14-decision">
+  <p class="insight-label">◆ olympus 决策 · 采用</p>
+  <p><strong>结论：</strong>渐进披露：目录常驻（名字加描述加路径，预算两万 token，超限降级），正文用专用技能工具按需加载。</p>
+  <p><strong>参考：</strong></p>
+  <ul>
+    <li>目录格式与预算降级：ZCode 的两万预算加两百字上限。</li>
+    <li>加载标签与手动调用注入：opencode 的固定标签方案。</li>
+    <li>压缩重载标记：hermes 的"可重载"摘要素。</li>
+  </ul>
+  <p><strong>为什么：</strong>五家共识无需发明；专用工具的可辨识性与权限独立性对 olympus 的审批体系（4.5）有用——技能加载可以挂自己的规则。</p>
+  <p><strong>第一版范围：</strong>目录加专用工具加预算降级；不做云技能目录和技能市场；"仅手动"标记支持。</p>
+  <p><strong>落点：</strong><code>internal/tool/skills.go</code>（注册表接 4.1 的统一注册）。</p>
+</aside>
+
+<div class="recap" id="sec-6-14-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>渐进披露是五家共识：目录常驻、正文按需、资源再按需。</li>
+    <li>加载动作两个变体：read 复用省 schema，专用工具换语义与门禁。</li>
+    <li>olympus 用专用工具加预算降级，压缩重载标记进摘要。</li>
+  </ol>
+  <p class="next">下一节：技能是单份文档的按需加载，子任务则是整个上下文的隔离——窗口不够用时，另开一个。</p>
+</div>
+</article>
+<nav class="pager" aria-label="翻页"><a class="pager-card is-prev" href="06-13-overflow.html"><span class="dir">上一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span><span class="name">6.13 · 超限怎么救</span></a><a class="pager-card is-next" href="06-15-subagent.html"><span class="dir">下一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="name">6.15 · 子任务怎么隔离上下文</span></a></nav>
+<p class="pager-hint">也可以用键盘 ← → 翻页</p>
+</main>
+<aside class="page-toc" aria-label="本页目录">
+  <p class="page-toc-title">本页目录</p>
+  <ol>
+    <li class="lv3"><a href="#sec-6-14-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-14-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-14-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-14-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-14-how-1">共同做法：渐进披露</a></li>
+    <li class="lv4"><a href="#sec-6-14-how-2">变体一：read 加载</a></li>
+    <li class="lv4"><a href="#sec-6-14-how-3">变体二：专用工具加载</a></li>
+    <li class="lv3"><a href="#sec-6-14-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-14-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-14-recap">本节小结</a></li>
+  </ol>
+  <button type="button" class="to-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>回到顶部</button>
+</aside>
+</div>
+<footer class="footer"><span>Agent 内核拆解 · 源码学习笔记</span><span>数据快照 2026-12-19 · 基于本地克隆仓库实测</span><span>快捷键：<kbd>/</kbd> 搜索 · <kbd>←</kbd> <kbd>→</kbd> 翻页</span></footer>
+<button type="button" class="backtop" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</body>
+</html>

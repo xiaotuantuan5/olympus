@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.15 子任务怎么隔离上下文 · 第6章 上下文工程</title>
+<meta name="description" content="第6章 上下文工程 6.15 子任务怎么隔离上下文 —— 五家智能体的做法与 olympus 决策">
+<meta name="theme-color" content="#ffffff">
+<script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}d.setAttribute('data-theme',t||'light');})();</script>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="progress" aria-hidden="true"></div>
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" aria-label="打开目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Agent 内核拆解</a>
+  <nav class="crumb" aria-label="当前位置"><a href="06-context.html">第6章 上下文工程</a><span aria-hidden="true">/</span><span class="here">6.15 子任务怎么隔离上下文</span></nav>
+  <div class="top-actions">
+    <button type="button" class="search-btn" aria-label="搜索（Ctrl K）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">搜索笔记</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="icon-btn theme-btn" aria-label="切换明暗主题" title="切换明暗主题"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <a class="icon-btn" href="https://github.com/xiaotuantuan5/olympus/tree/main/notes" aria-label="在 GitHub 查看" title="在 GitHub 查看" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></a>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="全书目录">
+  <p class="nav-title">目录</p>
+  <a class="nav-single" href="index.html"><span class="no">00</span>首页</a>
+  <a class="nav-single" href="01-language.html"><span class="no">M01</span>语言选型</a>
+  <a class="nav-single" href="02-agent-loop.html"><span class="no">M02</span>Agent Loop</a>
+  <a class="nav-single" href="03-model.html"><span class="no">M03</span>模型调用</a>
+  <details class="nav-chapter">
+    <summary><span class="no">M04</span><span class="t">工具系统</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="04-tools.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="04-1-define.html"><span class="no">4.1</span>定义与暴露</a></li>
+      <li><a href="04-2-mcp.html"><span class="no">4.2</span>MCP 接入</a></li>
+      <li><a href="04-3-scale.html"><span class="no">4.3</span>工具太多怎么办</a></li>
+      <li><a href="04-4-validate.html"><span class="no">4.4</span>参数校验</a></li>
+      <li><a href="04-5-approval.html"><span class="no">4.5</span>权限与审批</a></li>
+      <li><a href="04-6-sandbox.html"><span class="no">4.6</span>沙箱</a></li>
+      <li><a href="04-7-scheduler.html"><span class="no">4.7</span>执行调度</a></li>
+      <li><a href="04-8-timeout.html"><span class="no">4.8</span>超时与取消</a></li>
+      <li><a href="04-9-output.html"><span class="no">4.9</span>结果处理</a></li>
+      <li><a href="04-10-read.html"><span class="no">4.10</span>读文件与文件格式</a></li>
+      <li><a href="04-11-edit.html"><span class="no">4.11</span>改文件</a></li>
+      <li><a href="04-12-search.html"><span class="no">4.12</span>搜索工具</a></li>
+      <li><a href="04-13-web.html"><span class="no">4.13</span>Web 工具</a></li>
+      <li><a href="04-14-shell.html"><span class="no">4.14</span>Shell 进程模型</a></li>
+      <li><a href="04-15-plan.html"><span class="no">4.15</span>计划工具</a></li>
+      <li><a href="04-16-subagent.html"><span class="no">4.16</span>子代理作为工具</a></li>
+      <li><a href="04-17-describe.html"><span class="no">4.17</span>工具描述的写法</a></li>
+      <li><a href="04-tools.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M05</span><span class="t">消息与会话</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="05-messages.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="05-1-represent.html"><span class="no">5.1</span>一条消息怎么表示</a></li>
+      <li><a href="05-2-two-views.html"><span class="no">5.2</span>两个视图怎么分开</a></li>
+      <li><a href="05-3-protocol.html"><span class="no">5.3</span>内核和界面怎么说话</a></li>
+      <li><a href="05-4-streaming.html"><span class="no">5.4</span>流式输出怎么传</a></li>
+      <li><a href="05-5-reconnect.html"><span class="no">5.5</span>断线重连怎么追进度</a></li>
+      <li><a href="05-6-persist.html"><span class="no">5.6</span>会话怎么落盘</a></li>
+      <li><a href="05-7-recovery.html"><span class="no">5.7</span>崩溃后消息怎么收场</a></li>
+      <li><a href="05-8-interrupt.html"><span class="no">5.8</span>运行中的新输入</a></li>
+      <li><a href="05-9-history-edit.html"><span class="no">5.9</span>分叉与回退怎么做</a></li>
+      <li><a href="05-10-sessions.html"><span class="no">5.10</span>很多会话怎么管</a></li>
+      <li><a href="05-11-usage.html"><span class="no">5.11</span>Token 和水位怎么数</a></li>
+      <li><a href="05-12-hooks.html"><span class="no">5.12</span>扩展能不能改消息</a></li>
+      <li><a href="05-13-bridge.html"><span class="no">5.13</span>别的程序怎么接入</a></li>
+      <li><a href="05-messages.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter is-current" open>
+    <summary><span class="no">M06</span><span class="t">上下文工程</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="06-context.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="06-1-system-prompt.html"><span class="no">6.1</span>系统提示词</a></li>
+      <li><a href="06-2-instructions.html"><span class="no">6.2</span>规则文件</a></li>
+      <li><a href="06-3-env.html"><span class="no">6.3</span>环境信息</a></li>
+      <li><a href="06-4-prune.html"><span class="no">6.4</span>旧输出瘦身</a></li>
+      <li><a href="06-5-media.html"><span class="no">6.5</span>图片附件</a></li>
+      <li><a href="06-6-cache.html"><span class="no">6.6</span>提示词缓存</a></li>
+      <li><a href="06-7-visibility.html"><span class="no">6.7</span>可见性</a></li>
+      <li><a href="06-8-threshold.html"><span class="no">6.8</span>压缩时机</a></li>
+      <li><a href="06-9-compact.html"><span class="no">6.9</span>压缩怎么做</a></li>
+      <li><a href="06-10-keep.html"><span class="no">6.10</span>压缩后留什么</a></li>
+      <li><a href="06-11-recover.html"><span class="no">6.11</span>找回</a></li>
+      <li><a href="06-12-race.html"><span class="no">6.12</span>打断并发</a></li>
+      <li><a href="06-13-overflow.html"><span class="no">6.13</span>超限兜底</a></li>
+      <li><a href="06-14-skills.html"><span class="no">6.14</span>技能</a></li>
+      <li><a class="is-current" aria-current="page" href="06-15-subagent.html"><span class="no">6.15</span>子代理隔离</a></li>
+      <li><a href="06-16-memory.html"><span class="no">6.16</span>记忆进窗口</a></li>
+      <li><a href="06-17-curation.html"><span class="no">6.17</span>记忆写入</a></li>
+      <li><a href="06-context.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+    <details class="nav-chapter">
+    <summary><span class="no">M07</span><span class="t">扩展与事件</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="07-ext-events.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="07-1-bus.html"><span class="no">7.1</span>内部总线</a></li>
+      <li><a href="07-2-delivery.html"><span class="no">7.2</span>事件递送</a></li>
+      <li><a href="07-3-schema.html"><span class="no">7.3</span>事件定义</a></li>
+      <li><a href="07-4-persist.html"><span class="no">7.4</span>事件落盘</a></li>
+      <li><a href="07-5-evolution.html"><span class="no">7.5</span>类型演进</a></li>
+      <li><a href="07-6-shape.html"><span class="no">7.6</span>接入形态</a></li>
+      <li><a href="07-7-discovery.html"><span class="no">7.7</span>发现加载</a></li>
+      <li><a href="07-8-trust.html"><span class="no">7.8</span>信任门</a></li>
+      <li><a href="07-9-capabilities.html"><span class="no">7.9</span>能力面</a></li>
+      <li><a href="07-10-hookrun.html"><span class="no">7.10</span>钩子运行</a></li>
+      <li><a href="07-11-reload.html"><span class="no">7.11</span>重载卸载</a></li>
+      <li><a href="07-12-commands.html"><span class="no">7.12</span>自定义命令</a></li>
+      <li><a href="07-13-ui.html"><span class="no">7.13</span>界面扩展</a></li>
+      <li><a href="07-14-config.html"><span class="no">7.14</span>配置版本</a></li>
+      <li><a href="07-15-market.html"><span class="no">7.15</span>分发安装</a></li>
+      <li><a href="07-16-cron.html"><span class="no">7.16</span>定时任务</a></li>
+      <li><a href="07-17-triggers.html"><span class="no">7.17</span>外部事件</a></li>
+      <li><a href="07-18-unattended.html"><span class="no">7.18</span>无人值守</a></li>
+      <li><a href="07-19-observability.html"><span class="no">7.19</span>可观测</a></li>
+      <li><a href="07-ext-events.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <p class="nav-more">更多章节持续更新</p>
+</nav>
+<main class="content" id="main">
+<header class="page-head">
+  <p class="eyebrow">第6章 上下文工程 · 小章 6.15</p>
+  <h1 class="page-title">子任务怎么隔离上下文</h1>
+  <p class="page-lead">子代理是唯一能"扩大"总窗口的手段——<em>代价是信息在父子边界上被两次裁剪</em>。</p>
+  <div class="page-meta"><span>1894 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+</header>
+<article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-15-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-15-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-15-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-15-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-15-how-1">流派一：全新窗口</a></li>
+    <li class="lv4"><a href="#sec-6-15-how-2">流派二：可选继承</a></li>
+    <li class="lv4"><a href="#sec-6-15-how-3">流派三：进程级隔离</a></li>
+    <li class="lv3"><a href="#sec-6-15-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-15-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-15-recap">本节小结</a></li>
+  </ol>
+</details>
+<div class="takeaways" id="sec-6-15-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>继承谱系：全新窗口是主流（hermes、ZCode、opencode），codex 可选继承全部历史，pi 只有官方扩展示例（独立进程）。</li>
+    <li>回传上限各家悬殊：codex 一千 token、hermes 两万四字符（超限落盘给路标）、pi 五十 KB、ZCode 十二万字节加防伪框架。</li>
+    <li>子代理独立跑自己的回合循环（含压缩），深度与并发各有护栏——护栏细节 4.16 已讲，本节只看上下文面。</li>
+  </ol>
+</div>
+
+<h3 id="sec-6-15-why">问题</h3>
+<p>有些任务天然"过程巨长、结论很短"：全库检索、批量重构预演、大范围代码审读。放进主窗口跑，过程输出把窗口灌满，主线任务被挤走。子代理的思路是另开一个窗口让它在里面折腾，只把结论带回来。</p>
+<p>两个边界决定成败。传出去的边界：子代理看到什么？继承了父的全部历史，隔离就是假的；只看到一句任务描述，它可能缺关键背景。传回来的边界：报告多长？不设上限，一次回传就把父窗口吃掉，隔离白做。</p>
+<p>这个机制要回答的问题：</p>
+<ul>
+  <li>子代理继承什么——全新、快照还是全部历史？</li>
+  <li>回传多少，超限怎么办？</li>
+  <li>子代理内部压缩和父会话是什么关系？</li>
+  <li>防注入在哪个出口把关？（引 4.16）</li>
+</ul>
+
+<h3 id="sec-6-15-fig">一图看懂</h3>
+<figure class="figure" id="fig-6-15-1">
+  <p class="insight-label">图 6.15-1 · 父子上下文的边界</p>
+  <svg viewBox="0 0 880 300" role="img" aria-label="父子上下文边界">
+    <defs>
+      <marker id="m615" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
+      </marker>
+    </defs>
+    <rect x="60" y="50" width="300" height="190" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="210" y="76" text-anchor="middle" style="fill:var(--ink-strong);font-size:12.5px;font-weight:600">父会话窗口</text>
+    <text x="210" y="104" text-anchor="middle" style="fill:var(--ink);font-size:11.5px">系统提示词 + 主线历史</text>
+    <text x="210" y="126" text-anchor="middle" style="fill:var(--soft);font-size:11px">子代理对它只是一次工具调用</text>
+    <rect x="520" y="50" width="300" height="190" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="670" y="76" text-anchor="middle" style="fill:var(--ink-strong);font-size:12.5px;font-weight:600">子代理窗口（独立）</text>
+    <text x="670" y="104" text-anchor="middle" style="fill:var(--ink);font-size:11.5px">全新：任务描述 + 环境快照</text>
+    <text x="670" y="126" text-anchor="middle" style="fill:var(--soft);font-size:11px">自己的回合循环、自己的压缩</text>
+    <text x="670" y="148" text-anchor="middle" style="fill:var(--soft);font-size:11px">codex 可选：继承全部历史</text>
+    <rect x="360" y="108" width="140" height="34" rx="17" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+    <text x="430" y="130" text-anchor="middle" style="fill:var(--ink-strong);font-size:11.5px">出去：任务文本</text>
+    <rect x="360" y="168" width="140" height="34" rx="17" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+    <text x="430" y="190" text-anchor="middle" style="fill:var(--ink-strong);font-size:11.5px">回来：结论+预算</text>
+    <text x="430" y="228" text-anchor="middle" style="fill:var(--soft);font-size:11px">超限：落盘留路标（hermes）</text>
+    <text x="430" y="247" text-anchor="middle" style="fill:var(--soft);font-size:11px">或截断加省略号（opencode）</text>
+    <line x1="360" y1="125" x2="330" y2="125" style="stroke:var(--soft)" marker-end="url(#m615)"/>
+    <line x1="520" y1="125" x2="500" y2="125" style="stroke:var(--soft)" marker-end="url(#m615)"/>
+    <line x1="500" y1="185" x2="520" y2="185" style="stroke:var(--soft)" marker-end="url(#m615)"/>
+    <line x1="330" y1="185" x2="360" y2="185" style="stroke:var(--soft)" marker-end="url(#m615)"/>
+    <text x="120" y="280" style="fill:var(--soft);font-size:12px">隔离的全部价值在这两个窄口：出去的少、回来的短，中间的过程永远不出子窗口</text>
+  </svg>
+  <figcaption><strong>结论：</strong>子代理隔离就是两个窄口的设计：传出去什么、传回来多少。　依据：五家的实现（示意，护栏细节见 4.16）。</figcaption>
+</figure>
+
+<h3 id="sec-6-15-how">各家怎么做</h3>
+
+<h4 id="sec-6-15-how-1">流派一：全新窗口 <span class="proj">hermes</span> <span class="proj">ZCode</span> <span class="proj">opencode</span></h4>
+<p>这一派的子代理从一张白纸开始，父会话只递任务和环境。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>hermes 的委派工具生成全新的子会话，父会话永远只看到委派调用和摘要结果；回传默认预算两万四字符，超限按头尾保留落盘到委派缓存目录并附"用读工具看全文"的路标；子会话跑独立压缩，窗口可单独设上限，深度默认一层。ZCode 的子代理用独立上下文构建器：继承父会话已解析的指令与环境快照，但不继承项目上下文内容；回传上限十二万字节，带防伪头尾的交接框架（4.16 讲过）；深度不限但探索类子代理的工具面里没有代理工具（防递归）。opencode 的子代理工具描述直接写"新子会话从全新上下文开始"，后台运行，父会话收到的完成通知是合成消息，正文为子会话最终回复并截断；深度默认两层。</dd>
+  <dt>为什么</dt>
+  <dd>全新窗口的隔离最干净：子代理的成本、压缩、失败都不污染父会话；环境快照让子代理"知道自己在哪"而不用父会话复述背景。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>hermes 的并发子代理默认十个，产出落盘可追溯。</li>
+      <li>opencode 的完成通知以合成消息身份进父会话，界面可区分（第五章 5.1 的投影管这个）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>缺少父会话上下文，子代理要靠任务描述自足——描述写得差，结论就偏；父会话无法在子代理运行中插手。</dd>
+</dl>
+
+<h4 id="sec-6-15-how-2">流派二：可选继承 <span class="proj">codex</span></h4>
+<p>codex 把"继承多少"变成调用参数，让任务类型决定隔离强度。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>派生参数只有两档：不继承（全新窗口）或继承全部历史；回传上限一千 token，强制摘要化；子代理是独立会话、独立压缩，每会话代理数上限六、并发四。</dd>
+  <dt>为什么</dt>
+  <dd>有些任务确实需要全部背景（"继续我刚才的调试思路"），一刀切全新窗口会丢上下文；但继承是显式选择，默认路径仍然是隔离的。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>回传一千 token 的硬上限逼着子代理"自己先消化"，与 4.9 的输出截断衔接。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>继承全部历史的子代理窗口成本翻倍，隔离收益归零——参数给了自由，也给了犯错的入口。</dd>
+</dl>
+
+<h4 id="sec-6-15-how-3">流派三：进程级隔离 <span class="proj">pi</span></h4>
+<p>pi 的核心没有子代理，官方扩展示例把它做成独立进程。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>扩展派生独立的 pi 进程，各自拥有完全隔离的上下文窗口；任务以文本传入，结果以结构化 JSON 回传；并行任务上限八、同时运行上限四，单任务回传上限五十 KB，超出截断。</dd>
+  <dt>为什么</dt>
+  <dd>进程级隔离连故障都隔离了：子代理崩溃不影响父会话；扩展形态也说明子代理在 pi 的架构里是可选件而非内核件。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>回传 JSON 让父会话的结构化消费成为可能（结果直接进后续计算）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>进程启动成本高，不适合大量短任务；扩展不在内核里，默认安装的用户用不到。</dd>
+</dl>
+
+<h3 id="sec-6-15-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>全新窗口（hermes/ZCode/opencode）</th><th>可选继承（codex）</th><th>进程隔离（pi 扩展）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>隔离强度</td><td><span class="hl">高</span></td><td>取决于参数</td><td><span class="hl">最高（含故障）</span></td></tr>
+    <tr><td>任务自足性要求</td><td>高，描述要写全</td><td><span class="hl">低（可继承）</span></td><td>高</td></tr>
+    <tr><td>回传纪律</td><td>预算加落盘路标</td><td>硬摘要化</td><td>截断</td></tr>
+    <tr><td>启动成本</td><td>低</td><td>低</td><td>高（进程）</td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表第二行：隔离与"任务自足性"是一对交换——窗口越干净，任务描述要写得越完整。回传纪律三家三种，共同点是都有硬上限。</p>
+
+<aside class="insight" id="sec-6-15-decision">
+  <p class="insight-label">◆ olympus 决策 · 暂缓</p>
+  <p><strong>结论：</strong>子代理与 4.16 同步暂缓；届时选全新窗口流派，回传做"预算加落盘路标"。</p>
+  <p><strong>触发条件：</strong>与 4.16 相同——委派型任务（并行检索、批量审读）在真实使用中出现。</p>
+  <p><strong>届时怎么选：</strong>全新窗口加环境快照（hermes/ZCode 形态）；回传预算两万字符起、超限落盘留路标；深度上限一层起步。</p>
+  <p><strong>为什么暂缓：</strong>子代理的价值在特定任务形态，第一版用户场景未出现；先把单窗口的压缩与按需加载（6.8-6.14）做扎实，这两个机制是子代理内部的必需件。</p>
+  <p><strong>落点（届时）：</strong><code>internal/agent/subagent.go</code>。</p>
+</aside>
+
+<div class="recap" id="sec-6-15-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>子代理上下文三派：全新窗口、可选继承、进程隔离，主流是全新窗口。</li>
+    <li>回传上限四家四个数，共同点是有硬预算，hermes 的落盘路标最完整。</li>
+    <li>olympus 与 4.16 同步暂缓，届时取全新窗口加预算路标。</li>
+  </ol>
+  <p class="next">下一节：窗口之内的手段讲完了，最后一组讲窗口之外的积累——跨会话记忆怎么进窗口。</p>
+</div>
+</article>
+<nav class="pager" aria-label="翻页"><a class="pager-card is-prev" href="06-14-skills.html"><span class="dir">上一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span><span class="name">6.14 · 技能怎么按需加载</span></a><a class="pager-card is-next" href="06-16-memory.html"><span class="dir">下一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="name">6.16 · 记忆怎么进窗口</span></a></nav>
+<p class="pager-hint">也可以用键盘 ← → 翻页</p>
+</main>
+<aside class="page-toc" aria-label="本页目录">
+  <p class="page-toc-title">本页目录</p>
+  <ol>
+    <li class="lv3"><a href="#sec-6-15-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-15-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-15-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-15-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-15-how-1">流派一：全新窗口</a></li>
+    <li class="lv4"><a href="#sec-6-15-how-2">流派二：可选继承</a></li>
+    <li class="lv4"><a href="#sec-6-15-how-3">流派三：进程级隔离</a></li>
+    <li class="lv3"><a href="#sec-6-15-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-15-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-15-recap">本节小结</a></li>
+  </ol>
+  <button type="button" class="to-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>回到顶部</button>
+</aside>
+</div>
+<footer class="footer"><span>Agent 内核拆解 · 源码学习笔记</span><span>数据快照 2026-12-19 · 基于本地克隆仓库实测</span><span>快捷键：<kbd>/</kbd> 搜索 · <kbd>←</kbd> <kbd>→</kbd> 翻页</span></footer>
+<button type="button" class="backtop" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</body>
+</html>

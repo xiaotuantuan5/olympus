@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.3 环境信息怎么注入 · 第6章 上下文工程</title>
+<meta name="description" content="第6章 上下文工程 6.3 环境信息怎么注入 —— 五家智能体的做法与 olympus 决策">
+<meta name="theme-color" content="#ffffff">
+<script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}d.setAttribute('data-theme',t||'light');})();</script>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="progress" aria-hidden="true"></div>
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" aria-label="打开目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Agent 内核拆解</a>
+  <nav class="crumb" aria-label="当前位置"><a href="06-context.html">第6章 上下文工程</a><span aria-hidden="true">/</span><span class="here">6.3 环境信息怎么注入</span></nav>
+  <div class="top-actions">
+    <button type="button" class="search-btn" aria-label="搜索（Ctrl K）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">搜索笔记</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="icon-btn theme-btn" aria-label="切换明暗主题" title="切换明暗主题"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <a class="icon-btn" href="https://github.com/xiaotuantuan5/olympus/tree/main/notes" aria-label="在 GitHub 查看" title="在 GitHub 查看" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></a>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="全书目录">
+  <p class="nav-title">目录</p>
+  <a class="nav-single" href="index.html"><span class="no">00</span>首页</a>
+  <a class="nav-single" href="01-language.html"><span class="no">M01</span>语言选型</a>
+  <a class="nav-single" href="02-agent-loop.html"><span class="no">M02</span>Agent Loop</a>
+  <a class="nav-single" href="03-model.html"><span class="no">M03</span>模型调用</a>
+  <details class="nav-chapter">
+    <summary><span class="no">M04</span><span class="t">工具系统</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="04-tools.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="04-1-define.html"><span class="no">4.1</span>定义与暴露</a></li>
+      <li><a href="04-2-mcp.html"><span class="no">4.2</span>MCP 接入</a></li>
+      <li><a href="04-3-scale.html"><span class="no">4.3</span>工具太多怎么办</a></li>
+      <li><a href="04-4-validate.html"><span class="no">4.4</span>参数校验</a></li>
+      <li><a href="04-5-approval.html"><span class="no">4.5</span>权限与审批</a></li>
+      <li><a href="04-6-sandbox.html"><span class="no">4.6</span>沙箱</a></li>
+      <li><a href="04-7-scheduler.html"><span class="no">4.7</span>执行调度</a></li>
+      <li><a href="04-8-timeout.html"><span class="no">4.8</span>超时与取消</a></li>
+      <li><a href="04-9-output.html"><span class="no">4.9</span>结果处理</a></li>
+      <li><a href="04-10-read.html"><span class="no">4.10</span>读文件与文件格式</a></li>
+      <li><a href="04-11-edit.html"><span class="no">4.11</span>改文件</a></li>
+      <li><a href="04-12-search.html"><span class="no">4.12</span>搜索工具</a></li>
+      <li><a href="04-13-web.html"><span class="no">4.13</span>Web 工具</a></li>
+      <li><a href="04-14-shell.html"><span class="no">4.14</span>Shell 进程模型</a></li>
+      <li><a href="04-15-plan.html"><span class="no">4.15</span>计划工具</a></li>
+      <li><a href="04-16-subagent.html"><span class="no">4.16</span>子代理作为工具</a></li>
+      <li><a href="04-17-describe.html"><span class="no">4.17</span>工具描述的写法</a></li>
+      <li><a href="04-tools.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M05</span><span class="t">消息与会话</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="05-messages.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="05-1-represent.html"><span class="no">5.1</span>一条消息怎么表示</a></li>
+      <li><a href="05-2-two-views.html"><span class="no">5.2</span>两个视图怎么分开</a></li>
+      <li><a href="05-3-protocol.html"><span class="no">5.3</span>内核和界面怎么说话</a></li>
+      <li><a href="05-4-streaming.html"><span class="no">5.4</span>流式输出怎么传</a></li>
+      <li><a href="05-5-reconnect.html"><span class="no">5.5</span>断线重连怎么追进度</a></li>
+      <li><a href="05-6-persist.html"><span class="no">5.6</span>会话怎么落盘</a></li>
+      <li><a href="05-7-recovery.html"><span class="no">5.7</span>崩溃后消息怎么收场</a></li>
+      <li><a href="05-8-interrupt.html"><span class="no">5.8</span>运行中的新输入</a></li>
+      <li><a href="05-9-history-edit.html"><span class="no">5.9</span>分叉与回退怎么做</a></li>
+      <li><a href="05-10-sessions.html"><span class="no">5.10</span>很多会话怎么管</a></li>
+      <li><a href="05-11-usage.html"><span class="no">5.11</span>Token 和水位怎么数</a></li>
+      <li><a href="05-12-hooks.html"><span class="no">5.12</span>扩展能不能改消息</a></li>
+      <li><a href="05-13-bridge.html"><span class="no">5.13</span>别的程序怎么接入</a></li>
+      <li><a href="05-messages.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter is-current" open>
+    <summary><span class="no">M06</span><span class="t">上下文工程</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="06-context.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="06-1-system-prompt.html"><span class="no">6.1</span>系统提示词</a></li>
+      <li><a href="06-2-instructions.html"><span class="no">6.2</span>规则文件</a></li>
+      <li><a class="is-current" aria-current="page" href="06-3-env.html"><span class="no">6.3</span>环境信息</a></li>
+      <li><a href="06-4-prune.html"><span class="no">6.4</span>旧输出瘦身</a></li>
+      <li><a href="06-5-media.html"><span class="no">6.5</span>图片附件</a></li>
+      <li><a href="06-6-cache.html"><span class="no">6.6</span>提示词缓存</a></li>
+      <li><a href="06-7-visibility.html"><span class="no">6.7</span>可见性</a></li>
+      <li><a href="06-8-threshold.html"><span class="no">6.8</span>压缩时机</a></li>
+      <li><a href="06-9-compact.html"><span class="no">6.9</span>压缩怎么做</a></li>
+      <li><a href="06-10-keep.html"><span class="no">6.10</span>压缩后留什么</a></li>
+      <li><a href="06-11-recover.html"><span class="no">6.11</span>找回</a></li>
+      <li><a href="06-12-race.html"><span class="no">6.12</span>打断并发</a></li>
+      <li><a href="06-13-overflow.html"><span class="no">6.13</span>超限兜底</a></li>
+      <li><a href="06-14-skills.html"><span class="no">6.14</span>技能</a></li>
+      <li><a href="06-15-subagent.html"><span class="no">6.15</span>子代理隔离</a></li>
+      <li><a href="06-16-memory.html"><span class="no">6.16</span>记忆进窗口</a></li>
+      <li><a href="06-17-curation.html"><span class="no">6.17</span>记忆写入</a></li>
+      <li><a href="06-context.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+    <details class="nav-chapter">
+    <summary><span class="no">M07</span><span class="t">扩展与事件</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="07-ext-events.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="07-1-bus.html"><span class="no">7.1</span>内部总线</a></li>
+      <li><a href="07-2-delivery.html"><span class="no">7.2</span>事件递送</a></li>
+      <li><a href="07-3-schema.html"><span class="no">7.3</span>事件定义</a></li>
+      <li><a href="07-4-persist.html"><span class="no">7.4</span>事件落盘</a></li>
+      <li><a href="07-5-evolution.html"><span class="no">7.5</span>类型演进</a></li>
+      <li><a href="07-6-shape.html"><span class="no">7.6</span>接入形态</a></li>
+      <li><a href="07-7-discovery.html"><span class="no">7.7</span>发现加载</a></li>
+      <li><a href="07-8-trust.html"><span class="no">7.8</span>信任门</a></li>
+      <li><a href="07-9-capabilities.html"><span class="no">7.9</span>能力面</a></li>
+      <li><a href="07-10-hookrun.html"><span class="no">7.10</span>钩子运行</a></li>
+      <li><a href="07-11-reload.html"><span class="no">7.11</span>重载卸载</a></li>
+      <li><a href="07-12-commands.html"><span class="no">7.12</span>自定义命令</a></li>
+      <li><a href="07-13-ui.html"><span class="no">7.13</span>界面扩展</a></li>
+      <li><a href="07-14-config.html"><span class="no">7.14</span>配置版本</a></li>
+      <li><a href="07-15-market.html"><span class="no">7.15</span>分发安装</a></li>
+      <li><a href="07-16-cron.html"><span class="no">7.16</span>定时任务</a></li>
+      <li><a href="07-17-triggers.html"><span class="no">7.17</span>外部事件</a></li>
+      <li><a href="07-18-unattended.html"><span class="no">7.18</span>无人值守</a></li>
+      <li><a href="07-19-observability.html"><span class="no">7.19</span>可观测</a></li>
+      <li><a href="07-ext-events.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <p class="nav-more">更多章节持续更新</p>
+</nav>
+<main class="content" id="main">
+<header class="page-head">
+  <p class="eyebrow">第6章 上下文工程 · 小章 6.3</p>
+  <h1 class="page-title">环境信息怎么注入</h1>
+  <p class="page-lead">日期、目录、git 状态这些环境事实要么常驻提示词、要么按需公告——<em>真正要设计的是变化发生时，模型怎么知道</em>。</p>
+  <div class="page-meta"><span>1913 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+</header>
+<article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-3-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-3-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-3-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-3-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-3-how-1">流派一：公告加差量</a></li>
+    <li class="lv4"><a href="#sec-6-3-how-2">流派二：常驻重算</a></li>
+    <li class="lv4"><a href="#sec-6-3-how-3">流派三：极简内联</a></li>
+    <li class="lv3"><a href="#sec-6-3-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-3-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-3-recap">本节小结</a></li>
+  </ol>
+</details>
+<div class="takeaways" id="sec-6-3-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>注入策略三派：公告加差量（ZCode）、常驻重算（opencode、hermes）、极简内联（pi 只给一行工作目录）。</li>
+    <li>变化通知是设计的核心：ZCode 变了只追加一条"环境更新"公告，opencode 把变更渲染成更新文本，pi 干脆不注入让模型从工具输出里自己看。</li>
+    <li>git 状态只做会话开头快照，没有一家逐轮刷新——分支中途切换靠公告补。</li>
+  </ol>
+</div>
+
+<h3 id="sec-6-3-why">问题</h3>
+<p>指令文件讲的是"永远成立的规则"，环境事实讲的是"此刻的世界"：今天几号、在哪个目录、git 分支是什么。它们必然变化，而且模型自己经常就是变化的制造者（自己 cd、自己切分支）。</p>
+<p>不处理的后果两头都会出现：会话拖到第二天，模型拿着昨天的日期写"今天的"日志；用户中途切了分支，模型还在旧分支上提交。而如果把环境块每轮全量刷新，前缀缓存又直接报废——6.1 刚立好的纪律被自己破坏。</p>
+<p>这个机制要回答的问题：</p>
+<ul>
+  <li>注入哪些环境事实，放在什么角色、什么位置？</li>
+  <li>事实变化时模型怎么知道——重算整块还是补一条公告？</li>
+  <li>哪些事实值得逐轮维护，哪些快照一次就够？</li>
+</ul>
+
+<h3 id="sec-6-3-fig">一图看懂</h3>
+<figure class="figure" id="fig-6-3-1">
+  <p class="insight-label">图 6.3-1 · 一条环境变更进请求的三条路</p>
+  <svg viewBox="0 0 880 300" role="img" aria-label="环境变更的三条注入路径">
+    <defs>
+      <marker id="m63" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
+      </marker>
+    </defs>
+    <rect x="330" y="30" width="220" height="56" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="440" y="54" text-anchor="middle" style="fill:var(--ink-strong);font-size:12.5px">环境事实变化</text>
+    <text x="440" y="73" text-anchor="middle" style="fill:var(--soft);font-size:11px">日期跨天 · cd · 切分支</text>
+    <rect x="40" y="150" width="230" height="110" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="155" y="174" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px;font-weight:600">公告加差量（ZCode）</text>
+    <text x="52" y="198" style="fill:var(--ink);font-size:11px">变化检测 → 追加一条</text>
+    <text x="52" y="217" style="fill:var(--ink);font-size:11px">「环境更新」公告消息</text>
+    <text x="52" y="236" style="fill:var(--soft);font-size:11px">提示词主体不动</text>
+    <rect x="330" y="150" width="220" height="110" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="440" y="174" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px;font-weight:600">常驻重算（opencode）</text>
+    <text x="342" y="198" style="fill:var(--ink);font-size:11px">环境块每步重建</text>
+    <text x="342" y="217" style="fill:var(--ink);font-size:11px">变化渲染为更新文本：</text>
+    <text x="342" y="236" style="fill:var(--soft);font-size:11px">「日期现在是…」</text>
+    <rect x="610" y="150" width="230" height="110" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="725" y="174" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px;font-weight:600">极简内联（pi）</text>
+    <text x="622" y="198" style="fill:var(--ink);font-size:11px">只注入工作目录一行</text>
+    <text x="622" y="217" style="fill:var(--ink);font-size:11px">其余靠工具输出</text>
+    <text x="622" y="236" style="fill:var(--soft);font-size:11px">模型自己观察世界</text>
+    <line x1="390" y1="86" x2="160" y2="150" style="stroke:var(--soft)" marker-end="url(#m63)"/>
+    <line x1="440" y1="86" x2="440" y2="150" style="stroke:var(--soft)" marker-end="url(#m63)"/>
+    <line x1="492" y1="86" x2="722" y2="150" style="stroke:var(--soft)" marker-end="url(#m63)"/>
+    <text x="120" y="290" style="fill:var(--soft);font-size:12px">共同点：git 状态三家以上只做会话开头快照，中途变化靠公告或让用户说</text>
+  </svg>
+  <figcaption><strong>结论：</strong>环境注入的分歧不在"放什么"而在"变了怎么通知"，公告式对缓存最友好。　依据：五家的实现（示意，省略了各家的平台与权限片段）。</figcaption>
+</figure>
+
+<h3 id="sec-6-3-how">各家怎么做</h3>
+<p>五家注入的内容集合差不多：日期、工作目录、平台、git 状态。差别在更新机制。</p>
+
+<h4 id="sec-6-3-how-1">流派一：公告加差量 <span class="proj">ZCode</span></h4>
+<p>这一派把环境当成"运行时状态"而不是"提示词模板"：开头一次快照，之后只广播变化。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>会话开头把环境事实作为运行时公告注入请求（用户角色），之后每轮请求前检测变化，变了只追加一条以"环境更新"开头的增量公告；日期单独一块，git 状态只在会话开头快照一次。</dd>
+  <dt>为什么</dt>
+  <dd>公告是追加式的，提示词主体一个字节不动，缓存前缀完好；增量让模型明确知道"什么变了"，而不是自己对比两份环境清单。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>公告顺序固定：指令、会话上下文、日期，请求前按此排布保证前缀稳定（ZCode）。</li>
+      <li>压缩后重新宣告环境（6.11 会展开），公告机制复用同一条通道。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>要维护一套变化检测器和公告去重逻辑；公告累积过多时本身也占窗口，需要压缩时一并清理。</dd>
+</dl>
+
+<h4 id="sec-6-3-how-2">流派二：常驻重算 <span class="proj">opencode</span> <span class="proj">hermes</span></h4>
+<p>这一派把环境块当成提示词的一部分，每轮重算，用"更新文本"来标记变化。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>opencode 把日期和环境做成内置指令源，每步请求前重算；内容没变就原样在前缀里，变了渲染为"今天的日期现在是……"这样的更新文本。hermes 把日期放在易变层，粒度只到日，跨天重建时补一句"日期以最近一次重建为准"。</dd>
+  <dt>为什么</dt>
+  <dd>环境块常驻意味着模型每一轮都能看到完整世界状态，不需要回忆上一轮的公告；重算天然正确，不存在"忘了广播"。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>环境块里写明"是否 git 仓库"和平台，帮模型判断能用哪些工具（opencode）。</li>
+      <li>日期只到日是为缓存让步的显式取舍，小时分钟被牺牲掉（hermes）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>每轮重算要遍历环境探测；块内容漂移会悄悄破坏缓存，需要排序纪律看住；分钟级时间在这种方案里基本不可用。</dd>
+</dl>
+
+<h4 id="sec-6-3-how-3">流派三：极简内联 <span class="proj">pi</span></h4>
+<p>pi 反着走：环境信息越少越好，模型缺什么自己看。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>提示词末尾只注入一行当前工作目录，没有日期、没有平台、没有 git 状态；模型需要时间就从工具输出里读，需要 git 信息就自己跑命令。</dd>
+  <dt>为什么</dt>
+  <dd>提示词越小越稳定，缓存永远命中；环境事实交给"观察"而不是"告知"，杜绝了陈旧环境误导模型这一整类问题。</dd>
+  <dt>代价</dt>
+  <dd>模型要花额外的工具调用去获取本可以免费得到的信息；没有日期意味着"今天"这类词模型只能猜或问。</dd>
+</dl>
+
+<h3 id="sec-6-3-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>公告差量（ZCode）</th><th>常驻重算（opencode/hermes）</th><th>极简内联（pi）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>缓存影响</td><td><span class="hl">几乎为零</span></td><td>靠粒度与排序控制</td><td><span class="hl">几乎为零</span></td></tr>
+    <tr><td>模型感知</td><td>增量明确</td><td><span class="hl">每轮全量可见</span></td><td>要自己查</td></tr>
+    <tr><td>实现成本</td><td>变化检测器</td><td>探测加排序纪律</td><td><span class="hl">最低</span></td></tr>
+    <tr><td>陈旧风险</td><td>漏检测即陈旧</td><td><span class="hl">最低，天然新鲜</span></td><td>无注入即无陈旧</td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表看第一行和第二行的组合：公告差量两头都占优，但代价是实现一套可靠的检测器；漏检一次，模型就拿着旧世界状态干活，比常驻重算的"天然新鲜"风险高。</p>
+
+<aside class="insight" id="sec-6-3-decision">
+  <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
+  <p><strong>结论：</strong>会话开头注入一次环境快照，运行中变化追加公告消息；日期只到日，git 状态只在开头快照。</p>
+  <p><strong>参考：</strong></p>
+  <ul>
+    <li>公告机制与固定顺序：ZCode 的运行时公告。</li>
+    <li>日期粒度与重建说明：hermes 的"只到日加 as-of 说明"。</li>
+    <li>极简底线：pi 的"缺什么自己查"作为兜底提示写进指导块。</li>
+  </ul>
+  <p><strong>为什么：</strong>olympus 的前端是长驻浏览器页面，环境检测放内核每轮做代价可控，但为保缓存选公告式；模型自己查的兜底能力写进系统指导，防止漏检时卡死。</p>
+  <p><strong>改了什么：</strong>公告不加进系统提示词（ZCode 是加进请求的用户侧内容），olympus 作为普通消息追加，压缩时与其他消息同规则处理，不留特殊案例。</p>
+  <p><strong>第一版范围：</strong>目录、日期、平台三项快照加公告；git 状态只有开头快照；不做分钟级时间。</p>
+  <p><strong>落点：</strong><code>internal/context/env.go</code>。</p>
+</aside>
+
+<div class="recap" id="sec-6-3-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>环境注入三派：公告差量、常驻重算、极简内联，分歧全在"变了怎么通知"。</li>
+    <li>git 只做开头快照是跨家共识；日期粒度是缓存与准确性的交换。</li>
+    <li>olympus 快照加公告，公告按普通消息走，压缩时同规则清理。</li>
+  </ol>
+  <p class="next">下一节：装配讲完，转维护。窗口里最容易膨胀的是工具输出——早期的输出要不要在后面的轮次里清掉。</p>
+</div>
+</article>
+<nav class="pager" aria-label="翻页"><a class="pager-card is-prev" href="06-2-instructions.html"><span class="dir">上一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span><span class="name">6.2 · 规则文件怎么找</span></a><a class="pager-card is-next" href="06-4-prune.html"><span class="dir">下一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="name">6.4 · 旧工具输出怎么瘦身</span></a></nav>
+<p class="pager-hint">也可以用键盘 ← → 翻页</p>
+</main>
+<aside class="page-toc" aria-label="本页目录">
+  <p class="page-toc-title">本页目录</p>
+  <ol>
+    <li class="lv3"><a href="#sec-6-3-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-3-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-3-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-3-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-3-how-1">流派一：公告加差量</a></li>
+    <li class="lv4"><a href="#sec-6-3-how-2">流派二：常驻重算</a></li>
+    <li class="lv4"><a href="#sec-6-3-how-3">流派三：极简内联</a></li>
+    <li class="lv3"><a href="#sec-6-3-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-3-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-3-recap">本节小结</a></li>
+  </ol>
+  <button type="button" class="to-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>回到顶部</button>
+</aside>
+</div>
+<footer class="footer"><span>Agent 内核拆解 · 源码学习笔记</span><span>数据快照 2026-12-19 · 基于本地克隆仓库实测</span><span>快捷键：<kbd>/</kbd> 搜索 · <kbd>←</kbd> <kbd>→</kbd> 翻页</span></footer>
+<button type="button" class="backtop" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</body>
+</html>

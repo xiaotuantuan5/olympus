@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7.6 扩展以什么形态接入 · 第7章 扩展与事件系统</title>
+<meta name="description" content="第7章 扩展与事件系统 7.6 扩展以什么形态接入 —— 五家智能体的做法与 olympus 决策">
+<meta name="theme-color" content="#ffffff">
+<script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}d.setAttribute('data-theme',t||'light');})();</script>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="progress" aria-hidden="true"></div>
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" aria-label="打开目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Agent 内核拆解</a>
+  <nav class="crumb" aria-label="当前位置"><a href="07-ext-events.html">第7章 扩展与事件系统</a><span aria-hidden="true">/</span><span class="here">7.6 扩展以什么形态接入</span></nav>
+  <div class="top-actions">
+    <button type="button" class="search-btn" aria-label="搜索（Ctrl K）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">搜索笔记</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="icon-btn theme-btn" aria-label="切换明暗主题" title="切换明暗主题"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <a class="icon-btn" href="https://github.com/xiaotuantuan5/olympus/tree/main/notes" aria-label="在 GitHub 查看" title="在 GitHub 查看" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></a>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="全书目录">
+  <p class="nav-title">目录</p>
+  <a class="nav-single" href="index.html"><span class="no">00</span>首页</a>
+  <a class="nav-single" href="01-language.html"><span class="no">M01</span>语言选型</a>
+  <a class="nav-single" href="02-agent-loop.html"><span class="no">M02</span>Agent Loop</a>
+  <a class="nav-single" href="03-model.html"><span class="no">M03</span>模型调用</a>
+  <details class="nav-chapter">
+    <summary><span class="no">M04</span><span class="t">工具系统</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="04-tools.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="04-1-define.html"><span class="no">4.1</span>定义与暴露</a></li>
+      <li><a href="04-2-mcp.html"><span class="no">4.2</span>MCP 接入</a></li>
+      <li><a href="04-3-scale.html"><span class="no">4.3</span>工具太多怎么办</a></li>
+      <li><a href="04-4-validate.html"><span class="no">4.4</span>参数校验</a></li>
+      <li><a href="04-5-approval.html"><span class="no">4.5</span>权限与审批</a></li>
+      <li><a href="04-6-sandbox.html"><span class="no">4.6</span>沙箱</a></li>
+      <li><a href="04-7-scheduler.html"><span class="no">4.7</span>执行调度</a></li>
+      <li><a href="04-8-timeout.html"><span class="no">4.8</span>超时与取消</a></li>
+      <li><a href="04-9-output.html"><span class="no">4.9</span>结果处理</a></li>
+      <li><a href="04-10-read.html"><span class="no">4.10</span>读文件与文件格式</a></li>
+      <li><a href="04-11-edit.html"><span class="no">4.11</span>改文件</a></li>
+      <li><a href="04-12-search.html"><span class="no">4.12</span>搜索工具</a></li>
+      <li><a href="04-13-web.html"><span class="no">4.13</span>Web 工具</a></li>
+      <li><a href="04-14-shell.html"><span class="no">4.14</span>Shell 进程模型</a></li>
+      <li><a href="04-15-plan.html"><span class="no">4.15</span>计划工具</a></li>
+      <li><a href="04-16-subagent.html"><span class="no">4.16</span>子代理作为工具</a></li>
+      <li><a href="04-17-describe.html"><span class="no">4.17</span>工具描述的写法</a></li>
+      <li><a href="04-tools.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M05</span><span class="t">消息与会话</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="05-messages.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="05-1-represent.html"><span class="no">5.1</span>一条消息怎么表示</a></li>
+      <li><a href="05-2-two-views.html"><span class="no">5.2</span>两个视图怎么分开</a></li>
+      <li><a href="05-3-protocol.html"><span class="no">5.3</span>内核和界面怎么说话</a></li>
+      <li><a href="05-4-streaming.html"><span class="no">5.4</span>流式输出怎么传</a></li>
+      <li><a href="05-5-reconnect.html"><span class="no">5.5</span>断线重连怎么追进度</a></li>
+      <li><a href="05-6-persist.html"><span class="no">5.6</span>会话怎么落盘</a></li>
+      <li><a href="05-7-recovery.html"><span class="no">5.7</span>崩溃后消息怎么收场</a></li>
+      <li><a href="05-8-interrupt.html"><span class="no">5.8</span>运行中的新输入</a></li>
+      <li><a href="05-9-history-edit.html"><span class="no">5.9</span>分叉与回退怎么做</a></li>
+      <li><a href="05-10-sessions.html"><span class="no">5.10</span>很多会话怎么管</a></li>
+      <li><a href="05-11-usage.html"><span class="no">5.11</span>Token 和水位怎么数</a></li>
+      <li><a href="05-12-hooks.html"><span class="no">5.12</span>扩展能不能改消息</a></li>
+      <li><a href="05-13-bridge.html"><span class="no">5.13</span>别的程序怎么接入</a></li>
+      <li><a href="05-messages.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M06</span><span class="t">上下文工程</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="06-context.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="06-1-system-prompt.html"><span class="no">6.1</span>系统提示词</a></li>
+      <li><a href="06-2-instructions.html"><span class="no">6.2</span>规则文件</a></li>
+      <li><a href="06-3-env.html"><span class="no">6.3</span>环境信息</a></li>
+      <li><a href="06-4-prune.html"><span class="no">6.4</span>旧输出瘦身</a></li>
+      <li><a href="06-5-media.html"><span class="no">6.5</span>图片附件</a></li>
+      <li><a href="06-6-cache.html"><span class="no">6.6</span>提示词缓存</a></li>
+      <li><a href="06-7-visibility.html"><span class="no">6.7</span>可见性</a></li>
+      <li><a href="06-8-threshold.html"><span class="no">6.8</span>压缩时机</a></li>
+      <li><a href="06-9-compact.html"><span class="no">6.9</span>压缩怎么做</a></li>
+      <li><a href="06-10-keep.html"><span class="no">6.10</span>压缩后留什么</a></li>
+      <li><a href="06-11-recover.html"><span class="no">6.11</span>找回</a></li>
+      <li><a href="06-12-race.html"><span class="no">6.12</span>打断并发</a></li>
+      <li><a href="06-13-overflow.html"><span class="no">6.13</span>超限兜底</a></li>
+      <li><a href="06-14-skills.html"><span class="no">6.14</span>技能</a></li>
+      <li><a href="06-15-subagent.html"><span class="no">6.15</span>子代理隔离</a></li>
+      <li><a href="06-16-memory.html"><span class="no">6.16</span>记忆进窗口</a></li>
+      <li><a href="06-17-curation.html"><span class="no">6.17</span>记忆写入</a></li>
+      <li><a href="06-context.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter is-current" open>
+    <summary><span class="no">M07</span><span class="t">扩展与事件</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="07-ext-events.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="07-1-bus.html"><span class="no">7.1</span>内部总线</a></li>
+      <li><a href="07-2-delivery.html"><span class="no">7.2</span>事件递送</a></li>
+      <li><a href="07-3-schema.html"><span class="no">7.3</span>事件定义</a></li>
+      <li><a href="07-4-persist.html"><span class="no">7.4</span>事件落盘</a></li>
+      <li><a href="07-5-evolution.html"><span class="no">7.5</span>类型演进</a></li>
+      <li><a class="is-current" aria-current="page" href="07-6-shape.html"><span class="no">7.6</span>接入形态</a></li>
+      <li><a href="07-7-discovery.html"><span class="no">7.7</span>发现加载</a></li>
+      <li><a href="07-8-trust.html"><span class="no">7.8</span>信任门</a></li>
+      <li><a href="07-9-capabilities.html"><span class="no">7.9</span>能力面</a></li>
+      <li><a href="07-10-hookrun.html"><span class="no">7.10</span>钩子运行</a></li>
+      <li><a href="07-11-reload.html"><span class="no">7.11</span>重载卸载</a></li>
+      <li><a href="07-12-commands.html"><span class="no">7.12</span>自定义命令</a></li>
+      <li><a href="07-13-ui.html"><span class="no">7.13</span>界面扩展</a></li>
+      <li><a href="07-14-config.html"><span class="no">7.14</span>配置版本</a></li>
+      <li><a href="07-15-market.html"><span class="no">7.15</span>分发安装</a></li>
+      <li><a href="07-16-cron.html"><span class="no">7.16</span>定时任务</a></li>
+      <li><a href="07-17-triggers.html"><span class="no">7.17</span>外部事件</a></li>
+      <li><a href="07-18-unattended.html"><span class="no">7.18</span>无人值守</a></li>
+      <li><a href="07-19-observability.html"><span class="no">7.19</span>可观测</a></li>
+      <li><a href="07-ext-events.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <p class="nav-more">更多章节持续更新</p>
+</nav>
+<main class="content" id="main">
+<header class="page-head">
+  <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.6</p>
+  <h1 class="page-title">扩展以什么形态接入</h1>
+  <p class="page-lead">扩展形态是一张光谱：进程内模块权限最大、声明式资源最安全，插件包只是把前面几种打包分发——形态决定安全面，不是实现细节。</p>
+  <div class="page-meta"><span>2353 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+</header>
+<article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-6-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-6-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-6-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-6-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-6-how-1">流派一：进程内模块</a></li>
+    <li class="lv4"><a href="#sec-7-6-how-2">流派二：外部进程钩子</a></li>
+    <li class="lv4"><a href="#sec-7-6-how-3">流派三：声明式资源</a></li>
+    <li class="lv4"><a href="#sec-7-6-how-4">流派四：插件包</a></li>
+    <li class="lv3"><a href="#sec-7-6-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-6-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-6-recap">本节小结</a></li>
+  </ol>
+</details>
+<div class="takeaways" id="sec-7-6-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>四种形态从强到弱：进程内模块（同语言同进程同权限）、外部进程钩子（stdin/stdout JSON 加退出码）、声明式资源（markdown 与配置，没有代码）、插件包（把前三种打包成一个安装单元）。</li>
+    <li>形态与信任互为因果：进程内派 pi 的文档原话是"扩展与进程同权限、无沙箱"；外部进程派天然有进程边界，所以 ZCode 敢把钩子全开放。</li>
+    <li>codex 是唯一的双轨制：自家功能（记忆、技能、guardian）做成进程内扩展"吃狗粮"，第三方只给外部进程钩子。</li>
+  </ol>
+</div>
+
+<h3 id="sec-7-6-why">问题</h3>
+<p>事件组收官，内核自身的神经系统齐了。从这里开始进入接入组：外面的代码怎么进来。形态是接入的第一个决定，它一旦定下，安全面（7.8）、能力面（7.9）、运行时（7.10）全部跟着定。</p>
+<p>失败场景两头有。进程内扩展和内核共享地址空间，一个插件的空指针就是内核的崩溃，一个插件的死循环就是整场会话的卡死——pi 选择接受这一切，换来的是扩展能力的天花板。纯声明式扩展（一个 markdown 文件）最安全，但它表达不了"拦截工具调用再改一下参数"这种动作语义。</p>
+<p>这个机制要回答的问题：</p>
+<ul>
+  <li>扩展代码跑在内核进程里、旁边进程里，还是根本不是代码？</li>
+  <li>每种形态的安全边界画在哪，谁来执行？</li>
+  <li>插件包和前面三种形态是什么关系：第五种形态，还是分发外壳？</li>
+</ul>
+
+<h3 id="sec-7-6-fig">一图看懂</h3>
+<figure class="figure" id="fig-7-6-1">
+  <p class="insight-label">图 7.6-1 · 形态光谱：能力与隔离互为反函数</p>
+  <svg viewBox="0 0 860 210" role="img" aria-label="形态光谱示意">
+    <g font-size="12" fill="var(--ink)">
+      <path d="M40 60 L820 60" stroke="var(--rule-strong)" stroke-width="2"/>
+      <path d="M820 60 l-10 -5 v10 z" fill="var(--soft)"/>
+      <text x="40" y="40" font-size="12" fill="var(--muted)">← 能力上限高 / 隔离弱</text>
+      <text x="820" y="40" text-anchor="end" font-size="12" fill="var(--muted)">隔离强 / 能力上限低 →</text>
+      <g text-anchor="middle">
+        <circle cx="90" cy="60" r="7" fill="var(--accent)"/>
+        <text x="90" y="94" font-weight="bold" fill="var(--ink-strong)">进程内模块</text>
+        <text x="90" y="112" fill="var(--muted)">pi · hermes · codex</text>
+        <text x="90" y="128" fill="var(--muted)">opencode</text>
+        <circle cx="290" cy="60" r="7" fill="var(--accent)"/>
+        <text x="290" y="94" font-weight="bold" fill="var(--ink-strong)">外部进程钩子</text>
+        <text x="290" y="112" fill="var(--muted)">ZCode · codex · hermes</text>
+        <text x="290" y="128" fill="var(--muted)">stdin/stdout + 退出码</text>
+        <circle cx="500" cy="60" r="7" fill="var(--accent)"/>
+        <text x="500" y="94" font-weight="bold" fill="var(--ink-strong)">声明式资源</text>
+        <text x="500" y="112" fill="var(--muted)">全员</text>
+        <text x="500" y="128" fill="var(--muted)">markdown / 配置</text>
+        <circle cx="680" cy="60" r="7" fill="var(--accent)"/>
+        <text x="680" y="94" font-weight="bold" fill="var(--ink-strong)">插件包</text>
+        <text x="680" y="112" fill="var(--muted)">codex · ZCode · pi</text>
+        <text x="680" y="128" fill="var(--muted)">分发外壳，不是新形态</text>
+      </g>
+      <rect x="40" y="152" width="780" height="44" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+      <text x="430" y="170" text-anchor="middle" fill="var(--accent-ink)" font-weight="bold">olympus：一期无第三方扩展；内核内部用 contributor 式接口组合（工具注册表是第一个先例）</text>
+      <text x="430" y="188" text-anchor="middle" fill="var(--muted)">外部进程的 wire 形状（stdin JSON / 退出码 / 超时）作为接口位注释先定下来</text>
+    </g>
+  </svg>
+  <figcaption><strong>结论：</strong>形态排序即信任排序，第 7.8 节的全部焦虑都从光谱左端来。　依据：五家的实现（示意）。</figcaption>
+</figure>
+
+<h3 id="sec-7-6-how">各家怎么做</h3>
+<p>四种形态在五家全是并存的，差异在主推哪种、给哪种留多大口子。</p>
+
+<h4 id="sec-7-6-how-1">流派一：进程内模块 <span class="proj">pi</span> <span class="proj">hermes</span> <span class="proj">codex</span> <span class="proj">opencode</span></h4>
+<p>扩展就是宿主语言写的模块，加载即注册。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>pi 用运行时 TS 加载器直接执行扩展的 TypeScript（免编译），扩展拿到一个宽门面对象注册一切；hermes 的 Python 插件在包管理器入口里注册函数；codex 走 Rust trait 注册表——内置 18 个扩展（记忆、技能、guardian、网页搜索……）全走同一条道，自家功能就是扩展，吃自己的狗粮；opencode 的模块必须默认导出 id 加初始化函数，Effect 与 Promise 两种风格都收。</dd>
+  <dt>为什么</dt>
+  <dd>进程内直调零开销、全类型安全，扩展能触达的能力面最大；"自家功能即扩展"还能防止内核核心腐化——功能长在外面。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>pi 的安全文档原话："内置工具以 pi 进程的权限读写执行，扩展是与进程同权限的 TS 模块"——无沙箱是明文立场不是疏忽。</li>
+      <li>codex 的双轨制：进程内接口不对外开放，第三方只有外部进程钩子一条路。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>语言锁定（只能写宿主语言）；零隔离，扩展的 bug 就是内核的 bug。</dd>
+</dl>
+
+<h4 id="sec-7-6-how-2">流派二：外部进程钩子 <span class="proj">ZCode</span> <span class="proj">codex</span> <span class="proj">hermes</span></h4>
+<p>钩子是一个子进程：一行 JSON 进，一行 JSON 出，退出码表态。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>触发时把事件上下文序列化成一行 JSON 写进钩子进程的 stdin，钩子的 stdout 输出裁决 JSON（阻断/放行/注入上下文/改参数），退出码作为兜底语义——ZCode 三档：0 成功、2 阻断、其他非零可恢复失败；hermes 的退出码 2 阻断与 Claude/Cursor 约定兼容，文档直接点名。环境变量注入会话与项目上下文。</dd>
+  <dt>为什么</dt>
+  <dd>进程边界是最诚实的隔离：语言不限、崩溃不传染、权限可以挂在进程外面管；对用户来说"任何可执行文件"都是合法钩子。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>ZCode 每次钩子调用默认超时 60 秒、输出上限 32KB——外部代码的失控半径被两个数字框死（7.10 详谈）。</li>
+      <li>codex 允许把钩子直接声明成一次 MCP 工具调用，复用已有的进程管理。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>每次调用一个进程的启动开销；表达力受 JSON schema 限制，复杂的流式逻辑做不了。</dd>
+</dl>
+
+<h4 id="sec-7-6-how-3">流派三：声明式资源 <span class="proj">全员</span></h4>
+<p>没有代码，只有数据——但覆盖了扩展需求的大半。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>markdown 定义的命令、子代理、技能；配置声明的模型 provider、MCP 服务器、格式化器。ZCode 的插件清单里大多数组件类型（命令/技能/代理）就是声明项；codex 的"预设"（保存一条可复用提示词）也是纯声明。</dd>
+  <dt>为什么</dt>
+  <dd>声明式没有执行面，安全成本为零；对"自定义提示词快捷方式"这类高频需求，数据就是最好的形态。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>声明式与代码式的分界线是"有没有副作用"：命令模板可以带 shell 前置块，那是越界的一步（7.12 单独谈）。</li>
+      <li>五家的技能格式已经趋同（6.14 讲过），声明式事实上是跨家最统一的一层。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>表达力封顶：拦截、改写、调度这类运行时逻辑进不来。</dd>
+</dl>
+
+<h4 id="sec-7-6-how-4">流派四：插件包 <span class="proj">codex</span> <span class="proj">ZCode</span> <span class="proj">pi</span></h4>
+<p>一个清单文件把若干资源捆成一个安装单元。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>codex 插件清单捆绑技能、引导技能、MCP 服务器、应用与钩子；ZCode 清单一张声明七类组件（命令/钩子/MCP/技能/代理/UI/设置）；pi 的包清单声明扩展、技能、提示模板、主题四类，npm 与 git 都能装。</dd>
+  <dt>为什么</dt>
+  <dd>"装一个东西得到一组能力"是分发的基本单位需求；清单本身成为公共 API（7.14 的版本门禁管的就是它）。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>包是分发单位不是运行单位：装完后各组件仍按自己的形态（进程内/声明式/钩子）运行。</li>
+      <li>codex 给插件清单配了界面元数据（品牌色/图标/截图），为市场展示服务。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>清单格式从此动不得（7.14）；没有市场时，包形态纯属超前建设。</dd>
+</dl>
+
+<h3 id="sec-7-6-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>进程内模块</th><th>外部进程钩子</th><th>声明式资源</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>能力上限</td><td><span class="hl">最高</span></td><td>中，受 schema 限</td><td>低，无执行面</td></tr>
+    <tr><td>隔离</td><td><span class="hl">无，同进程</span></td><td>进程边界</td><td><span class="hl">天然</span></td></tr>
+    <tr><td>语言锁定</td><td>强，限宿主语言</td><td><span class="hl">无，任何可执行文件</span></td><td><span class="hl">无</span></td></tr>
+    <tr><td>调用开销</td><td><span class="hl">零</span></td><td>进程启动</td><td><span class="hl">零</span></td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表看前两行：能力上限和隔离是同一枚硬币的两面——不可能同时拿满。选形态就是选你在光谱的哪一端下注。</p>
+
+<aside class="insight" id="sec-7-6-decision">
+  <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
+  <p><strong>结论：</strong>一期无第三方扩展；内核内部用 Go 接口的 contributor 式组合——工具注册表（4.1）已是第一个先例，压缩、技能、审计将来都走同一模式。为未来外部化，把外部进程钩子的 wire 形状（stdin 一行 JSON、stdout 一行裁决、退出码三档、超时与输出上限）作为接口位注释写死，将来开放时内核结构不动。</p>
+  <p><strong>参考：</strong></p>
+  <ul>
+    <li>contributor 形态：codex 的 trait 注册表——自家功能即扩展的吃狗粮纪律。</li>
+    <li>wire 形状：ZCode/codex 的 stdin-stdout 加退出码三档（兼容 Claude 系约定）。</li>
+    <li>开放顺序：5.12 已定"只观察起步"，形态上外部进程天然契合——进程边界就是第一道隔离。</li>
+  </ul>
+  <p><strong>为什么：</strong>形态决定安全面，先定形状后定开放顺序，是"接口位先留"纪律（4.16、5.12 一贯做法）在扩展系统的延续。</p>
+  <p><strong>第一版范围：</strong>contributor 接口定义 + wire 形状注释；不实现任何外部加载器。</p>
+  <p><strong>落点：</strong><code>internal/agent/contrib.go</code>（接口位）。</p>
+</aside>
+
+<div class="recap" id="sec-7-6-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>四种形态：进程内、外部进程、声明式、插件包——最后一种是分发外壳不是新形态。</li>
+    <li>能力与隔离互为反函数，选形态就是选信任模型（下一节起展开）。</li>
+    <li>olympus 内部 contributor 组合、外部 wire 形状先定，将来开放不返工。</li>
+  </ol>
+  <p class="next">下一节：形态定了，扩展从哪来？目录约定与配置清单两派的合并栈，以及同名冲突时听谁的。</p>
+</div>
+</article>
+<nav class="pager" aria-label="翻页"><a class="pager-card is-prev" href="07-5-evolution.html"><span class="dir">上一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span><span class="name">7.5 · 事件类型怎么演进</span></a><a class="pager-card is-next" href="07-7-discovery.html"><span class="dir">下一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="name">7.7 · 扩展从哪来、按什么顺序加载</span></a></nav>
+<p class="pager-hint">也可以用键盘 ← → 翻页</p>
+</main>
+<aside class="page-toc" aria-label="本页目录">
+  <p class="page-toc-title">本页目录</p>
+  <ol>
+    <li class="lv3"><a href="#sec-7-6-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-6-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-6-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-6-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-6-how-1">流派一：进程内模块</a></li>
+    <li class="lv4"><a href="#sec-7-6-how-2">流派二：外部进程钩子</a></li>
+    <li class="lv4"><a href="#sec-7-6-how-3">流派三：声明式资源</a></li>
+    <li class="lv4"><a href="#sec-7-6-how-4">流派四：插件包</a></li>
+    <li class="lv3"><a href="#sec-7-6-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-6-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-6-recap">本节小结</a></li>
+  </ol>
+  <button type="button" class="to-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>回到顶部</button>
+</aside>
+</div>
+<footer class="footer"><span>Agent 内核拆解 · 源码学习笔记</span><span>数据快照 2026-12-19 · 基于本地克隆仓库实测</span><span>快捷键：<kbd>/</kbd> 搜索 · <kbd>←</kbd> <kbd>→</kbd> 翻页</span></footer>
+<button type="button" class="backtop" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</body>
+</html>

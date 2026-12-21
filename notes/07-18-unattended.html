@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7.18 无人值守怎么管 · 第7章 扩展与事件系统</title>
+<meta name="description" content="第7章 扩展与事件系统 7.18 无人值守怎么管 —— 五家智能体的做法与 olympus 决策">
+<meta name="theme-color" content="#ffffff">
+<script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}d.setAttribute('data-theme',t||'light');})();</script>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="progress" aria-hidden="true"></div>
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" aria-label="打开目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Agent 内核拆解</a>
+  <nav class="crumb" aria-label="当前位置"><a href="07-ext-events.html">第7章 扩展与事件系统</a><span aria-hidden="true">/</span><span class="here">7.18 无人值守怎么管</span></nav>
+  <div class="top-actions">
+    <button type="button" class="search-btn" aria-label="搜索（Ctrl K）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">搜索笔记</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="icon-btn theme-btn" aria-label="切换明暗主题" title="切换明暗主题"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <a class="icon-btn" href="https://github.com/xiaotuantuan5/olympus/tree/main/notes" aria-label="在 GitHub 查看" title="在 GitHub 查看" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></a>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="全书目录">
+  <p class="nav-title">目录</p>
+  <a class="nav-single" href="index.html"><span class="no">00</span>首页</a>
+  <a class="nav-single" href="01-language.html"><span class="no">M01</span>语言选型</a>
+  <a class="nav-single" href="02-agent-loop.html"><span class="no">M02</span>Agent Loop</a>
+  <a class="nav-single" href="03-model.html"><span class="no">M03</span>模型调用</a>
+  <details class="nav-chapter">
+    <summary><span class="no">M04</span><span class="t">工具系统</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="04-tools.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="04-1-define.html"><span class="no">4.1</span>定义与暴露</a></li>
+      <li><a href="04-2-mcp.html"><span class="no">4.2</span>MCP 接入</a></li>
+      <li><a href="04-3-scale.html"><span class="no">4.3</span>工具太多怎么办</a></li>
+      <li><a href="04-4-validate.html"><span class="no">4.4</span>参数校验</a></li>
+      <li><a href="04-5-approval.html"><span class="no">4.5</span>权限与审批</a></li>
+      <li><a href="04-6-sandbox.html"><span class="no">4.6</span>沙箱</a></li>
+      <li><a href="04-7-scheduler.html"><span class="no">4.7</span>执行调度</a></li>
+      <li><a href="04-8-timeout.html"><span class="no">4.8</span>超时与取消</a></li>
+      <li><a href="04-9-output.html"><span class="no">4.9</span>结果处理</a></li>
+      <li><a href="04-10-read.html"><span class="no">4.10</span>读文件与文件格式</a></li>
+      <li><a href="04-11-edit.html"><span class="no">4.11</span>改文件</a></li>
+      <li><a href="04-12-search.html"><span class="no">4.12</span>搜索工具</a></li>
+      <li><a href="04-13-web.html"><span class="no">4.13</span>Web 工具</a></li>
+      <li><a href="04-14-shell.html"><span class="no">4.14</span>Shell 进程模型</a></li>
+      <li><a href="04-15-plan.html"><span class="no">4.15</span>计划工具</a></li>
+      <li><a href="04-16-subagent.html"><span class="no">4.16</span>子代理作为工具</a></li>
+      <li><a href="04-17-describe.html"><span class="no">4.17</span>工具描述的写法</a></li>
+      <li><a href="04-tools.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M05</span><span class="t">消息与会话</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="05-messages.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="05-1-represent.html"><span class="no">5.1</span>一条消息怎么表示</a></li>
+      <li><a href="05-2-two-views.html"><span class="no">5.2</span>两个视图怎么分开</a></li>
+      <li><a href="05-3-protocol.html"><span class="no">5.3</span>内核和界面怎么说话</a></li>
+      <li><a href="05-4-streaming.html"><span class="no">5.4</span>流式输出怎么传</a></li>
+      <li><a href="05-5-reconnect.html"><span class="no">5.5</span>断线重连怎么追进度</a></li>
+      <li><a href="05-6-persist.html"><span class="no">5.6</span>会话怎么落盘</a></li>
+      <li><a href="05-7-recovery.html"><span class="no">5.7</span>崩溃后消息怎么收场</a></li>
+      <li><a href="05-8-interrupt.html"><span class="no">5.8</span>运行中的新输入</a></li>
+      <li><a href="05-9-history-edit.html"><span class="no">5.9</span>分叉与回退怎么做</a></li>
+      <li><a href="05-10-sessions.html"><span class="no">5.10</span>很多会话怎么管</a></li>
+      <li><a href="05-11-usage.html"><span class="no">5.11</span>Token 和水位怎么数</a></li>
+      <li><a href="05-12-hooks.html"><span class="no">5.12</span>扩展能不能改消息</a></li>
+      <li><a href="05-13-bridge.html"><span class="no">5.13</span>别的程序怎么接入</a></li>
+      <li><a href="05-messages.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M06</span><span class="t">上下文工程</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="06-context.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="06-1-system-prompt.html"><span class="no">6.1</span>系统提示词</a></li>
+      <li><a href="06-2-instructions.html"><span class="no">6.2</span>规则文件</a></li>
+      <li><a href="06-3-env.html"><span class="no">6.3</span>环境信息</a></li>
+      <li><a href="06-4-prune.html"><span class="no">6.4</span>旧输出瘦身</a></li>
+      <li><a href="06-5-media.html"><span class="no">6.5</span>图片附件</a></li>
+      <li><a href="06-6-cache.html"><span class="no">6.6</span>提示词缓存</a></li>
+      <li><a href="06-7-visibility.html"><span class="no">6.7</span>可见性</a></li>
+      <li><a href="06-8-threshold.html"><span class="no">6.8</span>压缩时机</a></li>
+      <li><a href="06-9-compact.html"><span class="no">6.9</span>压缩怎么做</a></li>
+      <li><a href="06-10-keep.html"><span class="no">6.10</span>压缩后留什么</a></li>
+      <li><a href="06-11-recover.html"><span class="no">6.11</span>找回</a></li>
+      <li><a href="06-12-race.html"><span class="no">6.12</span>打断并发</a></li>
+      <li><a href="06-13-overflow.html"><span class="no">6.13</span>超限兜底</a></li>
+      <li><a href="06-14-skills.html"><span class="no">6.14</span>技能</a></li>
+      <li><a href="06-15-subagent.html"><span class="no">6.15</span>子代理隔离</a></li>
+      <li><a href="06-16-memory.html"><span class="no">6.16</span>记忆进窗口</a></li>
+      <li><a href="06-17-curation.html"><span class="no">6.17</span>记忆写入</a></li>
+      <li><a href="06-context.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter is-current" open>
+    <summary><span class="no">M07</span><span class="t">扩展与事件</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="07-ext-events.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="07-1-bus.html"><span class="no">7.1</span>内部总线</a></li>
+      <li><a href="07-2-delivery.html"><span class="no">7.2</span>事件递送</a></li>
+      <li><a href="07-3-schema.html"><span class="no">7.3</span>事件定义</a></li>
+      <li><a href="07-4-persist.html"><span class="no">7.4</span>事件落盘</a></li>
+      <li><a href="07-5-evolution.html"><span class="no">7.5</span>类型演进</a></li>
+      <li><a href="07-6-shape.html"><span class="no">7.6</span>接入形态</a></li>
+      <li><a href="07-7-discovery.html"><span class="no">7.7</span>发现加载</a></li>
+      <li><a href="07-8-trust.html"><span class="no">7.8</span>信任门</a></li>
+      <li><a href="07-9-capabilities.html"><span class="no">7.9</span>能力面</a></li>
+      <li><a href="07-10-hookrun.html"><span class="no">7.10</span>钩子运行</a></li>
+      <li><a href="07-11-reload.html"><span class="no">7.11</span>重载卸载</a></li>
+      <li><a href="07-12-commands.html"><span class="no">7.12</span>自定义命令</a></li>
+      <li><a href="07-13-ui.html"><span class="no">7.13</span>界面扩展</a></li>
+      <li><a href="07-14-config.html"><span class="no">7.14</span>配置版本</a></li>
+      <li><a href="07-15-market.html"><span class="no">7.15</span>分发安装</a></li>
+      <li><a href="07-16-cron.html"><span class="no">7.16</span>定时任务</a></li>
+      <li><a href="07-17-triggers.html"><span class="no">7.17</span>外部事件</a></li>
+      <li><a class="is-current" aria-current="page" href="07-18-unattended.html"><span class="no">7.18</span>无人值守</a></li>
+      <li><a href="07-19-observability.html"><span class="no">7.19</span>可观测</a></li>
+      <li><a href="07-ext-events.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <p class="nav-more">更多章节持续更新</p>
+</nav>
+<main class="content" id="main">
+<header class="page-head">
+  <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.18</p>
+  <h1 class="page-title">无人值守怎么管</h1>
+  <p class="page-lead">无人值守是触发器的安全总闸：人不在场时，审批模式、并发治理、台账三件事替代"用户盯着"——这一节的决定直接影响 4.5 审批体系的自动化形态。</p>
+  <div class="page-meta"><span>2328 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+</header>
+<article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-18-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-18-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-18-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-18-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-18-how-1">流派一：专用权限规则集</a></li>
+    <li class="lv4"><a href="#sec-7-18-how-2">流派二：会话隔离加白名单</a></li>
+    <li class="lv4"><a href="#sec-7-18-how-3">流派三：台账加单飞加限额</a></li>
+    <li class="lv4"><a href="#sec-7-18-how-4">流派四：来源标记加显式旁路</a></li>
+    <li class="lv3"><a href="#sec-7-18-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-18-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-18-recap">本节小结</a></li>
+  </ol>
+</details>
+<div class="takeaways" id="sec-7-18-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>四派治理：专用权限规则集（opencode——空规则集默认全拒）、会话隔离加白名单（hermes）、台账加单飞加限额（ZCode）、来源标记加显式旁路（codex）。</li>
+    <li>"空规则集等于默认全拒"是 fail-closed 的干净表达：自动化运行的能力上限等于规则表写得多细。</li>
+    <li>台账是无人值守的最低标配："昨晚跑了什么"说不清，等于没管。来源标记（谁触发的这个会话）是台账的事件版。</li>
+    <li>旁路开关（完全跳过审批）是真实需求但要用户显式签字——codex 的开关名字里就带着"危险"。</li>
+  </ol>
+</div>
+
+<h3 id="sec-7-18-why">问题</h3>
+<p>定时任务与外部触发都通了，最后的问题是：凌晨三点 cron 触发的会话要写文件，谁点"允许"？4.5 定下的审批体系（规则引擎加挂起恢复）在"无人可挂起"的场景需要一个替代裁决者。</p>
+<p>失败场景：为了自动化顺手把审批全关——旁路开关一开，一条恶意提示注入在无人监督下执行任意命令，而且没有台账可查；十个自动化任务并发抢同一个工作区，写文件互相覆盖。</p>
+<p>这个机制要回答的问题：</p>
+<ul>
+  <li>无人值守时审批走什么规则：沿用交互规则、独立白名单，还是默认全拒？</li>
+  <li>自动运行的会话与交互会话什么关系：同权、隔离，还是降权？</li>
+  <li>并发与资源怎么治：上限、认领、限额？</li>
+  <li>要不要提供"完全跳过审批"的旁路？</li>
+</ul>
+
+<h3 id="sec-7-18-fig">一图看懂</h3>
+<figure class="figure" id="fig-7-18-1">
+  <p class="insight-label">图 7.18-1 · 无人值守的三件套</p>
+  <svg viewBox="0 0 860 200" role="img" aria-label="无人值守三件套示意">
+    <g font-size="12" fill="var(--ink)">
+      <g text-anchor="middle">
+        <rect x="16" y="36" width="256" height="110" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="144" y="62" font-weight="bold" fill="var(--ink-strong)">① 审批：换规则源</text>
+        <text x="144" y="86">opencode：空规则集默认全拒</text>
+        <text x="144" y="104">hermes：独立工具白名单</text>
+        <text x="144" y="122" fill="var(--muted)">规则写多细，自动化就能做多远</text>
+        <rect x="292" y="36" width="256" height="110" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="420" y="62" font-weight="bold" fill="var(--ink-strong)">② 并发：认领加限额</text>
+        <text x="420" y="86">ZCode：事务认领防重复跑</text>
+        <text x="420" y="104">opencode：并发上限 4</text>
+        <text x="420" y="122" fill="var(--muted)">cron 会话内禁止再建 cron</text>
+        <rect x="568" y="36" width="276" height="110" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="706" y="62" font-weight="bold" fill="var(--ink-strong)">③ 台账：事事留痕</text>
+        <text x="706" y="86">运行台账：次数/失败/下次到期</text>
+        <text x="706" y="104">codex：来源标记进协议</text>
+        <text x="706" y="122" fill="var(--muted)">"昨晚跑了什么"必须可答</text>
+      </g>
+      <rect x="16" y="158" width="828" height="32" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+      <text x="430" y="178" text-anchor="middle" fill="var(--accent-ink)" font-weight="bold">olympus：沿用 4.5 规则引擎，无人值守=换规则源——规则命中放行、其余一律拒绝；无 bypass 开关；台账 + 跳过记忆写入</text>
+    </g>
+  </svg>
+  <figcaption><strong>结论：</strong>审批换源、并发认领、台账留痕——三件套是无人值守的最小完整治理。　依据：四家的实现（示意）。</figcaption>
+</figure>
+
+<h3 id="sec-7-18-how">各家怎么做</h3>
+<p>四派各管一角，实际系统通常全要。</p>
+
+<h4 id="sec-7-18-how-1">流派一：专用权限规则集 <span class="proj">opencode</span></h4>
+<p>同一套审批引擎，换一份规则源。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>自动化运行时注入专用的无人值守规则上下文：默认是空规则集——规则没放行的一律拒绝；插件创建自动化任务时也在这个上下文里执行（拿到的是空规则集，不是会话规则）；与会话内交互审批共用同一个评估器，只是规则源不同。</dd>
+  <dt>为什么</dt>
+  <dd>复用审批引擎意味着语义、日志、审计一条龙继承；空规则集的默认全拒是 fail-closed 最干净的表达——安全不依赖"记得配白名单"。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>拒绝路径也走同一评估器：拒绝理由能进台账，用户能看懂"为什么没跑成"。</li>
+      <li>插件建的自动化同样受限——扩展不能提权。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>自动化的能力上限等于规则表写得多细：规则维护是持续成本。</dd>
+</dl>
+
+<h4 id="sec-7-18-how-2">流派二：会话隔离加白名单 <span class="proj">hermes</span></h4>
+<p>自动化的会话从根上就不一样。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>cron 会话三件套：独立工具白名单（只开任务需要的工具）、跳过记忆写入（防无人值守污染长期记忆）、独立会话与唯一标题；失败进事故台账并告警，投递不可达有专门重试；任务管理工具让 agent 自己也能排程，但排出来的任务同样受白名单约束。</dd>
+  <dt>为什么</dt>
+  <dd>"跳过记忆写入"这条最容易被忽略也最关键：自动化跑一个月，足以把记忆库带偏到影响所有交互会话。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>独立标题带任务标识，会话列表里一眼可辨——事后审计的入口。</li>
+      <li>事故台账与告警分开：记账是必然，告警是分级。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>白名单随工具增长要持续维护；过窄的白名单会让任务默默失败。</dd>
+</dl>
+
+<h4 id="sec-7-18-how-3">流派三：台账加单飞加限额 <span class="proj">ZCode</span></h4>
+<p>治理靠数据库约束，不靠自觉。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>每次调度事务认领（运行标记原子翻转）保证单飞；运行台账表记认领、结算与结果；失败退避重试；创建数量限额，超限返回专用错误码——限额是产品决策不是技术限制，错误码让它可编程处理；cron 会话内拒绝再建 cron。</dd>
+  <dt>为什么</dt>
+  <dd>无人值守与交互使用的本质差异是"事后可查"：台账让每一次自动运行有据可依；单飞与限额防的是资源失控。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>台账本身要有清理策略，否则它成为新的无限增长源。</li>
+      <li>专用错误码（限额触达）让上层界面能给出可操作的提示。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>台账、认领、限额三件都要建；约束多，创建流程变重。</dd>
+</dl>
+
+<h4 id="sec-7-18-how-4">流派四：来源标记加显式旁路 <span class="proj">codex</span></h4>
+<p>每个会话自带"我是谁发起的"，旁路要用户签字。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>会话来源枚举进协议：命令行、编辑器、非交互、MCP、子代理、内部——每个会话的出身可查，过滤器按来源分发；非交互模式带审批与沙箱的旁路开关，名字直接以"危险"开头——存在即声明"完全无人监督是真实需求，但要显式签字"；云端任务拉取后在本地应用补丁，运行记录就是会话日志。</dd>
+  <dt>为什么</dt>
+  <dd>来源标记让"自动化会话"从数据上可区分，审计与权限都能挂在它上面；旁路开关的显式性（名字、旗标）把责任交回用户。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>来源枚举是协议层概念：5.3 的对外协议里也该有它——olympus 的事件信封预留了这个字段（7.3）。</li>
+      <li>旁路开关在 codex 也要配沙箱表态——审批旁路不等于沙箱旁路，两层要分开签。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>旁路一开无兜底；名字再吓人也挡不住习惯化。</dd>
+</dl>
+
+<h3 id="sec-7-18-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>规则集（opencode）</th><th>会话隔离（hermes）</th><th>台账单飞（ZCode）</th><th>来源+旁路（codex）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>默认安全</td><td><span class="hl">最高，空集全拒</span></td><td>高，白名单</td><td>中，沿用会话规则</td><td>低（旁路时）</td></tr>
+    <tr><td>审计能力</td><td>中</td><td>中</td><td><span class="hl">最高，台账表</span></td><td>中，来源可查</td></tr>
+    <tr><td>实现成本</td><td><span class="hl">低，换规则源</span></td><td>中</td><td>中</td><td><span class="hl">低，标记加开关</span></td></tr>
+    <tr><td>适用前提</td><td>审批引擎已建</td><td>会话体系已建</td><td>任务库已建</td><td>协议可扩展</td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表看最后一行：四派都不是独立方案，而是各自长在已有地基上——审批引擎、会话体系、任务库、协议。olympus 的地基是 4.5 审批引擎，所以答案天然偏第一派。</p>
+
+<aside class="insight" id="sec-7-18-decision">
+  <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
+  <p><strong>结论：</strong>自动化运行（定时、外部触发、非交互）沿用 4.5 规则引擎，无人值守等于换规则源：规则命中放行、其余一律拒绝——不提供全局 bypass 开关（codex 的危险开关不抄）。每次自动运行落台账：触发来源、会话、结果三字段进事件信封与台账表；无人值守会话跳过记忆写入（6.16 暂缓，此约束届时一并生效）；自动运行并发上限 4 起步。</p>
+  <p><strong>参考：</strong></p>
+  <ul>
+    <li>空规则集默认全拒：opencode 的 fail-closed 表达。</li>
+    <li>台账加单飞加限额：ZCode 的治理三件。</li>
+    <li>来源枚举进协议：codex 的 SessionSource——事件信封已预留（7.3）。</li>
+    <li>跳过记忆写入：hermes 的 cron 会话纪律。</li>
+  </ul>
+  <p><strong>为什么：</strong>4.5 的规则引擎天然支持多规则源，无人值守只是"另一种规则源"而不是新审批系统——这是本章里与既有决策耦合最紧、也最省的一笔。</p>
+  <p><strong>第一版范围：</strong>规则源参数、来源字段、台账表、并发上限、跳过记忆写入；旁路开关不建。</p>
+  <p><strong>落点：</strong><code>internal/agent/approval.go</code>（规则源参数）+ <code>internal/scheduler/ledger.go</code>（届时，随 7.16）。</p>
+</aside>
+
+<div class="recap" id="sec-7-18-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>三件套：审批换规则源、并发认领限额、台账留痕——缺一件就有说不清的时候。</li>
+    <li>空规则集默认全拒是 fail-closed 的最干净表达；bypass 开关的便利不值这个风险。</li>
+    <li>olympus 沿用 4.5 换规则源，来源进信封，台账跳过记忆写入，无 bypass。</li>
+  </ol>
+  <p class="next">下一节：观测收官——没人盯着时"事后可查"从加分项变成必需品：日志、追踪与事件导出。</p>
+</div>
+</article>
+<nav class="pager" aria-label="翻页"><a class="pager-card is-prev" href="07-17-triggers.html"><span class="dir">上一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span><span class="name">7.17 · 外部事件怎么唤起 agent</span></a><a class="pager-card is-next" href="07-19-observability.html"><span class="dir">下一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="name">7.19 · 出了问题怎么查</span></a></nav>
+<p class="pager-hint">也可以用键盘 ← → 翻页</p>
+</main>
+<aside class="page-toc" aria-label="本页目录">
+  <p class="page-toc-title">本页目录</p>
+  <ol>
+    <li class="lv3"><a href="#sec-7-18-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-18-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-18-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-18-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-18-how-1">流派一：专用权限规则集</a></li>
+    <li class="lv4"><a href="#sec-7-18-how-2">流派二：会话隔离加白名单</a></li>
+    <li class="lv4"><a href="#sec-7-18-how-3">流派三：台账加单飞加限额</a></li>
+    <li class="lv4"><a href="#sec-7-18-how-4">流派四：来源标记加显式旁路</a></li>
+    <li class="lv3"><a href="#sec-7-18-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-18-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-18-recap">本节小结</a></li>
+  </ol>
+  <button type="button" class="to-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>回到顶部</button>
+</aside>
+</div>
+<footer class="footer"><span>Agent 内核拆解 · 源码学习笔记</span><span>数据快照 2026-12-19 · 基于本地克隆仓库实测</span><span>快捷键：<kbd>/</kbd> 搜索 · <kbd>←</kbd> <kbd>→</kbd> 翻页</span></footer>
+<button type="button" class="backtop" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</body>
+</html>

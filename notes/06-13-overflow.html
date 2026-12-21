@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.13 超限怎么救 · 第6章 上下文工程</title>
+<meta name="description" content="第6章 上下文工程 6.13 超限怎么救 —— 五家智能体的做法与 olympus 决策">
+<meta name="theme-color" content="#ffffff">
+<script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}d.setAttribute('data-theme',t||'light');})();</script>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="progress" aria-hidden="true"></div>
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" aria-label="打开目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Agent 内核拆解</a>
+  <nav class="crumb" aria-label="当前位置"><a href="06-context.html">第6章 上下文工程</a><span aria-hidden="true">/</span><span class="here">6.13 超限怎么救</span></nav>
+  <div class="top-actions">
+    <button type="button" class="search-btn" aria-label="搜索（Ctrl K）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">搜索笔记</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="icon-btn theme-btn" aria-label="切换明暗主题" title="切换明暗主题"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <a class="icon-btn" href="https://github.com/xiaotuantuan5/olympus/tree/main/notes" aria-label="在 GitHub 查看" title="在 GitHub 查看" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></a>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="全书目录">
+  <p class="nav-title">目录</p>
+  <a class="nav-single" href="index.html"><span class="no">00</span>首页</a>
+  <a class="nav-single" href="01-language.html"><span class="no">M01</span>语言选型</a>
+  <a class="nav-single" href="02-agent-loop.html"><span class="no">M02</span>Agent Loop</a>
+  <a class="nav-single" href="03-model.html"><span class="no">M03</span>模型调用</a>
+  <details class="nav-chapter">
+    <summary><span class="no">M04</span><span class="t">工具系统</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="04-tools.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="04-1-define.html"><span class="no">4.1</span>定义与暴露</a></li>
+      <li><a href="04-2-mcp.html"><span class="no">4.2</span>MCP 接入</a></li>
+      <li><a href="04-3-scale.html"><span class="no">4.3</span>工具太多怎么办</a></li>
+      <li><a href="04-4-validate.html"><span class="no">4.4</span>参数校验</a></li>
+      <li><a href="04-5-approval.html"><span class="no">4.5</span>权限与审批</a></li>
+      <li><a href="04-6-sandbox.html"><span class="no">4.6</span>沙箱</a></li>
+      <li><a href="04-7-scheduler.html"><span class="no">4.7</span>执行调度</a></li>
+      <li><a href="04-8-timeout.html"><span class="no">4.8</span>超时与取消</a></li>
+      <li><a href="04-9-output.html"><span class="no">4.9</span>结果处理</a></li>
+      <li><a href="04-10-read.html"><span class="no">4.10</span>读文件与文件格式</a></li>
+      <li><a href="04-11-edit.html"><span class="no">4.11</span>改文件</a></li>
+      <li><a href="04-12-search.html"><span class="no">4.12</span>搜索工具</a></li>
+      <li><a href="04-13-web.html"><span class="no">4.13</span>Web 工具</a></li>
+      <li><a href="04-14-shell.html"><span class="no">4.14</span>Shell 进程模型</a></li>
+      <li><a href="04-15-plan.html"><span class="no">4.15</span>计划工具</a></li>
+      <li><a href="04-16-subagent.html"><span class="no">4.16</span>子代理作为工具</a></li>
+      <li><a href="04-17-describe.html"><span class="no">4.17</span>工具描述的写法</a></li>
+      <li><a href="04-tools.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M05</span><span class="t">消息与会话</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="05-messages.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="05-1-represent.html"><span class="no">5.1</span>一条消息怎么表示</a></li>
+      <li><a href="05-2-two-views.html"><span class="no">5.2</span>两个视图怎么分开</a></li>
+      <li><a href="05-3-protocol.html"><span class="no">5.3</span>内核和界面怎么说话</a></li>
+      <li><a href="05-4-streaming.html"><span class="no">5.4</span>流式输出怎么传</a></li>
+      <li><a href="05-5-reconnect.html"><span class="no">5.5</span>断线重连怎么追进度</a></li>
+      <li><a href="05-6-persist.html"><span class="no">5.6</span>会话怎么落盘</a></li>
+      <li><a href="05-7-recovery.html"><span class="no">5.7</span>崩溃后消息怎么收场</a></li>
+      <li><a href="05-8-interrupt.html"><span class="no">5.8</span>运行中的新输入</a></li>
+      <li><a href="05-9-history-edit.html"><span class="no">5.9</span>分叉与回退怎么做</a></li>
+      <li><a href="05-10-sessions.html"><span class="no">5.10</span>很多会话怎么管</a></li>
+      <li><a href="05-11-usage.html"><span class="no">5.11</span>Token 和水位怎么数</a></li>
+      <li><a href="05-12-hooks.html"><span class="no">5.12</span>扩展能不能改消息</a></li>
+      <li><a href="05-13-bridge.html"><span class="no">5.13</span>别的程序怎么接入</a></li>
+      <li><a href="05-messages.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter is-current" open>
+    <summary><span class="no">M06</span><span class="t">上下文工程</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="06-context.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="06-1-system-prompt.html"><span class="no">6.1</span>系统提示词</a></li>
+      <li><a href="06-2-instructions.html"><span class="no">6.2</span>规则文件</a></li>
+      <li><a href="06-3-env.html"><span class="no">6.3</span>环境信息</a></li>
+      <li><a href="06-4-prune.html"><span class="no">6.4</span>旧输出瘦身</a></li>
+      <li><a href="06-5-media.html"><span class="no">6.5</span>图片附件</a></li>
+      <li><a href="06-6-cache.html"><span class="no">6.6</span>提示词缓存</a></li>
+      <li><a href="06-7-visibility.html"><span class="no">6.7</span>可见性</a></li>
+      <li><a href="06-8-threshold.html"><span class="no">6.8</span>压缩时机</a></li>
+      <li><a href="06-9-compact.html"><span class="no">6.9</span>压缩怎么做</a></li>
+      <li><a href="06-10-keep.html"><span class="no">6.10</span>压缩后留什么</a></li>
+      <li><a href="06-11-recover.html"><span class="no">6.11</span>找回</a></li>
+      <li><a href="06-12-race.html"><span class="no">6.12</span>打断并发</a></li>
+      <li><a class="is-current" aria-current="page" href="06-13-overflow.html"><span class="no">6.13</span>超限兜底</a></li>
+      <li><a href="06-14-skills.html"><span class="no">6.14</span>技能</a></li>
+      <li><a href="06-15-subagent.html"><span class="no">6.15</span>子代理隔离</a></li>
+      <li><a href="06-16-memory.html"><span class="no">6.16</span>记忆进窗口</a></li>
+      <li><a href="06-17-curation.html"><span class="no">6.17</span>记忆写入</a></li>
+      <li><a href="06-context.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+    <details class="nav-chapter">
+    <summary><span class="no">M07</span><span class="t">扩展与事件</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="07-ext-events.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="07-1-bus.html"><span class="no">7.1</span>内部总线</a></li>
+      <li><a href="07-2-delivery.html"><span class="no">7.2</span>事件递送</a></li>
+      <li><a href="07-3-schema.html"><span class="no">7.3</span>事件定义</a></li>
+      <li><a href="07-4-persist.html"><span class="no">7.4</span>事件落盘</a></li>
+      <li><a href="07-5-evolution.html"><span class="no">7.5</span>类型演进</a></li>
+      <li><a href="07-6-shape.html"><span class="no">7.6</span>接入形态</a></li>
+      <li><a href="07-7-discovery.html"><span class="no">7.7</span>发现加载</a></li>
+      <li><a href="07-8-trust.html"><span class="no">7.8</span>信任门</a></li>
+      <li><a href="07-9-capabilities.html"><span class="no">7.9</span>能力面</a></li>
+      <li><a href="07-10-hookrun.html"><span class="no">7.10</span>钩子运行</a></li>
+      <li><a href="07-11-reload.html"><span class="no">7.11</span>重载卸载</a></li>
+      <li><a href="07-12-commands.html"><span class="no">7.12</span>自定义命令</a></li>
+      <li><a href="07-13-ui.html"><span class="no">7.13</span>界面扩展</a></li>
+      <li><a href="07-14-config.html"><span class="no">7.14</span>配置版本</a></li>
+      <li><a href="07-15-market.html"><span class="no">7.15</span>分发安装</a></li>
+      <li><a href="07-16-cron.html"><span class="no">7.16</span>定时任务</a></li>
+      <li><a href="07-17-triggers.html"><span class="no">7.17</span>外部事件</a></li>
+      <li><a href="07-18-unattended.html"><span class="no">7.18</span>无人值守</a></li>
+      <li><a href="07-19-observability.html"><span class="no">7.19</span>可观测</a></li>
+      <li><a href="07-ext-events.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <p class="nav-more">更多章节持续更新</p>
+</nav>
+<main class="content" id="main">
+<header class="page-head">
+  <p class="eyebrow">第6章 上下文工程 · 小章 6.13</p>
+  <h1 class="page-title">超限怎么救</h1>
+  <p class="page-lead">阈值是防线，超限错误是最后的保险丝——<em>识别它、压缩、重试，且只重试一次</em>。</p>
+  <div class="page-meta"><span>2177 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+</header>
+<article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-13-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-13-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-13-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-13-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-13-how-1">流派一：一次恢复</a></li>
+    <li class="lv4"><a href="#sec-6-13-how-2">流派二：多次尝试加进度判据</a></li>
+    <li class="lv4"><a href="#sec-6-13-how-3">流派三：熔断加阶梯</a></li>
+    <li class="lv3"><a href="#sec-6-13-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-13-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-13-recap">本节小结</a></li>
+  </ol>
+</details>
+<div class="takeaways" id="sec-6-13-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>识别层五家都有：错误文本正则、结构化错误码、静默溢出检测（用量超过窗口但没报错）——分类细节第三章讲过，这里接动作。</li>
+    <li>恢复动作五家一致：删掉出错消息、压缩、重试；次数全部有上限，从一次（pi、opencode）到三次（hermes、ZCode 熔断）。</li>
+    <li>防死循环靠三类判据：次数上限、进度判据（hermes 要求缩减超 5% 且 413 按字节算）、冷却梯度。</li>
+  </ol>
+</div>
+
+<h3 id="sec-6-13-why">问题</h3>
+<p>阈值再准也有漏网：模型突然输出超长单条、用户一口气贴入超大内容、厂商窗口比目录里标的小。这时请求被拒，会话停在错误上——救不回来就是死会话。</p>
+<p>自救本身也有风险：压缩无效（窗口还是太大）就再压，再无效再压，几次调用烧掉不少钱却毫无进展。更隐蔽的是 413 这类按字节拒收的错误：图片占字节不占 token 估算，用 token 进度判断"有没有救进来"永远显示无进展。</p>
+<p>这个机制要回答的问题：</p>
+<ul>
+  <li>哪些错误算超限，怎么识别伪装的（静默溢出）？</li>
+  <li>重试几次，怎么防止越救越烧？</li>
+  <li>恢复会话后发现历史已超阈值，什么时候压？</li>
+  <li>超大单条消息要不要入口拦截？</li>
+</ul>
+
+<h3 id="sec-6-13-fig">一图看懂</h3>
+<figure class="figure" id="fig-6-13-1">
+  <p class="insight-label">图 6.13-1 · 超限恢复状态机</p>
+  <svg viewBox="0 0 880 300" role="img" aria-label="超限恢复状态机">
+    <defs>
+      <marker id="m613" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
+      </marker>
+    </defs>
+    <rect x="30" y="60" width="170" height="64" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="115" y="86" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px">请求被拒</text>
+    <text x="115" y="106" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">超限类错误/静默溢出</text>
+    <rect x="250" y="60" width="170" height="64" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="335" y="86" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px">删出错消息</text>
+    <text x="335" y="106" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">留档但退出重试上下文</text>
+    <rect x="470" y="60" width="170" height="64" rx="8" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+    <text x="555" y="86" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px">压缩</text>
+    <text x="555" y="106" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">走 6.9 的全套流程</text>
+    <rect x="690" y="60" width="160" height="64" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="770" y="86" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px">重试一次</text>
+    <text x="770" y="106" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">pi/opencode：仅一次</text>
+    <line x1="200" y1="92" x2="250" y2="92" style="stroke:var(--soft)" marker-end="url(#m613)"/>
+    <line x1="420" y1="92" x2="470" y2="92" style="stroke:var(--soft)" marker-end="url(#m613)"/>
+    <line x1="640" y1="92" x2="690" y2="92" style="stroke:var(--soft)" marker-end="url(#m613)"/>
+    <rect x="250" y="190" width="230" height="70" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="365" y="214" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px;font-weight:600">成功 → 继续会话</text>
+    <text x="365" y="238" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">恢复计数清零，水位条刷新</text>
+    <rect x="530" y="190" width="320" height="70" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="690" y="214" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px;font-weight:600">再失败 → 明确报错停止</text>
+    <text x="542" y="238" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">「一次压缩重试已失败，请缩减上下文或换大窗口模型」</text>
+    <line x1="770" y1="124" x2="420" y2="190" style="stroke:var(--soft)" marker-end="url(#m613)"/>
+    <line x1="700" y1="124" x2="690" y2="190" style="stroke:var(--soft)" marker-end="url(#m613)"/>
+    <text x="120" y="284" style="fill:var(--soft);font-size:12px">hermes/ZCode 允许 2-3 次，配进度判据与熔断；共同点是绝不无限重试</text>
+  </svg>
+  <figcaption><strong>结论：</strong>恢复状态机的关键是出口明确：成功继续，再失败给出可执行的错误信息，绝不静默循环。　依据：五家的实现（示意）。</figcaption>
+</figure>
+
+<h3 id="sec-6-13-how">各家怎么做</h3>
+<p>五家的恢复流程同构，流派差异在"允许救几次"和"用什么判据决定放弃"。</p>
+
+<h4 id="sec-6-13-how-1">流派一：一次恢复 <span class="proj">pi</span> <span class="proj">opencode</span></h4>
+<p>这一派把恢复做成一次性机会：救不活就明说。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>pi 识别到溢出后，把出错的助手消息从活动上下文移除（会话文件里仍保留，只是不进重试），跑一次压缩再重试；恢复标记置位后如果再失败，明确报"一次压缩重试已失败，请缩减上下文或换更大窗口模型"。边界防护同样细：压缩边界之前的陈旧用量不再触发新压缩，防止刚压完就被旧数据再次引爆。opencode 的恢复开关在一次之后强制关闭，压缩本体带四级缩量阶梯。</dd>
+  <dt>为什么</dt>
+  <dd>压缩对超限的治愈率极高（中段全换摘要），一次足够覆盖绝大多数场景；多次重试的边际收益远低于它烧钱和拖时间的成本，明确的错误信息比第三次尝试更有价值。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>成功响应超窗口但不报错的"静默溢出"也纳入识别（用量超过窗口即算）。</li>
+      <li>换模型导致的溢出不触发压缩——旧模型的溢出对新模型可能是假警报（pi）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>罕见场景（压缩后仍超限）只能靠用户手动干预；对"压缩后还溢出"的会话没有第二次自救。</dd>
+</dl>
+
+<h4 id="sec-6-13-how-2">流派二：多次尝试加进度判据 <span class="proj">hermes</span></h4>
+<p>hermes 允许多救几次，但每一次都必须证明"有进展"。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>默认最多三次（配置可到十次）；每次尝试后按错误类型选进度标尺——上下文超限按 token、字节超限按字节（注释明确写着"413 是字节错误，token 估算对图片是盲的"），进展必须超过 5% 才算数；无进展时先剥离视觉负载再重试；失败后冷却时间梯度上升；次数耗尽报"压缩耗尽"，让外层干净地结束这一轮。</dd>
+  <dt>为什么</dt>
+  <dd>多尝试应对的是"压缩救不动"的特殊会话（超大媒体、异常结构），进度判据保证每次尝试都在逼近目标而不是原地烧钱；字节标尺修正了图片场景的判断盲区。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>每轮开始前的预检压缩顺带覆盖"恢复会话即超阈值"的场景。</li>
+      <li>冷却梯度 60/300/900 秒，抑制反复触发的抖动。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>判据体系本身要维护（双标尺、剥离策略、冷却表）；三次尝试最坏情况比一次多花三倍时间。</dd>
+</dl>
+
+<h4 id="sec-6-13-how-3">流派三：熔断加阶梯 <span class="proj">ZCode</span> <span class="proj">codex</span></h4>
+<p>这一派用独立的熔断器看住"救火本身变成火灾"的情况。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>ZCode 识别超限标记后走反应式压缩加重试，自动压缩连续失败三次熔断；另有一个快速回满熔断：短时间内窗口反复逼近上限（说明会话结构有问题），三次即停。codex 的守卫路径每步只允许一次压缩重试，注释写明"无效压缩不能循环"；一般路径识别到超限后更新用量并直接向客户端报错，把决定权交给用户。</dd>
+  <dt>为什么</dt>
+  <dd>快速回满熔断针对的是一类独立病灶：不是"窗口满"而是"会话在疯狂生产内容"，继续压缩只是续命；熔断把这类会话交给用户诊断。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>codex 另有全局 token 预算体系（含守卫上下文独立预算），超预算走硬重置而非摘要。</li>
+      <li>ZCode 在请求提醒里注入累计 token 预算（1500 万）的提示，跨会话计量。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>熔断阈值是拍出来的数，误熔断会打断本可自愈的会话；两套熔断器要分别解释，用户理解成本高。</dd>
+</dl>
+
+<h3 id="sec-6-13-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>一次恢复（pi/opencode）</th><th>多次判据（hermes）</th><th>熔断阶梯（ZCode/codex）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>自愈率</td><td>覆盖多数场景</td><td><span class="hl">最高，可多试</span></td><td>高</td></tr>
+    <tr><td>最坏花费</td><td><span class="hl">一次</span></td><td>三次</td><td>受熔断限制</td></tr>
+    <tr><td>判据复杂度</td><td><span class="hl">低</span></td><td>高（双标尺）</td><td>中（双熔断）</td></tr>
+    <tr><td>失败可解释性</td><td><span class="hl">错误信息可执行</span></td><td>耗尽报告</td><td>熔断需解释</td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表第二行和第四行：一次恢复的花费与可解释性都最优，自愈率略低——对本地客户端，"清楚地说救不活"比"多烧两次钱再救活"更符合预期。</p>
+
+<aside class="insight" id="sec-6-13-decision">
+  <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
+  <p><strong>结论：</strong>一次自动恢复加第二次明确报错；恢复进度判据用 provider 真实用量（接 5.11 的锚定口径），超大单条不做入口拦截，交给压缩兜底。</p>
+  <p><strong>参考：</strong></p>
+  <ul>
+    <li>恢复流程与错误文案：pi 的"删错消息、压缩、重试一次、再失败给可执行建议"。</li>
+    <li>换模型豁免与陈旧用量防护：pi 的两个边界判据。</li>
+    <li>字节型错误的标尺提醒：hermes 的 413 判据（olympus 用于日志归因而非多次重试）。</li>
+  </ul>
+  <p><strong>为什么：</strong>错误分类第三章已定（超限是独立类别），这里只接动作；一次恢复的失败模式可解释且花费可控，符合 olympus"本地可预期"的产品性格。</p>
+  <p><strong>改了什么：</strong>不做 hermes 的多尝试体系与 ZCode 的双熔断——第一版没有媒体密集场景，判据体系暂时是过度设计；判据口径统一用 5.11 的真实用量锚。</p>
+  <p><strong>触发条件：</strong>媒体密集使用导致字节型超限高频出现时，引入字节标尺与剥离重试。</p>
+  <p><strong>落点：</strong><code>internal/context/compact/overflow.go</code>。</p>
+</aside>
+
+<div class="recap" id="sec-6-13-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>恢复流程五家同构：删错消息、压缩、重试，次数全部有上限。</li>
+    <li>防死循环三判据：次数、进度、冷却；一次恢复是性价比最高的组合。</li>
+    <li>olympus 一次恢复加明确报错，判据用真实用量，多尝试体系看媒体密度。</li>
+  </ol>
+  <p class="next">下一节：压缩组讲完，转隔离。技能是"窗口之外的正文怎么按需进来"的最成熟形态——五家做法高度一致。</p>
+</div>
+</article>
+<nav class="pager" aria-label="翻页"><a class="pager-card is-prev" href="06-12-race.html"><span class="dir">上一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span><span class="name">6.12 · 压缩被打断怎么办</span></a><a class="pager-card is-next" href="06-14-skills.html"><span class="dir">下一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="name">6.14 · 技能怎么按需加载</span></a></nav>
+<p class="pager-hint">也可以用键盘 ← → 翻页</p>
+</main>
+<aside class="page-toc" aria-label="本页目录">
+  <p class="page-toc-title">本页目录</p>
+  <ol>
+    <li class="lv3"><a href="#sec-6-13-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-13-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-13-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-13-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-13-how-1">流派一：一次恢复</a></li>
+    <li class="lv4"><a href="#sec-6-13-how-2">流派二：多次尝试加进度判据</a></li>
+    <li class="lv4"><a href="#sec-6-13-how-3">流派三：熔断加阶梯</a></li>
+    <li class="lv3"><a href="#sec-6-13-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-13-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-13-recap">本节小结</a></li>
+  </ol>
+  <button type="button" class="to-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>回到顶部</button>
+</aside>
+</div>
+<footer class="footer"><span>Agent 内核拆解 · 源码学习笔记</span><span>数据快照 2026-12-19 · 基于本地克隆仓库实测</span><span>快捷键：<kbd>/</kbd> 搜索 · <kbd>←</kbd> <kbd>→</kbd> 翻页</span></footer>
+<button type="button" class="backtop" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</body>
+</html>

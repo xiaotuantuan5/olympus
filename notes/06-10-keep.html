@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.10 压缩后留什么 · 第6章 上下文工程</title>
+<meta name="description" content="第6章 上下文工程 6.10 压缩后留什么 —— 五家智能体的做法与 olympus 决策">
+<meta name="theme-color" content="#ffffff">
+<script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}d.setAttribute('data-theme',t||'light');})();</script>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="progress" aria-hidden="true"></div>
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" aria-label="打开目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Agent 内核拆解</a>
+  <nav class="crumb" aria-label="当前位置"><a href="06-context.html">第6章 上下文工程</a><span aria-hidden="true">/</span><span class="here">6.10 压缩后留什么</span></nav>
+  <div class="top-actions">
+    <button type="button" class="search-btn" aria-label="搜索（Ctrl K）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">搜索笔记</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="icon-btn theme-btn" aria-label="切换明暗主题" title="切换明暗主题"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <a class="icon-btn" href="https://github.com/xiaotuantuan5/olympus/tree/main/notes" aria-label="在 GitHub 查看" title="在 GitHub 查看" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></a>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="全书目录">
+  <p class="nav-title">目录</p>
+  <a class="nav-single" href="index.html"><span class="no">00</span>首页</a>
+  <a class="nav-single" href="01-language.html"><span class="no">M01</span>语言选型</a>
+  <a class="nav-single" href="02-agent-loop.html"><span class="no">M02</span>Agent Loop</a>
+  <a class="nav-single" href="03-model.html"><span class="no">M03</span>模型调用</a>
+  <details class="nav-chapter">
+    <summary><span class="no">M04</span><span class="t">工具系统</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="04-tools.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="04-1-define.html"><span class="no">4.1</span>定义与暴露</a></li>
+      <li><a href="04-2-mcp.html"><span class="no">4.2</span>MCP 接入</a></li>
+      <li><a href="04-3-scale.html"><span class="no">4.3</span>工具太多怎么办</a></li>
+      <li><a href="04-4-validate.html"><span class="no">4.4</span>参数校验</a></li>
+      <li><a href="04-5-approval.html"><span class="no">4.5</span>权限与审批</a></li>
+      <li><a href="04-6-sandbox.html"><span class="no">4.6</span>沙箱</a></li>
+      <li><a href="04-7-scheduler.html"><span class="no">4.7</span>执行调度</a></li>
+      <li><a href="04-8-timeout.html"><span class="no">4.8</span>超时与取消</a></li>
+      <li><a href="04-9-output.html"><span class="no">4.9</span>结果处理</a></li>
+      <li><a href="04-10-read.html"><span class="no">4.10</span>读文件与文件格式</a></li>
+      <li><a href="04-11-edit.html"><span class="no">4.11</span>改文件</a></li>
+      <li><a href="04-12-search.html"><span class="no">4.12</span>搜索工具</a></li>
+      <li><a href="04-13-web.html"><span class="no">4.13</span>Web 工具</a></li>
+      <li><a href="04-14-shell.html"><span class="no">4.14</span>Shell 进程模型</a></li>
+      <li><a href="04-15-plan.html"><span class="no">4.15</span>计划工具</a></li>
+      <li><a href="04-16-subagent.html"><span class="no">4.16</span>子代理作为工具</a></li>
+      <li><a href="04-17-describe.html"><span class="no">4.17</span>工具描述的写法</a></li>
+      <li><a href="04-tools.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M05</span><span class="t">消息与会话</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="05-messages.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="05-1-represent.html"><span class="no">5.1</span>一条消息怎么表示</a></li>
+      <li><a href="05-2-two-views.html"><span class="no">5.2</span>两个视图怎么分开</a></li>
+      <li><a href="05-3-protocol.html"><span class="no">5.3</span>内核和界面怎么说话</a></li>
+      <li><a href="05-4-streaming.html"><span class="no">5.4</span>流式输出怎么传</a></li>
+      <li><a href="05-5-reconnect.html"><span class="no">5.5</span>断线重连怎么追进度</a></li>
+      <li><a href="05-6-persist.html"><span class="no">5.6</span>会话怎么落盘</a></li>
+      <li><a href="05-7-recovery.html"><span class="no">5.7</span>崩溃后消息怎么收场</a></li>
+      <li><a href="05-8-interrupt.html"><span class="no">5.8</span>运行中的新输入</a></li>
+      <li><a href="05-9-history-edit.html"><span class="no">5.9</span>分叉与回退怎么做</a></li>
+      <li><a href="05-10-sessions.html"><span class="no">5.10</span>很多会话怎么管</a></li>
+      <li><a href="05-11-usage.html"><span class="no">5.11</span>Token 和水位怎么数</a></li>
+      <li><a href="05-12-hooks.html"><span class="no">5.12</span>扩展能不能改消息</a></li>
+      <li><a href="05-13-bridge.html"><span class="no">5.13</span>别的程序怎么接入</a></li>
+      <li><a href="05-messages.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter is-current" open>
+    <summary><span class="no">M06</span><span class="t">上下文工程</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="06-context.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="06-1-system-prompt.html"><span class="no">6.1</span>系统提示词</a></li>
+      <li><a href="06-2-instructions.html"><span class="no">6.2</span>规则文件</a></li>
+      <li><a href="06-3-env.html"><span class="no">6.3</span>环境信息</a></li>
+      <li><a href="06-4-prune.html"><span class="no">6.4</span>旧输出瘦身</a></li>
+      <li><a href="06-5-media.html"><span class="no">6.5</span>图片附件</a></li>
+      <li><a href="06-6-cache.html"><span class="no">6.6</span>提示词缓存</a></li>
+      <li><a href="06-7-visibility.html"><span class="no">6.7</span>可见性</a></li>
+      <li><a href="06-8-threshold.html"><span class="no">6.8</span>压缩时机</a></li>
+      <li><a href="06-9-compact.html"><span class="no">6.9</span>压缩怎么做</a></li>
+      <li><a class="is-current" aria-current="page" href="06-10-keep.html"><span class="no">6.10</span>压缩后留什么</a></li>
+      <li><a href="06-11-recover.html"><span class="no">6.11</span>找回</a></li>
+      <li><a href="06-12-race.html"><span class="no">6.12</span>打断并发</a></li>
+      <li><a href="06-13-overflow.html"><span class="no">6.13</span>超限兜底</a></li>
+      <li><a href="06-14-skills.html"><span class="no">6.14</span>技能</a></li>
+      <li><a href="06-15-subagent.html"><span class="no">6.15</span>子代理隔离</a></li>
+      <li><a href="06-16-memory.html"><span class="no">6.16</span>记忆进窗口</a></li>
+      <li><a href="06-17-curation.html"><span class="no">6.17</span>记忆写入</a></li>
+      <li><a href="06-context.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+    <details class="nav-chapter">
+    <summary><span class="no">M07</span><span class="t">扩展与事件</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="07-ext-events.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="07-1-bus.html"><span class="no">7.1</span>内部总线</a></li>
+      <li><a href="07-2-delivery.html"><span class="no">7.2</span>事件递送</a></li>
+      <li><a href="07-3-schema.html"><span class="no">7.3</span>事件定义</a></li>
+      <li><a href="07-4-persist.html"><span class="no">7.4</span>事件落盘</a></li>
+      <li><a href="07-5-evolution.html"><span class="no">7.5</span>类型演进</a></li>
+      <li><a href="07-6-shape.html"><span class="no">7.6</span>接入形态</a></li>
+      <li><a href="07-7-discovery.html"><span class="no">7.7</span>发现加载</a></li>
+      <li><a href="07-8-trust.html"><span class="no">7.8</span>信任门</a></li>
+      <li><a href="07-9-capabilities.html"><span class="no">7.9</span>能力面</a></li>
+      <li><a href="07-10-hookrun.html"><span class="no">7.10</span>钩子运行</a></li>
+      <li><a href="07-11-reload.html"><span class="no">7.11</span>重载卸载</a></li>
+      <li><a href="07-12-commands.html"><span class="no">7.12</span>自定义命令</a></li>
+      <li><a href="07-13-ui.html"><span class="no">7.13</span>界面扩展</a></li>
+      <li><a href="07-14-config.html"><span class="no">7.14</span>配置版本</a></li>
+      <li><a href="07-15-market.html"><span class="no">7.15</span>分发安装</a></li>
+      <li><a href="07-16-cron.html"><span class="no">7.16</span>定时任务</a></li>
+      <li><a href="07-17-triggers.html"><span class="no">7.17</span>外部事件</a></li>
+      <li><a href="07-18-unattended.html"><span class="no">7.18</span>无人值守</a></li>
+      <li><a href="07-19-observability.html"><span class="no">7.19</span>可观测</a></li>
+      <li><a href="07-ext-events.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <p class="nav-more">更多章节持续更新</p>
+</nav>
+<main class="content" id="main">
+<header class="page-head">
+  <p class="eyebrow">第6章 上下文工程 · 小章 6.10</p>
+  <h1 class="page-title">压缩后留什么</h1>
+  <p class="page-lead">压缩不是把历史换成一段摘要——<em>新窗口是"摘要加保留原文加用户消息全文"的三明治</em>。</p>
+  <div class="page-meta"><span>2145 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+</header>
+<article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-10-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-10-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-10-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-10-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-10-how-1">流派一：三明治</a></li>
+    <li class="lv4"><a href="#sec-6-10-how-2">流派二：用户消息全留</a></li>
+    <li class="lv4"><a href="#sec-6-10-how-3">流派三：保护头尾</a></li>
+    <li class="lv3"><a href="#sec-6-10-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-10-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-10-recap">本节小结</a></li>
+  </ol>
+</details>
+<div class="takeaways" id="sec-6-10-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>摘要的身份五家一致：user 角色消息加免责前缀，明确"这是历史不是新指令"。</li>
+    <li>原文保留量各不同：codex 全部用户消息（预算内）、hermes 尾二十轮加头三条、pi 最近两万 token、opencode 一万五——共同点是用户原话最优先。</li>
+    <li>切点纪律：pi 的切点永不落在工具结果上（避免调用与结果失配被拒收）；hermes 没有真实用户轮时合成一条"从压缩上下文继续"。</li>
+  </ol>
+</div>
+
+<h3 id="sec-6-10-why">问题</h3>
+<p>摘要写完了，接下来要组装新窗口。这一步决定压缩后模型"记得多准"：摘要保留脉络，但用户的确切措辞——约束里的数字、路径、参数名——只在原文里。全丢原文，模型开始"转述用户"，转述就会走样。</p>
+<p>还有一个结构性陷阱：窗口里工具调用和结果是成对的，切分点如果落在调用和结果中间，下一轮请求直接被 API 拒收。压缩不是裁剪字符串，是在保证协议合法的前提下重排内容。</p>
+<p>这个机制要回答的问题：</p>
+<ul>
+  <li>摘要以什么角色、什么姿态进入窗口？</li>
+  <li>原文保留多少，从哪里切？</li>
+  <li>用户消息要不要特殊对待？</li>
+  <li>窗口里没有真实用户轮时怎么办？</li>
+</ul>
+
+<h3 id="sec-6-10-fig">一图看懂</h3>
+<figure class="figure" id="fig-6-10-1">
+  <p class="insight-label">图 6.10-1 · 压缩后新窗口的分层结构</p>
+  <svg viewBox="0 0 880 300" role="img" aria-label="新窗口分层结构">
+    <defs>
+      <marker id="m610" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
+      </marker>
+    </defs>
+    <rect x="120" y="40" width="640" height="46" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule)"/>
+    <text x="440" y="60" text-anchor="middle" style="fill:var(--ink);font-size:12px">系统提示词 / 环境快照（重建，不变）</text>
+    <text x="440" y="78" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">6.1-6.3 的装配结果原样回到窗口顶</text>
+    <rect x="120" y="94" width="640" height="52" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+    <text x="440" y="116" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px;font-weight:600">摘要（user 消息 + 免责前缀）</text>
+    <text x="440" y="135" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">「这是历史总结，当作背景而非新指令」——五家一致</text>
+    <rect x="120" y="154" width="640" height="46" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule)"/>
+    <text x="440" y="174" text-anchor="middle" style="fill:var(--ink);font-size:12px">保留的原文尾部（pi 20k / opencode 15k / hermes 尾 20 轮）</text>
+    <text x="440" y="192" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">切点永不落在未配对的工具调用上</text>
+    <rect x="120" y="208" width="640" height="46" rx="6" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="440" y="228" text-anchor="middle" style="fill:var(--ink);font-size:12px">用户消息全文（codex 全留 ≤20k / 三明治派尽量留）</text>
+    <text x="440" y="246" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">用户的原话是最高保真级内容</text>
+    <text x="140" y="282" style="fill:var(--soft);font-size:12px">压缩改变的是中段，头（提示词）与尾（用户原话）的保真度不降级</text>
+  </svg>
+  <figcaption><strong>结论：</strong>新窗口是三层三明治，头尾保真、中段换成摘要；切点纪律保证协议合法。　依据：五家的实现（示意，省略了各家落盘条目的字段）。</figcaption>
+</figure>
+
+<h3 id="sec-6-10-how">各家怎么做</h3>
+<p>三明治是公共结构，流派差异在"留多少原文"和"用户消息给多高待遇"。</p>
+
+<h4 id="sec-6-10-how-1">流派一：三明治 <span class="proj">pi</span> <span class="proj">opencode</span> <span class="proj">ZCode</span></h4>
+<p>这一派按 token 预算从尾部反向保留原文，切点有硬纪律。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>pi 从尾部反向累积到保留预算（默认两万 token）为止，切点算法保证永不落在工具结果上；摘要作为独立条目类型落盘并记录切点位置，重放时由摘要加保留段重建窗口；摘要进入上下文时转为 user 角色并加"此前历史已压缩为以下摘要"前缀。opencode 保留最近一万五，且不在库里复制原文，只存一个引用标记、读取时现场重建；摘要包在对话检查点标签里，注明"当作历史背景而非新指令"。ZCode 走保留段加压缩边界元数据的组合，摘要开头是"本会话从上下文用尽的先前对话继续"。</dd>
+  <dt>为什么</dt>
+  <dd>尾部是最活跃的工作区，保尾部等于保连续性；引用式存储（opencode）让压缩不翻倍占用磁盘；切点纪律把协议合法性变成算法保证而不是人工检查。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>保留段内部如果还有未配对的工具调用，整段回退到更早的合法边界（pi）。</li>
+      <li>摘要条目记录压缩前后 token 数，水位条能显示"压缩立竿见影"（pi）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>token 预算式保留可能把早期用户消息挤出窗口，用户的最初指令只剩摘要里的转述。</dd>
+</dl>
+
+<h4 id="sec-6-10-how-2">流派二：用户消息全留 <span class="proj">codex</span></h4>
+<p>codex 给用户原话最高待遇：压缩后一条不少。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>压缩时收集全部用户消息（过滤掉旧摘要），预算上限两万 token，新窗口由"前缀上下文加摘要加用户消息全文"组成，环境等世界状态片段重建；落盘记录整个替换后的历史和窗口代数。</dd>
+  <dt>为什么</dt>
+  <dd>用户的原话是最高保真级内容：约束、偏好、纠正全在里面。摘要可以转述工作，但不能代替用户本人说话。全部保留后，"模型曲解用户"这一类问题在压缩场景里直接消失。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>收集时过滤旧摘要消息，避免摘要套摘要后用户消息被稀释。</li>
+      <li>窗口代数落盘，多次压缩可追溯。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>长会话用户消息可能超两万预算，超出部分仍要丢；对话极不对称（大量短消息）时保留效率低。</dd>
+</dl>
+
+<h4 id="sec-6-10-how-3">流派三：保护头尾 <span class="proj">hermes</span></h4>
+<p>hermes 按轮数保护，并且保证窗口里永远有一条真实的用户轮。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>保护最早三轮和最近二十轮原文，中段进摘要；摘要作为 user 消息进入，前缀声明"仅供参考、最新用户消息优先"，结尾再加一行分隔——"请回应下方消息而非上方摘要"；如果压缩范围内没有任何真实用户轮（全自动长跑会话），合成一条"从上述压缩上下文继续"的用户消息兜底。</dd>
+  <dt>为什么</dt>
+  <dd>头三条保住任务的最初指令，尾二十轮保住当前工作区；首尾声明把"摘要只是背景"在窗口里说两遍，防长窗口中段注意力稀释。合成用户轮解决的是协议与心理双重问题——没有用户轮的窗口，模型容易把摘要当成指令来源。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>被压缩的原文在库里软归档，标记"已压缩"，仍可搜索（接 6.11）。</li>
+      <li>压缩提交是单事务，保护段和摘要一起原子替换。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>按轮数不按 token，二十轮如果恰好是大输出轮，保留段可能比预算派大得多。</dd>
+</dl>
+
+<h3 id="sec-6-10-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>三明治（pi/opencode/ZCode）</th><th>用户消息全留（codex）</th><th>保护头尾（hermes）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>用户原话保真</td><td>可能被挤出</td><td><span class="hl">预算内全留</span></td><td>头部保护</td></tr>
+    <tr><td>尾部连续性</td><td><span class="hl">token 精确</span></td><td>摘要承担</td><td>轮数粗粒度</td></tr>
+    <tr><td>协议安全</td><td><span class="hl">切点算法保证</span></td><td>结构天然合法</td><td>轮边界天然合法</td></tr>
+    <tr><td>磁盘开销</td><td>引用式最低</td><td>中</td><td>归档翻倍</td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表第一行和第三行：用户原话保真与 token 精确是一对张力，codex 用"预算内全留"取中；协议安全三派都有结构性保证——这一点没有任何一家敢靠人工检查。</p>
+
+<aside class="insight" id="sec-6-10-decision">
+  <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
+  <p><strong>结论：</strong>三明治结构：摘要走 user 角色加免责前缀，尾部保留一万六千 token，用户消息尽量全留；切点永不落在未配对的工具调用上。</p>
+  <p><strong>参考：</strong></p>
+  <ul>
+    <li>保留算法与切点纪律：pi 的反向累积加合法边界回退。</li>
+    <li>用户消息待遇：codex 的"全留加预算"。</li>
+    <li>摘要前后声明与合成兜底：hermes 的首尾声明加合成用户轮。</li>
+  </ul>
+  <p><strong>为什么：</strong>三明治是三派的最大公约数；"尽量全留用户消息"在 olympus 的典型会话长度（个人开发对话）里预算足够，超出再按时间从旧到新降级为摘要引用。</p>
+  <p><strong>改了什么：</strong>保留量取 16k 而不是 pi 的 20k——olympus 的输出预留（6.8 的 21k 钳制）需要窗口留得更宽；引用式存储沿用 5.6 的落盘方案。</p>
+  <p><strong>第一版范围：</strong>摘要前缀、尾部保留、切点纪律、用户消息保留；合成用户轮一并实现（长跑会话在 olympus 里同样存在）。</p>
+  <p><strong>落点：</strong><code>internal/context/compact/rebuild.go</code>。</p>
+</aside>
+
+<div class="recap" id="sec-6-10-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>新窗口是三明治：摘要加保留尾加用户原话，头尾保真、中段换摘要。</li>
+    <li>摘要永远以 user 加免责声明的身份进入，"是历史不是指令"要写两遍。</li>
+    <li>切点纪律是协议安全的底线，olympus 用算法保证而非人工检查。</li>
+  </ol>
+  <p class="next">下一节：摘要盖住了中段，被盖住的东西怎么回来——重新宣告、文件清单、重读路标、检索回翻。</p>
+</div>
+</article>
+<nav class="pager" aria-label="翻页"><a class="pager-card is-prev" href="06-9-compact.html"><span class="dir">上一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span><span class="name">6.9 · 压缩怎么做</span></a><a class="pager-card is-next" href="06-11-recover.html"><span class="dir">下一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="name">6.11 · 丢了的上下文怎么找回</span></a></nav>
+<p class="pager-hint">也可以用键盘 ← → 翻页</p>
+</main>
+<aside class="page-toc" aria-label="本页目录">
+  <p class="page-toc-title">本页目录</p>
+  <ol>
+    <li class="lv3"><a href="#sec-6-10-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-10-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-10-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-10-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-10-how-1">流派一：三明治</a></li>
+    <li class="lv4"><a href="#sec-6-10-how-2">流派二：用户消息全留</a></li>
+    <li class="lv4"><a href="#sec-6-10-how-3">流派三：保护头尾</a></li>
+    <li class="lv3"><a href="#sec-6-10-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-10-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-10-recap">本节小结</a></li>
+  </ol>
+  <button type="button" class="to-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>回到顶部</button>
+</aside>
+</div>
+<footer class="footer"><span>Agent 内核拆解 · 源码学习笔记</span><span>数据快照 2026-12-19 · 基于本地克隆仓库实测</span><span>快捷键：<kbd>/</kbd> 搜索 · <kbd>←</kbd> <kbd>→</kbd> 翻页</span></footer>
+<button type="button" class="backtop" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</body>
+</html>

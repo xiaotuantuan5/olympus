@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.6 提示词缓存怎么不破 · 第6章 上下文工程</title>
+<meta name="description" content="第6章 上下文工程 6.6 提示词缓存怎么不破 —— 五家智能体的做法与 olympus 决策">
+<meta name="theme-color" content="#ffffff">
+<script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}d.setAttribute('data-theme',t||'light');})();</script>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="progress" aria-hidden="true"></div>
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" aria-label="打开目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Agent 内核拆解</a>
+  <nav class="crumb" aria-label="当前位置"><a href="06-context.html">第6章 上下文工程</a><span aria-hidden="true">/</span><span class="here">6.6 提示词缓存怎么不破</span></nav>
+  <div class="top-actions">
+    <button type="button" class="search-btn" aria-label="搜索（Ctrl K）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">搜索笔记</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="icon-btn theme-btn" aria-label="切换明暗主题" title="切换明暗主题"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <a class="icon-btn" href="https://github.com/xiaotuantuan5/olympus/tree/main/notes" aria-label="在 GitHub 查看" title="在 GitHub 查看" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></a>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="全书目录">
+  <p class="nav-title">目录</p>
+  <a class="nav-single" href="index.html"><span class="no">00</span>首页</a>
+  <a class="nav-single" href="01-language.html"><span class="no">M01</span>语言选型</a>
+  <a class="nav-single" href="02-agent-loop.html"><span class="no">M02</span>Agent Loop</a>
+  <a class="nav-single" href="03-model.html"><span class="no">M03</span>模型调用</a>
+  <details class="nav-chapter">
+    <summary><span class="no">M04</span><span class="t">工具系统</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="04-tools.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="04-1-define.html"><span class="no">4.1</span>定义与暴露</a></li>
+      <li><a href="04-2-mcp.html"><span class="no">4.2</span>MCP 接入</a></li>
+      <li><a href="04-3-scale.html"><span class="no">4.3</span>工具太多怎么办</a></li>
+      <li><a href="04-4-validate.html"><span class="no">4.4</span>参数校验</a></li>
+      <li><a href="04-5-approval.html"><span class="no">4.5</span>权限与审批</a></li>
+      <li><a href="04-6-sandbox.html"><span class="no">4.6</span>沙箱</a></li>
+      <li><a href="04-7-scheduler.html"><span class="no">4.7</span>执行调度</a></li>
+      <li><a href="04-8-timeout.html"><span class="no">4.8</span>超时与取消</a></li>
+      <li><a href="04-9-output.html"><span class="no">4.9</span>结果处理</a></li>
+      <li><a href="04-10-read.html"><span class="no">4.10</span>读文件与文件格式</a></li>
+      <li><a href="04-11-edit.html"><span class="no">4.11</span>改文件</a></li>
+      <li><a href="04-12-search.html"><span class="no">4.12</span>搜索工具</a></li>
+      <li><a href="04-13-web.html"><span class="no">4.13</span>Web 工具</a></li>
+      <li><a href="04-14-shell.html"><span class="no">4.14</span>Shell 进程模型</a></li>
+      <li><a href="04-15-plan.html"><span class="no">4.15</span>计划工具</a></li>
+      <li><a href="04-16-subagent.html"><span class="no">4.16</span>子代理作为工具</a></li>
+      <li><a href="04-17-describe.html"><span class="no">4.17</span>工具描述的写法</a></li>
+      <li><a href="04-tools.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M05</span><span class="t">消息与会话</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="05-messages.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="05-1-represent.html"><span class="no">5.1</span>一条消息怎么表示</a></li>
+      <li><a href="05-2-two-views.html"><span class="no">5.2</span>两个视图怎么分开</a></li>
+      <li><a href="05-3-protocol.html"><span class="no">5.3</span>内核和界面怎么说话</a></li>
+      <li><a href="05-4-streaming.html"><span class="no">5.4</span>流式输出怎么传</a></li>
+      <li><a href="05-5-reconnect.html"><span class="no">5.5</span>断线重连怎么追进度</a></li>
+      <li><a href="05-6-persist.html"><span class="no">5.6</span>会话怎么落盘</a></li>
+      <li><a href="05-7-recovery.html"><span class="no">5.7</span>崩溃后消息怎么收场</a></li>
+      <li><a href="05-8-interrupt.html"><span class="no">5.8</span>运行中的新输入</a></li>
+      <li><a href="05-9-history-edit.html"><span class="no">5.9</span>分叉与回退怎么做</a></li>
+      <li><a href="05-10-sessions.html"><span class="no">5.10</span>很多会话怎么管</a></li>
+      <li><a href="05-11-usage.html"><span class="no">5.11</span>Token 和水位怎么数</a></li>
+      <li><a href="05-12-hooks.html"><span class="no">5.12</span>扩展能不能改消息</a></li>
+      <li><a href="05-13-bridge.html"><span class="no">5.13</span>别的程序怎么接入</a></li>
+      <li><a href="05-messages.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter is-current" open>
+    <summary><span class="no">M06</span><span class="t">上下文工程</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="06-context.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="06-1-system-prompt.html"><span class="no">6.1</span>系统提示词</a></li>
+      <li><a href="06-2-instructions.html"><span class="no">6.2</span>规则文件</a></li>
+      <li><a href="06-3-env.html"><span class="no">6.3</span>环境信息</a></li>
+      <li><a href="06-4-prune.html"><span class="no">6.4</span>旧输出瘦身</a></li>
+      <li><a href="06-5-media.html"><span class="no">6.5</span>图片附件</a></li>
+      <li><a class="is-current" aria-current="page" href="06-6-cache.html"><span class="no">6.6</span>提示词缓存</a></li>
+      <li><a href="06-7-visibility.html"><span class="no">6.7</span>可见性</a></li>
+      <li><a href="06-8-threshold.html"><span class="no">6.8</span>压缩时机</a></li>
+      <li><a href="06-9-compact.html"><span class="no">6.9</span>压缩怎么做</a></li>
+      <li><a href="06-10-keep.html"><span class="no">6.10</span>压缩后留什么</a></li>
+      <li><a href="06-11-recover.html"><span class="no">6.11</span>找回</a></li>
+      <li><a href="06-12-race.html"><span class="no">6.12</span>打断并发</a></li>
+      <li><a href="06-13-overflow.html"><span class="no">6.13</span>超限兜底</a></li>
+      <li><a href="06-14-skills.html"><span class="no">6.14</span>技能</a></li>
+      <li><a href="06-15-subagent.html"><span class="no">6.15</span>子代理隔离</a></li>
+      <li><a href="06-16-memory.html"><span class="no">6.16</span>记忆进窗口</a></li>
+      <li><a href="06-17-curation.html"><span class="no">6.17</span>记忆写入</a></li>
+      <li><a href="06-context.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+    <details class="nav-chapter">
+    <summary><span class="no">M07</span><span class="t">扩展与事件</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="07-ext-events.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="07-1-bus.html"><span class="no">7.1</span>内部总线</a></li>
+      <li><a href="07-2-delivery.html"><span class="no">7.2</span>事件递送</a></li>
+      <li><a href="07-3-schema.html"><span class="no">7.3</span>事件定义</a></li>
+      <li><a href="07-4-persist.html"><span class="no">7.4</span>事件落盘</a></li>
+      <li><a href="07-5-evolution.html"><span class="no">7.5</span>类型演进</a></li>
+      <li><a href="07-6-shape.html"><span class="no">7.6</span>接入形态</a></li>
+      <li><a href="07-7-discovery.html"><span class="no">7.7</span>发现加载</a></li>
+      <li><a href="07-8-trust.html"><span class="no">7.8</span>信任门</a></li>
+      <li><a href="07-9-capabilities.html"><span class="no">7.9</span>能力面</a></li>
+      <li><a href="07-10-hookrun.html"><span class="no">7.10</span>钩子运行</a></li>
+      <li><a href="07-11-reload.html"><span class="no">7.11</span>重载卸载</a></li>
+      <li><a href="07-12-commands.html"><span class="no">7.12</span>自定义命令</a></li>
+      <li><a href="07-13-ui.html"><span class="no">7.13</span>界面扩展</a></li>
+      <li><a href="07-14-config.html"><span class="no">7.14</span>配置版本</a></li>
+      <li><a href="07-15-market.html"><span class="no">7.15</span>分发安装</a></li>
+      <li><a href="07-16-cron.html"><span class="no">7.16</span>定时任务</a></li>
+      <li><a href="07-17-triggers.html"><span class="no">7.17</span>外部事件</a></li>
+      <li><a href="07-18-unattended.html"><span class="no">7.18</span>无人值守</a></li>
+      <li><a href="07-19-observability.html"><span class="no">7.19</span>可观测</a></li>
+      <li><a href="07-ext-events.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <p class="nav-more">更多章节持续更新</p>
+</nav>
+<main class="content" id="main">
+<header class="page-head">
+  <p class="eyebrow">第6章 上下文工程 · 小章 6.6</p>
+  <h1 class="page-title">提示词缓存怎么不破</h1>
+  <p class="page-lead">前缀缓存是 agent 最大的成本杠杆——<em>一次压缩省下的钱，可能不够它自己造成的那次缓存失效赔掉的</em>。</p>
+  <div class="page-meta"><span>2029 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+</header>
+<article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-6-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-6-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-6-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-6-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-6-how-1">流派一：断点编排</a></li>
+    <li class="lv4"><a href="#sec-6-6-how-2">流派二：结构性稳定</a></li>
+    <li class="lv4"><a href="#sec-6-6-how-3">流派三：连接级复用</a></li>
+    <li class="lv3"><a href="#sec-6-6-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-6-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-6-recap">本节小结</a></li>
+  </ol>
+</details>
+<div class="takeaways" id="sec-6-6-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>Anthropic 系靠显式断点（hermes、opencode 四个，pi 三处，ZCode 三条系统消息各带），OpenAI 系靠自动前缀加缓存键（codex 三态策略）。</li>
+    <li>前缀稳定是纪律不是特性：动态内容靠后放、日期只到日、提示词快照冻结——6.1 的分层就是为这一节服务的。</li>
+    <li>压缩必然破坏前缀，对策三家各异：摘要请求跳过缓存写（pi、ZCode）、后台摘要到期才换入（opencode）、缓存作用域沿会话血统（hermes）。</li>
+  </ol>
+</div>
+
+<h3 id="sec-6-6-why">问题</h3>
+<p>厂商对"请求开头连续相同的前缀"给一折左右的缓存价。agent 的请求前缀恰好又长又稳定：系统提示词、工具表、几十轮历史。用好缓存，同样的会话成本差数倍。</p>
+<p>破坏它只需要一个小动作：在提示词开头塞一个实时 token 计数，或在历史中间插入一条公告。更麻烦的是压缩——它天生要改写窗口前部，等于主动引爆缓存。压缩省下的 token 钱，和缓存重建多花的钱，谁大谁小并不显然。</p>
+<p>这个机制要回答的问题：</p>
+<ul>
+  <li>断点打在哪几个位置，为什么是这几个？</li>
+  <li>哪些操作会破坏前缀，怎么预防？</li>
+  <li>压缩后的缓存怎么处理？</li>
+  <li>缓存有效期多长，要不要主动保温？</li>
+</ul>
+
+<h3 id="sec-6-6-fig">一图看懂</h3>
+<figure class="figure" id="fig-6-6-1">
+  <p class="insight-label">图 6.6-1 · 请求前缀的组成和四个破坏点</p>
+  <svg viewBox="0 0 880 310" role="img" aria-label="缓存前缀组成与破坏点">
+    <defs>
+      <marker id="m66" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
+      </marker>
+    </defs>
+    <rect x="40" y="60" width="240" height="60" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule)"/>
+    <text x="160" y="86" text-anchor="middle" style="fill:var(--ink);font-size:12px">系统提示词（稳定层）</text>
+    <text x="160" y="106" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">断点 A：hermes/ZCode 打在此处</text>
+    <rect x="280" y="60" width="200" height="60" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule)"/>
+    <text x="380" y="86" text-anchor="middle" style="fill:var(--ink);font-size:12px">工具表</text>
+    <text x="380" y="106" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">断点 B：opencode 最优先保它</text>
+    <rect x="480" y="60" width="220" height="60" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule)"/>
+    <text x="590" y="86" text-anchor="middle" style="fill:var(--ink);font-size:12px">历史消息（append-only）</text>
+    <text x="590" y="106" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">断点 C：最后 1-2 条消息</text>
+    <rect x="700" y="60" width="140" height="60" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+    <text x="770" y="86" text-anchor="middle" style="fill:var(--ink);font-size:12px">本轮新输入</text>
+    <text x="770" y="106" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">不缓存</text>
+    <rect x="60" y="180" width="190" height="96" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="155" y="204" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px;font-weight:600">破坏点 1</text>
+    <text x="72" y="226" style="fill:var(--ink);font-size:11px">提示词开头塞动态内容</text>
+    <text x="72" y="245" style="fill:var(--ink);font-size:11px">或改指令文件</text>
+    <text x="72" y="264" style="fill:var(--soft);font-size:10.5px">对策：分层冻结</text>
+    <rect x="290" y="180" width="190" height="96" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="385" y="204" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px;font-weight:600">破坏点 2</text>
+    <text x="302" y="226" style="fill:var(--ink);font-size:11px">工具表中途增删</text>
+    <text x="302" y="245" style="fill:var(--ink);font-size:11px">（MCP 掉线重连）</text>
+    <text x="302" y="264" style="fill:var(--soft);font-size:10.5px">对策：工具集快照</text>
+    <rect x="520" y="180" width="190" height="96" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="615" y="204" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px;font-weight:600">破坏点 3</text>
+    <text x="532" y="226" style="fill:var(--ink);font-size:11px">历史中间插入内容</text>
+    <text x="532" y="245" style="fill:var(--ink);font-size:11px">（插话改投影顺序）</text>
+    <text x="532" y="264" style="fill:var(--soft);font-size:10.5px">对策：append-only 投影</text>
+    <rect x="706" y="180" width="150" height="96" rx="8" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+    <text x="781" y="204" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px;font-weight:600">破坏点 4</text>
+    <text x="716" y="226" style="fill:var(--ink);font-size:11px">压缩改写窗口前部</text>
+    <text x="716" y="245" style="fill:var(--ink);font-size:11px">必然失效</text>
+    <text x="716" y="264" style="fill:var(--soft);font-size:10.5px">对策：见 6.9/6.10</text>
+    <text x="120" y="298" style="fill:var(--soft);font-size:12px">前四个破坏点里只有第 4 个不可避免；前三个都是工程纪律问题</text>
+  </svg>
+  <figcaption><strong>结论：</strong>缓存管理的大头是纪律——只让压缩这一个"必要的破坏"发生。　依据：五家的实现（示意，省略了各厂商的 TTL 与计价差异）。</figcaption>
+</figure>
+
+<h3 id="sec-6-6-how">各家怎么做</h3>
+<p>Anthropic 的缓存要显式打点，OpenAI 的缓存全自动但不可控——五家的方案都从这条厂商差异出发。</p>
+
+<h4 id="sec-6-6-how-1">流派一：断点编排 <span class="proj">hermes</span> <span class="proj">opencode</span></h4>
+<p>这一派把缓存断点当成显式预算来分配：断点数量有限，打在哪里是一个优化问题。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>hermes 默认四个断点：静态前缀、系统提示词末尾、最后两条非系统消息，全部共享一个有效期（5 分钟或 1 小时）；OpenAI 侧给辅助调用带缓存键提升命中。opencode 上限同为四个，按"失效概率从低到高"的顺序分配——工具表最优先保，消息尾部断点最先被砍；有效期和保温（用低频请求维持缓存热度）做成厂商配置。</dd>
+  <dt>为什么</dt>
+  <dd>断点太多浪费预算（每个断点有最小缓存粒度），太少覆盖不住；按失效概率排序，保证最值钱的前缀最先被保护。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>压缩后不立即换入新前缀的摘要，等缓存到期再换，少付一次重建（opencode）。</li>
+      <li>会话轮转后缓存作用域沿会话血统根走，fork 出来的子会话继续命中（hermes）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>断点方案绑定 Anthropic 协议，其他厂商要另做映射；保温本身是额外请求，预算控制不好反而费钱。</dd>
+</dl>
+
+<h4 id="sec-6-6-how-2">流派二：结构性稳定 <span class="proj">ZCode</span> <span class="proj">pi</span></h4>
+<p>这一派不追求断点调优，把精力放在"让前缀天然不变"的结构性保证上。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>ZCode 三条系统消息各带缓存断点，断点在消息投影完成后才设置，加上提示词快照冻结，冷恢复和升级后请求字节不变。pi 在系统提示词、最后一个工具定义、最后一条用户消息三处打点，支持用环境变量开一小时有效期；压缩摘要这类一次性请求显式关掉缓存写，免得污染缓存。</dd>
+  <dt>为什么</dt>
+  <dd>结构稳定后断点位置几乎不需要变，调试和推理都简单；关掉一次性请求的缓存写，是"不为永远不会再命中的内容付存储费"。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>压缩摘要请求换独立会话标识，进一步隔离缓存作用域（pi）。</li>
+      <li>折叠系统提醒之后再设断点，避免提醒状态影响断点位置（ZCode）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>放弃了断点的动态调优空间，非标准形状的请求（超长工具表）覆盖不到；缓存浪费要靠另外的诊断工具观察。</dd>
+</dl>
+
+<h4 id="sec-6-6-how-3">流派三：连接级复用 <span class="proj">codex</span></h4>
+<p>codex 的缓存思路不在断点，而在"复用服务端已经算过的东西"。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>走响应复用：下一请求只发增量，服务端拿上一响应的状态接着算；模型、工具、推理档位等任一字段变化即断开复用并说明原因。缓存键三态可选：会话派生、调用方自定义、不发。</dd>
+  <dt>为什么</dt>
+  <dd>响应复用连"前缀重算"都省了，比前缀缓存更彻底；断开原因显式化，缓存为什么失效永远可查。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>世界状态片段用内容哈希做差量，没变的片段不进请求（与 6.1 呼应）。</li>
+      <li>缓存键与会话身份解耦，fork 出的线程可以沿用或换键。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>整条路绑定单一厂商协议，多厂商路由下退化为普通请求；复用状态在服务端，故障排查要靠导出调试上下文。</dd>
+</dl>
+
+<h3 id="sec-6-6-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>断点编排（hermes/opencode）</th><th>结构性稳定（ZCode/pi）</th><th>连接级复用（codex）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>厂商可移植</td><td>限 Anthropic 协议</td><td><span class="hl">断点可映射</span></td><td>单厂商专有</td></tr>
+    <tr><td>调优空间</td><td><span class="hl">大，可按形状分配</span></td><td>小</td><td>无断点概念</td></tr>
+    <tr><td>可调试性</td><td>中</td><td><span class="hl">高，结构即文档</span></td><td>断开原因显式</td></tr>
+    <tr><td>失效面</td><td>断点覆盖不到的形状</td><td>结构漂移即失效</td><td>字段变化即断开</td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表第一行：olympus 要接多家厂商，方案的可移植性权重最高。断点可以映射，复用不能——这决定了参考对象的选择。</p>
+
+<aside class="insight" id="sec-6-6-decision">
+  <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
+  <p><strong>结论：</strong>Anthropic 协议打断点、OpenAI 协议带缓存键，前缀稳定纪律写进投影层；压缩摘要请求跳过缓存写；保温暂缓。</p>
+  <p><strong>参考：</strong></p>
+  <ul>
+    <li>断点布局：opencode 的"按失效顺序分配四断点"。</li>
+    <li>结构纪律：ZCode 的"投影后设断点 + 快照冻结"（第二章已定为铁律，此处落地）。</li>
+    <li>一次性请求隔离：pi 的"摘要关缓存写 + 独立会话标识"。</li>
+  </ul>
+  <p><strong>为什么：</strong>多厂商路由下断点加缓存键是可移植的最大公约数；纪律比调优重要——破坏点一到三都是工程问题，用规范管住。</p>
+  <p><strong>改了什么：</strong>不做 hermes 的血统作用域和 opencode 的保温插件，第一版缓存对象只有"当前会话"一种。</p>
+  <p><strong>第一版范围：</strong>断点、缓存键、投影纪律、摘要请求隔离；不做保温请求和跨会话作用域。</p>
+  <p><strong>落点：</strong><code>internal/model/cache.go</code>。</p>
+</aside>
+
+<div class="recap" id="sec-6-6-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>缓存方案三派：断点编排、结构性稳定、连接级复用，可移植性是 olympus 的第一约束。</li>
+    <li>四个破坏点里只有压缩不可避免，其余全靠纪律管住。</li>
+    <li>olympus 断点加缓存键加投影纪律，摘要请求隔离，保温缓一缓。</li>
+  </ol>
+  <p class="next">下一节：管住窗口的前提是看见窗口——用户、模型、开发者三方各需要什么样的可见性。</p>
+</div>
+</article>
+<nav class="pager" aria-label="翻页"><a class="pager-card is-prev" href="06-5-media.html"><span class="dir">上一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span><span class="name">6.5 · 图片和附件怎么占窗口</span></a><a class="pager-card is-next" href="06-7-visibility.html"><span class="dir">下一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="name">6.7 · 上下文怎么看得见</span></a></nav>
+<p class="pager-hint">也可以用键盘 ← → 翻页</p>
+</main>
+<aside class="page-toc" aria-label="本页目录">
+  <p class="page-toc-title">本页目录</p>
+  <ol>
+    <li class="lv3"><a href="#sec-6-6-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-6-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-6-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-6-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-6-how-1">流派一：断点编排</a></li>
+    <li class="lv4"><a href="#sec-6-6-how-2">流派二：结构性稳定</a></li>
+    <li class="lv4"><a href="#sec-6-6-how-3">流派三：连接级复用</a></li>
+    <li class="lv3"><a href="#sec-6-6-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-6-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-6-recap">本节小结</a></li>
+  </ol>
+  <button type="button" class="to-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>回到顶部</button>
+</aside>
+</div>
+<footer class="footer"><span>Agent 内核拆解 · 源码学习笔记</span><span>数据快照 2026-12-19 · 基于本地克隆仓库实测</span><span>快捷键：<kbd>/</kbd> 搜索 · <kbd>←</kbd> <kbd>→</kbd> 翻页</span></footer>
+<button type="button" class="backtop" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</body>
+</html>

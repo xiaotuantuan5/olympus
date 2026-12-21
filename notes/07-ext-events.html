@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第7章 扩展与事件系统 · Agent 内核拆解</title>
+<meta name="description" content="第7章 扩展与事件系统——五家智能体的事件、扩展、触发与可观测拆解，olympus 决策。">
+<meta name="theme-color" content="#ffffff">
+<script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}d.setAttribute('data-theme',t||'light');})();</script>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="progress" aria-hidden="true"></div>
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" aria-label="打开目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Agent 内核拆解</a>
+  <nav class="crumb" aria-label="当前位置"><span class="here">第7章 扩展与事件系统</span></nav>
+  <div class="top-actions">
+    <button type="button" class="search-btn" aria-label="搜索（Ctrl K）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">搜索笔记</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="icon-btn theme-btn" aria-label="切换明暗主题" title="切换明暗主题"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <a class="icon-btn" href="https://github.com/xiaotuantuan5/olympus/tree/main/notes" aria-label="在 GitHub 查看" title="在 GitHub 查看" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></a>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="全书目录">
+  <p class="nav-title">目录</p>
+  <a class="nav-single" href="index.html"><span class="no">00</span>首页</a>
+  <a class="nav-single" href="01-language.html"><span class="no">M01</span>语言选型</a>
+  <a class="nav-single" href="02-agent-loop.html"><span class="no">M02</span>Agent Loop</a>
+  <a class="nav-single" href="03-model.html"><span class="no">M03</span>模型调用</a>
+  <details class="nav-chapter">
+    <summary><span class="no">M04</span><span class="t">工具系统</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="04-tools.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="04-1-define.html"><span class="no">4.1</span>定义与暴露</a></li>
+      <li><a href="04-2-mcp.html"><span class="no">4.2</span>MCP 接入</a></li>
+      <li><a href="04-3-scale.html"><span class="no">4.3</span>工具太多怎么办</a></li>
+      <li><a href="04-4-validate.html"><span class="no">4.4</span>参数校验</a></li>
+      <li><a href="04-5-approval.html"><span class="no">4.5</span>权限与审批</a></li>
+      <li><a href="04-6-sandbox.html"><span class="no">4.6</span>沙箱</a></li>
+      <li><a href="04-7-scheduler.html"><span class="no">4.7</span>执行调度</a></li>
+      <li><a href="04-8-timeout.html"><span class="no">4.8</span>超时与取消</a></li>
+      <li><a href="04-9-output.html"><span class="no">4.9</span>结果处理</a></li>
+      <li><a href="04-10-read.html"><span class="no">4.10</span>读文件与文件格式</a></li>
+      <li><a href="04-11-edit.html"><span class="no">4.11</span>改文件</a></li>
+      <li><a href="04-12-search.html"><span class="no">4.12</span>搜索工具</a></li>
+      <li><a href="04-13-web.html"><span class="no">4.13</span>Web 工具</a></li>
+      <li><a href="04-14-shell.html"><span class="no">4.14</span>Shell 进程模型</a></li>
+      <li><a href="04-15-plan.html"><span class="no">4.15</span>计划工具</a></li>
+      <li><a href="04-16-subagent.html"><span class="no">4.16</span>子代理作为工具</a></li>
+      <li><a href="04-17-describe.html"><span class="no">4.17</span>工具描述的写法</a></li>
+      <li><a href="04-tools.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M05</span><span class="t">消息与会话</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="05-messages.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="05-1-represent.html"><span class="no">5.1</span>一条消息怎么表示</a></li>
+      <li><a href="05-2-two-views.html"><span class="no">5.2</span>两个视图怎么分开</a></li>
+      <li><a href="05-3-protocol.html"><span class="no">5.3</span>内核和界面怎么说话</a></li>
+      <li><a href="05-4-streaming.html"><span class="no">5.4</span>流式输出怎么传</a></li>
+      <li><a href="05-5-reconnect.html"><span class="no">5.5</span>断线重连怎么追进度</a></li>
+      <li><a href="05-6-persist.html"><span class="no">5.6</span>会话怎么落盘</a></li>
+      <li><a href="05-7-recovery.html"><span class="no">5.7</span>崩溃后消息怎么收场</a></li>
+      <li><a href="05-8-interrupt.html"><span class="no">5.8</span>运行中的新输入</a></li>
+      <li><a href="05-9-history-edit.html"><span class="no">5.9</span>分叉与回退怎么做</a></li>
+      <li><a href="05-10-sessions.html"><span class="no">5.10</span>很多会话怎么管</a></li>
+      <li><a href="05-11-usage.html"><span class="no">5.11</span>Token 和水位怎么数</a></li>
+      <li><a href="05-12-hooks.html"><span class="no">5.12</span>扩展能不能改消息</a></li>
+      <li><a href="05-13-bridge.html"><span class="no">5.13</span>别的程序怎么接入</a></li>
+      <li><a href="05-messages.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M06</span><span class="t">上下文工程</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="06-context.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="06-1-system-prompt.html"><span class="no">6.1</span>系统提示词</a></li>
+      <li><a href="06-2-instructions.html"><span class="no">6.2</span>规则文件</a></li>
+      <li><a href="06-3-env.html"><span class="no">6.3</span>环境信息</a></li>
+      <li><a href="06-4-prune.html"><span class="no">6.4</span>旧输出瘦身</a></li>
+      <li><a href="06-5-media.html"><span class="no">6.5</span>图片附件</a></li>
+      <li><a href="06-6-cache.html"><span class="no">6.6</span>提示词缓存</a></li>
+      <li><a href="06-7-visibility.html"><span class="no">6.7</span>可见性</a></li>
+      <li><a href="06-8-threshold.html"><span class="no">6.8</span>压缩时机</a></li>
+      <li><a href="06-9-compact.html"><span class="no">6.9</span>压缩怎么做</a></li>
+      <li><a href="06-10-keep.html"><span class="no">6.10</span>压缩后留什么</a></li>
+      <li><a href="06-11-recover.html"><span class="no">6.11</span>找回</a></li>
+      <li><a href="06-12-race.html"><span class="no">6.12</span>打断并发</a></li>
+      <li><a href="06-13-overflow.html"><span class="no">6.13</span>超限兜底</a></li>
+      <li><a href="06-14-skills.html"><span class="no">6.14</span>技能</a></li>
+      <li><a href="06-15-subagent.html"><span class="no">6.15</span>子代理隔离</a></li>
+      <li><a href="06-16-memory.html"><span class="no">6.16</span>记忆进窗口</a></li>
+      <li><a href="06-17-curation.html"><span class="no">6.17</span>记忆写入</a></li>
+      <li><a href="06-context.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter is-current" open>
+    <summary><span class="no">M07</span><span class="t">扩展与事件</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a class="is-current" aria-current="page" href="07-ext-events.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="07-1-bus.html"><span class="no">7.1</span>内部总线</a></li>
+      <li><a href="07-2-delivery.html"><span class="no">7.2</span>事件递送</a></li>
+      <li><a href="07-3-schema.html"><span class="no">7.3</span>事件定义</a></li>
+      <li><a href="07-4-persist.html"><span class="no">7.4</span>事件落盘</a></li>
+      <li><a href="07-5-evolution.html"><span class="no">7.5</span>类型演进</a></li>
+      <li><a href="07-6-shape.html"><span class="no">7.6</span>接入形态</a></li>
+      <li><a href="07-7-discovery.html"><span class="no">7.7</span>发现加载</a></li>
+      <li><a href="07-8-trust.html"><span class="no">7.8</span>信任门</a></li>
+      <li><a href="07-9-capabilities.html"><span class="no">7.9</span>能力面</a></li>
+      <li><a href="07-10-hookrun.html"><span class="no">7.10</span>钩子运行</a></li>
+      <li><a href="07-11-reload.html"><span class="no">7.11</span>重载卸载</a></li>
+      <li><a href="07-12-commands.html"><span class="no">7.12</span>自定义命令</a></li>
+      <li><a href="07-13-ui.html"><span class="no">7.13</span>界面扩展</a></li>
+      <li><a href="07-14-config.html"><span class="no">7.14</span>配置版本</a></li>
+      <li><a href="07-15-market.html"><span class="no">7.15</span>分发安装</a></li>
+      <li><a href="07-16-cron.html"><span class="no">7.16</span>定时任务</a></li>
+      <li><a href="07-17-triggers.html"><span class="no">7.17</span>外部事件</a></li>
+      <li><a href="07-18-unattended.html"><span class="no">7.18</span>无人值守</a></li>
+      <li><a href="07-19-observability.html"><span class="no">7.19</span>可观测</a></li>
+      <li><a href="07-ext-events.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <p class="nav-more">更多章节持续更新</p>
+</nav>
+<main class="content" id="main">
+<header class="page-head">
+  <p class="eyebrow">第7章 扩展与事件系统 · 大章总览</p>
+  <h1 class="page-title">扩展与事件系统</h1>
+  <p class="page-lead">内核的主干造完了，本章讲它怎么被驱动、被扩展、被观测：<em>事件在内核里怎么流动，外部代码从哪里进出，没人盯着时谁负责</em>。</p>
+  <div class="page-meta"><span>2887 字</span><span>阅读约 6 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+</header>
+<article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#map">本章地图：内核怎么被驱动与被扩展</a></li>
+    <li class="lv3"><a href="#route">阅读路线</a></li>
+    <li class="lv3"><a href="#subnav">小章导航</a></li>
+    <li class="lv3"><a href="#decisions">本章决策汇总</a></li>
+    <li class="lv3"><a href="#open">待解问题</a></li>
+    <li class="lv3"><a href="#sources">源码版本</a></li>
+  </ol>
+</details>
+<h2 id="map">本章地图：内核怎么被驱动与被扩展</h2>
+<figure class="figure" id="fig-7-0-1">
+  <p class="insight-label">图 7-1 · 一个扩展事件系统（对应 19 个小章）</p>
+  <svg viewBox="0 0 860 240" role="img" aria-label="第7章五组结构示意">
+    <g font-size="12" fill="var(--ink)">
+      <g text-anchor="middle">
+        <rect x="16" y="30" width="158" height="176" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="95" y="54" font-weight="bold" fill="var(--ink-strong)">事件</text>
+        <text x="95" y="70" fill="var(--muted)">7.1–7.5</text>
+        <text x="95" y="94">总线 · 递送</text>
+        <text x="95" y="114">定义 · 落盘</text>
+        <text x="95" y="134">类型演进</text>
+        <rect x="190" y="30" width="158" height="176" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="269" y="54" font-weight="bold" fill="var(--ink-strong)">接入</text>
+        <text x="269" y="70" fill="var(--muted)">7.6–7.9</text>
+        <text x="269" y="94">形态 · 发现</text>
+        <text x="269" y="114">信任门</text>
+        <text x="269" y="134">能力面</text>
+        <rect x="364" y="30" width="176" height="176" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="452" y="54" font-weight="bold" fill="var(--ink-strong)">运行</text>
+        <text x="452" y="70" fill="var(--muted)">7.10–7.15</text>
+        <text x="452" y="94">钩子 · 重载</text>
+        <text x="452" y="114">命令 · 界面</text>
+        <text x="452" y="134">配置版本 · 分发</text>
+        <rect x="556" y="30" width="158" height="176" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="635" y="54" font-weight="bold" fill="var(--ink-strong)">触发</text>
+        <text x="635" y="70" fill="var(--muted)">7.16–7.18</text>
+        <text x="635" y="94">定时任务</text>
+        <text x="635" y="114">外部事件</text>
+        <text x="635" y="134">无人值守</text>
+        <rect x="730" y="30" width="114" height="176" rx="10" fill="var(--paper-raised)" stroke="var(--accent)"/>
+        <text x="787" y="54" font-weight="bold" fill="var(--accent-ink)">观测</text>
+        <text x="787" y="70" fill="var(--muted)">7.19</text>
+        <text x="787" y="94">日志</text>
+        <text x="787" y="114">追踪 · 录制</text>
+        <text x="787" y="134">遥测底线</text>
+      </g>
+      <path d="M174 118 L186 118 M348 118 L360 118 M540 118 L552 118 M714 118 L726 118" stroke="var(--soft)" stroke-width="1.5"/>
+      <path d="M186 118 l-7 -4 v8 z M360 118 l-7 -4 v8 z M552 118 l-7 -4 v8 z M726 118 l-7 -4 v8 z" fill="var(--soft)"/>
+      <text x="430" y="228" text-anchor="middle" fill="var(--muted)">依赖顺序即阅读顺序：事件是地基，接入与运行是外墙，触发与观测是水电</text>
+    </g>
+  </svg>
+  <figcaption><strong>结论：</strong>事件是地基，接入与运行是外墙，触发与观测是水电——五组的依赖顺序即阅读顺序。　依据：五家的实现（示意）。</figcaption>
+</figure>
+<p>先看五家的整体差异。下表的数字是克隆快照中的实测值。</p>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>项目</th><th>事件清单</th><th>总线形态</th><th>钩子事件</th><th>扩展形态</th><th>市场</th><th>定时任务</th><th>webhook</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>hermes</td><td>分散（流 7 类 + 钩子 39 个）</td><td>五套并行机制</td><td>39</td><td>进程内 Python + shell 钩子</td><td>审核制目录</td><td>有，内核调度</td><td>入站 + 出站</td></tr>
+    <tr><td>pi</td><td>核心 10 → 扩展 33</td><td>三层订阅口</td><td>33</td><td>进程内 TS（免编译）</td><td>目录页（npm/git 自助）</td><td>无</td><td>无（官方扩展示例）</td></tr>
+    <tr><td>ZCode</td><td>90 种会话事件</td><td>订阅者集合</td><td>7</td><td>外部进程钩子 + 声明 + 插件包</td><td>官方市场</td><td>有，宿主进程调度</td><td>Bots 密钥头</td></tr>
+    <tr><td>opencode</td><td>约 110 种，域前缀</td><td>全局总线 + 事件溯源</td><td>23</td><td>进程内 JS/TS + 终端槽位</td><td>npm/git 自助</td><td>有，四种触发器</td><td>无通用入口</td></tr>
+    <tr><td>codex</td><td>85 个变体，名词式</td><td>单队列单读者</td><td>14</td><td>进程内 Rust + 子进程钩子</td><td>git/本地市场</td><td>无</td><td>无</td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表先看"钩子事件"一列——它是权限开放度最直接的读数（7.9）；再看"市场"列——有市场的两家恰好也是信任机制最重的两家，7.8 与 7.15 互为因果。</p>
+<h2 id="route">阅读路线</h2>
+<ul>
+  <li><strong>事件（7.1–7.5）</strong>：总线怎么搭、事件怎么递送、怎么定义、要不要落盘、类型怎么演进——内核的内部神经系统，全章地基，先读。</li>
+  <li><strong>接入（7.6–7.9）</strong>：扩展以什么形态进来、从哪来、怎么取得信任、能碰什么——外部代码的第一道门，四节环环相扣。</li>
+  <li><strong>运行（7.10–7.15）</strong>：钩子怎么跑、怎么重载、命令、界面、配置版本、分发——扩展的一生，可跳读。</li>
+  <li><strong>触发（7.16–7.18）</strong>：定时任务、外部事件、无人值守——没人敲键盘时谁负责，三节建议连读。</li>
+  <li><strong>观测（7.19）</strong>：日志、追踪、录制与遥测——全章的保险丝，收尾必读。</li>
+</ul>
+<h2 id="subnav">小章导航</h2>
+<p>十九个小章各自独立成页，按上表顺序读最顺，也可以直接点卡片进入。</p>
+<div class="sec-nav">
+    <a class="sec-card" href="07-1-bus.html"><span class="num">7.1 · 事件</span><span class="name">内部事件总线怎么搭</span><span class="desc">单队列拉、订阅者集合、全局总线三形态；同步分发加订阅者隔离填实接口位</span><span class="dec-chip is-adapt">改造后采用</span></a>
+  <a class="sec-card" href="07-2-delivery.html"><span class="num">7.2 · 事件</span><span class="name">事件怎么递送</span><span class="desc">生产者等与不等两派；内核内同步、对外有界满即断，丢弃与断开计数进计量</span><span class="dec-chip is-adapt">改造后采用</span></a>
+  <a class="sec-card" href="07-3-schema.html"><span class="num">7.3 · 事件</span><span class="name">事件怎么定义和分级</span><span class="desc">名词式/kind 字段/域前缀三段；olympus 三段式加 kind 混合，工具进度悬案在此收口</span><span class="dec-chip is-adapt">改造后采用</span></a>
+  <a class="sec-card" href="07-4-persist.html"><span class="num">7.4 · 事件</span><span class="name">事件要不要落盘</span><span class="desc">全溯源/瞬态/逐条落；消息为唯一真相维持，审计落库做接口位，全溯源等远程多端</span><span class="dec-chip is-adapt">改造后采用</span></a>
+  <a class="sec-card" href="07-5-evolution.html"><span class="num">7.5 · 事件</span><span class="name">事件类型怎么演进</span><span class="desc">版本入库/协议协商/行为契约三派；只增不改，删字段先发废弃警告，协议版本进握手</span><span class="dec-chip is-adapt">改造后采用</span></a>
+  <a class="sec-card" href="07-6-shape.html"><span class="num">7.6 · 接入</span><span class="name">扩展以什么形态接入</span><span class="desc">进程内/外部进程/声明式/插件包；内部 contributor 组合，外部进程 wire 形状先定后开放</span><span class="dec-chip is-adapt">改造后采用</span></a>
+  <a class="sec-card" href="07-7-discovery.html"><span class="num">7.7 · 接入</span><span class="name">扩展从哪来、按什么顺序加载</span><span class="desc">目录约定 vs 配置清单；暂缓，配置沿用第3章 JSON 分层，届时目录约定加首个生效</span><span class="dec-chip is-defer">暂缓</span></a>
+  <a class="sec-card" href="07-8-trust.html"><span class="num">7.8 · 接入</span><span class="name">项目级扩展怎么取得信任</span><span class="desc">开关/信任门/声明摘要/策略哈希四判据；届时摘要加默认不信任，能力同意只上有执行面的项</span><span class="dec-chip is-defer">暂缓</span></a>
+  <a class="sec-card" href="07-9-capabilities.html"><span class="num">7.9 · 接入</span><span class="name">扩展能注册什么</span><span class="desc">宽门面/窄门面/代持三派；挂点按 5.12 顺序逐级开放，凭据天然代持</span><span class="dec-chip is-defer">暂缓</span></a>
+  <a class="sec-card" href="07-10-hookrun.html"><span class="num">7.10 · 运行</span><span class="name">钩子怎么跑、出错怎么办</span><span class="desc">超时/失败策略/输出上限三个数字；基线默认值进接口位：10s/32KB/失败放行/异步并发 4</span><span class="dec-chip is-adapt">改造后采用</span></a>
+  <a class="sec-card" href="07-11-reload.html"><span class="num">7.11 · 运行</span><span class="name">扩展怎么重载和卸载</span><span class="desc">不承诺/手动/自动防抖；权限规则热更走 JSON 目录、新会话生效，手动重载起步</span><span class="dec-chip is-defer">暂缓</span></a>
+  <a class="sec-card" href="07-12-commands.html"><span class="num">7.12 · 运行</span><span class="name">自定义命令怎么定义</span><span class="desc">markdown 模板/技能即命令/不开；届时模板加变量，shell 块前置执行另评</span><span class="dec-chip is-defer">暂缓</span></a>
+  <a class="sec-card" href="07-13-ui.html"><span class="num">7.13 · 运行</span><span class="name">界面上能扩展什么</span><span class="desc">自由组件/槽位/桌面 SDK/配置顶替；自家前端不需要扩展点，届时槽位制禁 DOM 注入</span><span class="dec-chip is-defer">暂缓</span></a>
+  <a class="sec-card" href="07-14-config.html"><span class="num">7.14 · 运行</span><span class="name">扩展的配置和版本怎么管</span><span class="desc">schema 命名空间+semver 门禁；随 7.15 市场同批评估，届时强制命名空间</span><span class="dec-chip is-defer">暂缓</span></a>
+  <a class="sec-card" href="07-15-market.html"><span class="num">7.15 · 运行</span><span class="name">扩展怎么分发和安装</span><span class="desc">审核制目录 vs 自助注册表；不采用，生态出现按审核制（黑名单+钉哈希+CI）起步</span><span class="dec-chip is-reject">不采用</span></a>
+  <a class="sec-card" href="07-16-cron.html"><span class="num">7.16 · 触发</span><span class="name">定时任务怎么触发一次运行</span><span class="desc">内核调度/宿主代管/不做；届时 at-most-once + 5 分钟跳过 + 禁递归 + 独立会话</span><span class="dec-chip is-defer">暂缓</span></a>
+  <a class="sec-card" href="07-17-triggers.html"><span class="num">7.17 · 触发</span><span class="name">外部事件怎么唤起 agent</span><span class="desc">webhook/文件监听两派；届时 HMAC 强制 + 限流 + 来源进信封；出站用非交互顶替</span><span class="dec-chip is-defer">暂缓</span></a>
+  <a class="sec-card" href="07-18-unattended.html"><span class="num">7.18 · 触发</span><span class="name">无人值守怎么管</span><span class="desc">规则集/会话隔离/台账单飞/来源旁路；沿用 4.5 规则源换源 + 台账，无 bypass 开关</span><span class="dec-chip is-adapt">改造后采用</span></a>
+  <a class="sec-card" href="07-19-observability.html"><span class="num">7.19 · 观测</span><span class="name">出了问题怎么查</span><span class="desc">厚日志/OTLP 栈/轻量三件套；JSONL 日志 + traceId + 事件录制，OTLP 接口位，零上报</span><span class="dec-chip is-adapt">改造后采用</span></a>
+</div>
+
+<h2 id="decisions">本章决策汇总</h2>
+<p>十九个小章的 olympus 决策一览。确认后，其中影响代码结构的条目同步进 AGENTS.md 的“已定架构决策”。</p>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>小章</th><th>机制</th><th>决策</th><th>落点或触发条件</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="num"><a href="07-1-bus.html">7.1</a></td><td>内部事件总线</td><td><span class="dec-chip is-adapt">改造后采用</span></td><td>internal/agent/events.go：同步分发 + 订阅者错误隔离 + 丢弃计数；不做跨进程总线</td></tr>
+    <tr><td class="num"><a href="07-2-delivery.html">7.2</a></td><td>事件递送</td><td><span class="dec-chip is-adapt">改造后采用</span></td><td>internal/agent/events.go + internal/server/sse.go：内核内同步，对外有界满即断 + 计数</td></tr>
+    <tr><td class="num"><a href="07-3-schema.html">7.3</a></td><td>事件定义与分级</td><td><span class="dec-chip is-adapt">改造后采用</span></td><td>internal/agent/events.go + protocol/schema/events.ts：三段式 + kind 字段；工具进度事件收第4章悬案</td></tr>
+    <tr><td class="num"><a href="07-4-persist.html">7.4</a></td><td>事件持久化</td><td><span class="dec-chip is-adapt">改造后采用</span></td><td>internal/store/ 沿用 5.6 消息束；审计落库接口位 internal/agent/audit.go；全溯源等远程多端</td></tr>
+    <tr><td class="num"><a href="07-5-evolution.html">7.5</a></td><td>事件类型演进</td><td><span class="dec-chip is-adapt">改造后采用</span></td><td>protocol/schema/ 版本常量：只增不改 + 废弃警告事件先行；wire 版本进握手</td></tr>
+    <tr><td class="num"><a href="07-6-shape.html">7.6</a></td><td>扩展接入形态</td><td><span class="dec-chip is-adapt">改造后采用</span></td><td>internal/agent/contrib.go（接口位）：内部 contributor 组合 + 外部进程 wire 形状注释</td></tr>
+    <tr><td class="num"><a href="07-7-discovery.html">7.7</a></td><td>扩展发现与加载</td><td><span class="dec-chip is-defer">暂缓</span></td><td>触发条件：第一个本地扩展；届时目录约定 + 同名首个生效</td></tr>
+    <tr><td class="num"><a href="07-8-trust.html">7.8</a></td><td>项目级扩展信任</td><td><span class="dec-chip is-defer">暂缓</span></td><td>触发条件：同 5.12；届时声明摘要 + 默认不信任 + 双哈希记录</td></tr>
+    <tr><td class="num"><a href="07-9-capabilities.html">7.9</a></td><td>扩展能力面</td><td><span class="dec-chip is-defer">暂缓</span></td><td>触发条件：同 5.12；挂点按只观察→递纸条→有界改写逐级开放，每级独立评审</td></tr>
+    <tr><td class="num"><a href="07-10-hookrun.html">7.10</a></td><td>钩子运行时基线</td><td><span class="dec-chip is-adapt">改造后采用</span></td><td>internal/agent/hooks.go 默认常量：超时 10s、输出 32KB、失败放行、异步并发 4</td></tr>
+    <tr><td class="num"><a href="07-11-reload.html">7.11</a></td><td>扩展重载与卸载</td><td><span class="dec-chip is-defer">暂缓</span></td><td>触发条件：第一个本地扩展日常化；权限规则热更走第3章 JSON 目录，新会话生效</td></tr>
+    <tr><td class="num"><a href="07-12-commands.html">7.12</a></td><td>自定义命令</td><td><span class="dec-chip is-defer">暂缓</span></td><td>触发条件：重复输入同段提示词；届时 markdown 模板 + 变量，shell 块另评</td></tr>
+    <tr><td class="num"><a href="07-13-ui.html">7.13</a></td><td>界面扩展点</td><td><span class="dec-chip is-defer">暂缓</span></td><td>触发条件：第三方挂面板；届时槽位制（结构化数据渲染），禁 DOM 注入</td></tr>
+    <tr><td class="num"><a href="07-14-config.html">7.14</a></td><td>扩展配置与版本</td><td><span class="dec-chip is-defer">暂缓</span></td><td>触发条件：同 7.15；届时强制命名空间 + semver 门禁 + 永不删除契约</td></tr>
+    <tr><td class="num"><a href="07-15-market.html">7.15</a></td><td>扩展分发与市场</td><td><span class="dec-chip is-reject">不采用</span></td><td>不采用；生态出现时按审核制目录起步，不做自助 npm 直装</td></tr>
+    <tr><td class="num"><a href="07-16-cron.html">7.16</a></td><td>定时任务</td><td><span class="dec-chip is-defer">暂缓</span></td><td>触发条件：每日/每周自动跑需求；届时单进程 timer + at-most-once + 跳过宽限 + 禁递归</td></tr>
+    <tr><td class="num"><a href="07-17-triggers.html">7.17</a></td><td>外部事件触发</td><td><span class="dec-chip is-defer">暂缓</span></td><td>触发条件：接入 IM/CI；届时 webhook HMAC 强制 + 限流 + 来源进事件信封</td></tr>
+    <tr><td class="num"><a href="07-18-unattended.html">7.18</a></td><td>无人值守治理</td><td><span class="dec-chip is-adapt">改造后采用</span></td><td>internal/agent/approval.go（规则源参数）+ 台账：无 bypass，规则放行其余拒绝</td></tr>
+    <tr><td class="num"><a href="07-19-observability.html">7.19</a></td><td>可观测与遥测</td><td><span class="dec-chip is-adapt">改造后采用</span></td><td>internal/logging/：每日 JSONL + traceId 贯穿 + 事件录制；OTLP 接口位；遥测零上报</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="open">待解问题</h2>
+<p>写作中发现但尚未有结论的问题。每条标注了所属小章。</p>
+<ul>
+  <li><strong>总线背压参数的量化（7.2）。</strong>队列深度与溢出策略五家差异大，olympus"内核内同步、对外 4096 满即断"的参数需要用真实审计负载压测校准；丢弃与断开计数先行，为调参攒数据。</li>
+  <li><strong>插件 API 版本门禁的必要性（7.14）。</strong>semver 门禁与市场绑定；olympus 无市场时是否需要 engines 式门禁，等第一个外来扩展落地再定——此前 contributor 内部接口不设版本号。</li>
+  <li><strong>cron 的进程模型（7.16）。</strong>olympus 单进程无桌面常驻宿主，ZCode 的宿主代管经验不直接适用；单进程内 timer 的可靠性与机器睡眠的补跑语义要实测（尤其合盖唤醒后的任务堆积）。</li>
+  <li><strong>审计落库的数据治理（7.4、7.19）。</strong>事件流落库含工具输出明文，存储上限、保留期与脱敏口径未定；hermes 的"脱敏失败即阻断上传"值得届时对照。</li>
+</ul>
+
+<h2 id="sources">源码版本</h2>
+<p>本章依据以下本地克隆，快照日期 2026-12-19。这里记录的是各项目的仓库和 commit，供以后复核时使用。</p>
+<ul>
+  <li>codex 是本地的深度改造 fork，包含上游没有的 code-mode、tool_search、namespace、granular approval 等特性。相关结论以这个 fork 为准。</li>
+  <li>opencode 的本地克隆与公开主仓的结构有差异，核心会话系统位于 core 包中。</li>
+</ul>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>项目</th><th>上游仓库</th><th>commit SHA</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>codex</td><td>openai/codex（本地 fork）</td><td>09db085f9456c608a7960fdd4c5c55a34c6a84ea</td></tr>
+    <tr><td>hermes-agent</td><td>NousResearch/hermes-agent</td><td>5eb99eb2844b22ebb723711b8e6a0bbb80bb5f04</td></tr>
+    <tr><td>pi</td><td>earendil-works/pi</td><td>0bb43a58c5926f4907cf270e9addcfdae2abdc85</td></tr>
+    <tr><td>ZCode</td><td>内部克隆</td><td>b95ebaffeab641907b38652f45c1502bd762972d</td></tr>
+    <tr><td>opencode</td><td>sst/opencode（本地克隆）</td><td>c38ac733c22388d75c816c936dfc4acf581a7a56</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>扩展与事件系统讲完，从引擎（第二章）、油路（第三章）、双手（第四章）、记忆容器（第五章）、窗口管理（第六章）到本章的神经与插座，agent 内核的骨架已经齐了。下一章主题待定——先把本章十九条决策过一遍，该落地的落地。</p>
+</article>
+<nav class="pager" aria-label="翻页"><a class="pager-card is-prev" href="06-context.html"><span class="dir">上一章<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span><span class="name">第6章 · 上下文工程</span></a><a class="pager-card is-next" href="07-1-bus.html"><span class="dir">下一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="name">7.1 · 内部事件总线怎么搭</span></a></nav>
+<p class="pager-hint">也可以用键盘 ← → 翻页</p>
+</main>
+<aside class="page-toc" aria-label="本页目录">
+  <p class="page-toc-title">本页目录</p>
+  <ol>
+    <li class="lv3"><a href="#map">本章地图：内核怎么被驱动与被扩展</a></li>
+    <li class="lv3"><a href="#route">阅读路线</a></li>
+    <li class="lv3"><a href="#subnav">小章导航</a></li>
+    <li class="lv3"><a href="#decisions">本章决策汇总</a></li>
+    <li class="lv3"><a href="#open">待解问题</a></li>
+    <li class="lv3"><a href="#sources">源码版本</a></li>
+  </ol>
+  <button type="button" class="to-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>回到顶部</button>
+</aside>
+</div>
+<footer class="footer"><span>Agent 内核拆解 · 源码学习笔记</span><span>数据快照 2026-12-19 · 基于本地克隆仓库实测</span><span>快捷键：<kbd>/</kbd> 搜索 · <kbd>←</kbd> <kbd>→</kbd> 翻页</span></footer>
+<button type="button" class="backtop" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</body>
+</html>

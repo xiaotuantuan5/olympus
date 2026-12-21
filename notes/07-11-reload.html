@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7.11 扩展怎么重载和卸载 · 第7章 扩展与事件系统</title>
+<meta name="description" content="第7章 扩展与事件系统 7.11 扩展怎么重载和卸载 —— 五家智能体的做法与 olympus 决策">
+<meta name="theme-color" content="#ffffff">
+<script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}d.setAttribute('data-theme',t||'light');})();</script>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="progress" aria-hidden="true"></div>
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" aria-label="打开目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Agent 内核拆解</a>
+  <nav class="crumb" aria-label="当前位置"><a href="07-ext-events.html">第7章 扩展与事件系统</a><span aria-hidden="true">/</span><span class="here">7.11 扩展怎么重载和卸载</span></nav>
+  <div class="top-actions">
+    <button type="button" class="search-btn" aria-label="搜索（Ctrl K）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">搜索笔记</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="icon-btn theme-btn" aria-label="切换明暗主题" title="切换明暗主题"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <a class="icon-btn" href="https://github.com/xiaotuantuan5/olympus/tree/main/notes" aria-label="在 GitHub 查看" title="在 GitHub 查看" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></a>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="全书目录">
+  <p class="nav-title">目录</p>
+  <a class="nav-single" href="index.html"><span class="no">00</span>首页</a>
+  <a class="nav-single" href="01-language.html"><span class="no">M01</span>语言选型</a>
+  <a class="nav-single" href="02-agent-loop.html"><span class="no">M02</span>Agent Loop</a>
+  <a class="nav-single" href="03-model.html"><span class="no">M03</span>模型调用</a>
+  <details class="nav-chapter">
+    <summary><span class="no">M04</span><span class="t">工具系统</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="04-tools.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="04-1-define.html"><span class="no">4.1</span>定义与暴露</a></li>
+      <li><a href="04-2-mcp.html"><span class="no">4.2</span>MCP 接入</a></li>
+      <li><a href="04-3-scale.html"><span class="no">4.3</span>工具太多怎么办</a></li>
+      <li><a href="04-4-validate.html"><span class="no">4.4</span>参数校验</a></li>
+      <li><a href="04-5-approval.html"><span class="no">4.5</span>权限与审批</a></li>
+      <li><a href="04-6-sandbox.html"><span class="no">4.6</span>沙箱</a></li>
+      <li><a href="04-7-scheduler.html"><span class="no">4.7</span>执行调度</a></li>
+      <li><a href="04-8-timeout.html"><span class="no">4.8</span>超时与取消</a></li>
+      <li><a href="04-9-output.html"><span class="no">4.9</span>结果处理</a></li>
+      <li><a href="04-10-read.html"><span class="no">4.10</span>读文件与文件格式</a></li>
+      <li><a href="04-11-edit.html"><span class="no">4.11</span>改文件</a></li>
+      <li><a href="04-12-search.html"><span class="no">4.12</span>搜索工具</a></li>
+      <li><a href="04-13-web.html"><span class="no">4.13</span>Web 工具</a></li>
+      <li><a href="04-14-shell.html"><span class="no">4.14</span>Shell 进程模型</a></li>
+      <li><a href="04-15-plan.html"><span class="no">4.15</span>计划工具</a></li>
+      <li><a href="04-16-subagent.html"><span class="no">4.16</span>子代理作为工具</a></li>
+      <li><a href="04-17-describe.html"><span class="no">4.17</span>工具描述的写法</a></li>
+      <li><a href="04-tools.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M05</span><span class="t">消息与会话</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="05-messages.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="05-1-represent.html"><span class="no">5.1</span>一条消息怎么表示</a></li>
+      <li><a href="05-2-two-views.html"><span class="no">5.2</span>两个视图怎么分开</a></li>
+      <li><a href="05-3-protocol.html"><span class="no">5.3</span>内核和界面怎么说话</a></li>
+      <li><a href="05-4-streaming.html"><span class="no">5.4</span>流式输出怎么传</a></li>
+      <li><a href="05-5-reconnect.html"><span class="no">5.5</span>断线重连怎么追进度</a></li>
+      <li><a href="05-6-persist.html"><span class="no">5.6</span>会话怎么落盘</a></li>
+      <li><a href="05-7-recovery.html"><span class="no">5.7</span>崩溃后消息怎么收场</a></li>
+      <li><a href="05-8-interrupt.html"><span class="no">5.8</span>运行中的新输入</a></li>
+      <li><a href="05-9-history-edit.html"><span class="no">5.9</span>分叉与回退怎么做</a></li>
+      <li><a href="05-10-sessions.html"><span class="no">5.10</span>很多会话怎么管</a></li>
+      <li><a href="05-11-usage.html"><span class="no">5.11</span>Token 和水位怎么数</a></li>
+      <li><a href="05-12-hooks.html"><span class="no">5.12</span>扩展能不能改消息</a></li>
+      <li><a href="05-13-bridge.html"><span class="no">5.13</span>别的程序怎么接入</a></li>
+      <li><a href="05-messages.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M06</span><span class="t">上下文工程</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="06-context.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="06-1-system-prompt.html"><span class="no">6.1</span>系统提示词</a></li>
+      <li><a href="06-2-instructions.html"><span class="no">6.2</span>规则文件</a></li>
+      <li><a href="06-3-env.html"><span class="no">6.3</span>环境信息</a></li>
+      <li><a href="06-4-prune.html"><span class="no">6.4</span>旧输出瘦身</a></li>
+      <li><a href="06-5-media.html"><span class="no">6.5</span>图片附件</a></li>
+      <li><a href="06-6-cache.html"><span class="no">6.6</span>提示词缓存</a></li>
+      <li><a href="06-7-visibility.html"><span class="no">6.7</span>可见性</a></li>
+      <li><a href="06-8-threshold.html"><span class="no">6.8</span>压缩时机</a></li>
+      <li><a href="06-9-compact.html"><span class="no">6.9</span>压缩怎么做</a></li>
+      <li><a href="06-10-keep.html"><span class="no">6.10</span>压缩后留什么</a></li>
+      <li><a href="06-11-recover.html"><span class="no">6.11</span>找回</a></li>
+      <li><a href="06-12-race.html"><span class="no">6.12</span>打断并发</a></li>
+      <li><a href="06-13-overflow.html"><span class="no">6.13</span>超限兜底</a></li>
+      <li><a href="06-14-skills.html"><span class="no">6.14</span>技能</a></li>
+      <li><a href="06-15-subagent.html"><span class="no">6.15</span>子代理隔离</a></li>
+      <li><a href="06-16-memory.html"><span class="no">6.16</span>记忆进窗口</a></li>
+      <li><a href="06-17-curation.html"><span class="no">6.17</span>记忆写入</a></li>
+      <li><a href="06-context.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter is-current" open>
+    <summary><span class="no">M07</span><span class="t">扩展与事件</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="07-ext-events.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="07-1-bus.html"><span class="no">7.1</span>内部总线</a></li>
+      <li><a href="07-2-delivery.html"><span class="no">7.2</span>事件递送</a></li>
+      <li><a href="07-3-schema.html"><span class="no">7.3</span>事件定义</a></li>
+      <li><a href="07-4-persist.html"><span class="no">7.4</span>事件落盘</a></li>
+      <li><a href="07-5-evolution.html"><span class="no">7.5</span>类型演进</a></li>
+      <li><a href="07-6-shape.html"><span class="no">7.6</span>接入形态</a></li>
+      <li><a href="07-7-discovery.html"><span class="no">7.7</span>发现加载</a></li>
+      <li><a href="07-8-trust.html"><span class="no">7.8</span>信任门</a></li>
+      <li><a href="07-9-capabilities.html"><span class="no">7.9</span>能力面</a></li>
+      <li><a href="07-10-hookrun.html"><span class="no">7.10</span>钩子运行</a></li>
+      <li><a class="is-current" aria-current="page" href="07-11-reload.html"><span class="no">7.11</span>重载卸载</a></li>
+      <li><a href="07-12-commands.html"><span class="no">7.12</span>自定义命令</a></li>
+      <li><a href="07-13-ui.html"><span class="no">7.13</span>界面扩展</a></li>
+      <li><a href="07-14-config.html"><span class="no">7.14</span>配置版本</a></li>
+      <li><a href="07-15-market.html"><span class="no">7.15</span>分发安装</a></li>
+      <li><a href="07-16-cron.html"><span class="no">7.16</span>定时任务</a></li>
+      <li><a href="07-17-triggers.html"><span class="no">7.17</span>外部事件</a></li>
+      <li><a href="07-18-unattended.html"><span class="no">7.18</span>无人值守</a></li>
+      <li><a href="07-19-observability.html"><span class="no">7.19</span>可观测</a></li>
+      <li><a href="07-ext-events.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <p class="nav-more">更多章节持续更新</p>
+</nav>
+<main class="content" id="main">
+<header class="page-head">
+  <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.11</p>
+  <h1 class="page-title">扩展怎么重载和卸载</h1>
+  <p class="page-lead">热重载三派：不承诺（配置改动新会话生效）、手动触发（一条命令全部重载）、自动防抖（改文件 100ms 后无感换新）——重载难的不是换新，是把旧的干干净净送走。</p>
+  <div class="page-meta"><span>2110 字</span><span>阅读约 4 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+</header>
+<article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-11-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-11-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-11-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-11-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-11-how-1">流派一：不承诺热重载</a></li>
+    <li class="lv4"><a href="#sec-7-11-how-2">流派二：手动命令</a></li>
+    <li class="lv4"><a href="#sec-7-11-how-3">流派三：自动防抖加前缀 diff</a></li>
+    <li class="lv3"><a href="#sec-7-11-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-11-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-11-recap">本节小结</a></li>
+  </ol>
+</details>
+<div class="takeaways" id="sec-7-11-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>三派：ZCode/codex/hermes 不承诺热重载（配置快照按会话生效）；pi 手动命令一键重载全部资源、旧上下文标记失效；opencode 自动防抖 100ms、未变前缀的插件实例保持存活。</li>
+    <li>卸载的难点是"送走"：pi 用失效标记（旧上下文一调用就抛长报错），opencode 用作用域收尾器（收尾失败只记日志不中断换血），hermes 用替换协调器（卸载时恢复前任注册）。</li>
+    <li>"失败修订不重试"是自动派的保命符：坏包每 100ms 重试一次就是事故。</li>
+  </ol>
+</div>
+
+<h3 id="sec-7-11-why">问题</h3>
+<p>钩子会跑很久，扩展会越装越多。写扩展的人每改一行都要重启内核吗？这个问题背后藏着热重载真正的难点：换上新代码容易，把旧代码干净送走难——旧实例可能还攥着旧会话的引用、还订阅着总线、还挂着工具注册。</p>
+<p>失败场景两个方向。热重载后旧扩展实例继续收事件、写旧会话，状态悄悄分叉——pi 为此做了失效标记：旧上下文一调用就抛出一段很长的报错，直接教你下次怎么做对。反过来，卸载时某个插件的清理函数失败，把整批换血中断——opencode 的注释警告"不能让一次收尾失败打断交换，否则后面的插件一直挂着旧注册"。</p>
+<p>第4章还留了一条悬案：权限规则的存储已定本地用户级配置，但"规则热更是否复用模型目录的远端通道"没定——这一节收口。</p>
+<p>这个机制要回答的问题：</p>
+<ul>
+  <li>配置或代码改了，什么时候生效：下个会话、手动触发，还是自动重载？</li>
+  <li>重载时旧实例怎么处理：失效标记、收尾器，还是恢复前任？</li>
+  <li>重载失败怎么办：回滚、禁用，还是无限重试？</li>
+</ul>
+
+<h3 id="sec-7-11-fig">一图看懂</h3>
+<figure class="figure" id="fig-7-11-1">
+  <p class="insight-label">图 7.11-1 · 重载三派与新旧交接</p>
+  <svg viewBox="0 0 860 210" role="img" aria-label="重载三派示意">
+    <g font-size="12" fill="var(--ink)">
+      <g text-anchor="middle">
+        <rect x="16" y="30" width="256" height="118" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="144" y="56" font-weight="bold" fill="var(--ink-strong)">不承诺（ZCode/codex/hermes）</text>
+        <text x="144" y="80">配置快照按会话捕获</text>
+        <text x="144" y="98">改动只对新会话生效</text>
+        <text x="144" y="116" fill="var(--muted)">契约明文写清 = 诚实</text>
+        <text x="144" y="134" fill="var(--muted)">开发体验差</text>
+        <rect x="292" y="30" width="256" height="118" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="420" y="56" font-weight="bold" fill="var(--ink-strong)">手动命令（pi）</text>
+        <text x="420" y="80">/reload 一键全量重载</text>
+        <text x="420" y="98">旧上下文标记失效</text>
+        <text x="420" y="116" fill="var(--muted)">再调用即抛长报错</text>
+        <text x="420" y="134" fill="var(--muted)">要记得手动触发</text>
+        <rect x="568" y="30" width="276" height="118" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="706" y="56" font-weight="bold" fill="var(--ink-strong)">自动防抖（opencode）</text>
+        <text x="706" y="80">监听变更 · 100ms 防抖</text>
+        <text x="706" y="98">未变前缀实例保持存活</text>
+        <text x="706" y="116" fill="var(--muted)">收尾失败不中断换血</text>
+        <text x="706" y="134" fill="var(--muted)">失败修订不重试</text>
+      </g>
+      <path d="M56 172 L800 172" stroke="var(--rule-strong)"/>
+      <g text-anchor="middle">
+        <circle cx="180" cy="172" r="6" fill="var(--accent)"/><text x="180" y="196" fill="var(--muted)">新会话 = 干净状态</text>
+        <circle cx="440" cy="172" r="6" fill="var(--accent)"/><text x="440" y="196" fill="var(--muted)">失效标记防幽灵实例</text>
+        <circle cx="700" cy="172" r="6" fill="var(--accent)"/><text x="700" y="196" fill="var(--muted)">diff 换血 + 收尾兜底</text>
+      </g>
+    </g>
+  </svg>
+  <figcaption><strong>结论：</strong>三派的本质差异是"谁来保证状态干净"：新会话、失效标记，还是 diff 纪律。　依据：五家的实现（示意）。</figcaption>
+</figure>
+
+<h3 id="sec-7-11-how">各家怎么做</h3>
+<p>三派的顺序也是实现成本的顺序，从"什么都不做"到"做全套"。</p>
+
+<h4 id="sec-7-11-how-1">流派一：不承诺热重载 <span class="proj">ZCode</span> <span class="proj">codex</span> <span class="proj">hermes</span></h4>
+<p>把"改动何时生效"写进契约，其余不做。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>ZCode 的钩子契约明文：每个会话启动时捕获配置快照，修改只保证新会话生效——甚至要求设置页保存后关掉尚未使用的草稿会话，防止旧快照继续复用。codex 提供运行时重配置命令，配置变更通过贡献者通知机制下发，插件变更走专门的重载通道；hermes 钩子目录无热重载，但插件可以显式卸载，替换协调器负责恢复前任的注册。</dd>
+  <dt>为什么</dt>
+  <dd>新会话等于干净状态：没有幽灵实例、没有半旧半新，契约诚实比"看似支持实则漏状态"便宜得多。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>ZCode 连"草稿会话复用旧快照"这种边角都写进了契约——不承诺不等于不严谨。</li>
+      <li>hermes 的替换协调器是这派里唯一的"送走旧实例"机制：新版本插件替换旧版时恢复前任注册，防注册泄漏。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>开发扩展的反馈循环以会话为单位，慢。</dd>
+</dl>
+
+<h4 id="sec-7-11-how-2">流派二：手动命令 <span class="proj">pi</span></h4>
+<p>一条命令，全部重载，旧的全部失效。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>/reload 一条命令重载快捷键、扩展、技能、提示模板、主题全部资源；重载后旧扩展上下文全部标记失效，再调用即抛出带完整解释的长报错（文案直接列出哪些操作会话替换和重载，教你怎么做对）。pi 没有 activate/deactivate 生命周期，只有会话开始/结束事件——重载等于整批换血。</dd>
+  <dt>为什么</dt>
+  <dd>全量换血的语义最简单：不存在"半新半旧"的中间态；失效标记把"忘了自己拿了旧引用"这类错误从静默分叉变成当场报错。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>失效标记的错误文案是文档的一部分：报错即教学。</li>
+      <li>加载失败的扩展进错误清单，其余照常——重载不因一个坏扩展全灭。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>要记得手动触发；全量重载比 diff 慢。</dd>
+</dl>
+
+<h4 id="sec-7-11-how-3">流派三：自动防抖加前缀 diff <span class="proj">opencode</span></h4>
+<p>改完文件 100 毫秒，新代码已经在跑。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>内核监听配置源与插件文件变更，100ms 防抖后串行重载；重载只替换变化的后缀——激活顺序对齐的槽位里，未变前缀的插件实例保持存活；每个插件一个作用域，卸载走收尾器，收尾失败只记日志不中断换血；加载失败禁用该插件并广播状态事件，失败修订不重试直到内容变化。</dd>
+  <dt>为什么</dt>
+  <dd>自动重载是扩展开发体验的终点形态；前缀存活让"改一个插件"不必重启其余几十个。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>"失败修订不重试"是防风暴设计：坏包不会每 100ms 重试一次；内容一变（作者推了修复）立即恢复重试。</li>
+      <li>插件激活期间有就绪闩锁：会话要等插件激活完成才接受输入。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>diff 语义要求激活顺序严格可复现，实现复杂度高；状态一致性靠纪律维持。</dd>
+</dl>
+
+<h3 id="sec-7-11-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>不承诺（ZCode/codex/hermes）</th><th>手动（pi）</th><th>自动（opencode）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>开发体验</td><td>差，以会话为单位</td><td>中</td><td><span class="hl">好</span></td></tr>
+    <tr><td>状态一致性</td><td><span class="hl">最安全，新会话即干净</span></td><td>靠失效标记</td><td>靠 diff 纪律</td></tr>
+    <tr><td>实现成本</td><td><span class="hl">低</span></td><td>中</td><td>高</td></tr>
+    <tr><td>幽灵实例风险</td><td>无</td><td>低，失效标记兜底</td><td>中，收尾器兜底</td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表看最后一行：幽灵实例（旧实例继续收事件、写状态）是热重载的特有 bug 类别，三派各自的兜底手段——新会话、失效标记、收尾器——都值得记住。</p>
+
+<aside class="insight" id="sec-7-11-decision">
+  <p class="insight-label">◆ olympus 决策 · 暂缓</p>
+  <p><strong>结论：</strong>一期无扩展，不做热重载；权限规则的热更（第4章悬案收口）走第3章已定的 JSON 目录远端热更通道，改后<em>新会话生效</em>（ZCode 契约同款），不做运行中热替换。</p>
+  <p><strong>触发条件：</strong>第一个本地扩展进入日常开发，重启反馈循环成为真实痛点。</p>
+  <p><strong>届时怎么选：</strong>手动命令起步（pi 形态：一键重载加失效标记加"报错即教学"文案），自动防抖等扩展数量起来再说；卸载必须恢复前任注册（hermes 教训）；自动派的"失败修订不重试"是前置条件，没有它不配上自动。</p>
+  <p><strong>为什么暂缓：</strong>热重载的价值随扩展数量增长，单扩展阶段重启成本可忽略；而它的风险（幽灵实例、状态分叉）从第一个扩展就在。</p>
+  <p><strong>落点（届时）：</strong><code>cmd/olympus reload</code>。</p>
+</aside>
+
+<div class="recap" id="sec-7-11-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>重载三派：不承诺、手动、自动防抖——本质差异是谁保证状态干净。</li>
+    <li>幽灵实例是热重载的特有 bug 类别，失效标记与收尾器是两大兜底。</li>
+    <li>olympus 权限规则热更走 JSON 目录、新会话生效；手动重载起步，自动派有前置条件。</li>
+  </ol>
+  <p class="next">下一节：扩展是程序员的玩法，命令是所有人的玩法——自定义命令的载体之争：markdown 模板、技能复用，还是不开。</p>
+</div>
+</article>
+<nav class="pager" aria-label="翻页"><a class="pager-card is-prev" href="07-10-hookrun.html"><span class="dir">上一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span><span class="name">7.10 · 钩子怎么跑、出错怎么办</span></a><a class="pager-card is-next" href="07-12-commands.html"><span class="dir">下一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="name">7.12 · 自定义命令怎么定义</span></a></nav>
+<p class="pager-hint">也可以用键盘 ← → 翻页</p>
+</main>
+<aside class="page-toc" aria-label="本页目录">
+  <p class="page-toc-title">本页目录</p>
+  <ol>
+    <li class="lv3"><a href="#sec-7-11-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-11-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-11-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-11-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-11-how-1">流派一：不承诺热重载</a></li>
+    <li class="lv4"><a href="#sec-7-11-how-2">流派二：手动命令</a></li>
+    <li class="lv4"><a href="#sec-7-11-how-3">流派三：自动防抖加前缀 diff</a></li>
+    <li class="lv3"><a href="#sec-7-11-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-11-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-11-recap">本节小结</a></li>
+  </ol>
+  <button type="button" class="to-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>回到顶部</button>
+</aside>
+</div>
+<footer class="footer"><span>Agent 内核拆解 · 源码学习笔记</span><span>数据快照 2026-12-19 · 基于本地克隆仓库实测</span><span>快捷键：<kbd>/</kbd> 搜索 · <kbd>←</kbd> <kbd>→</kbd> 翻页</span></footer>
+<button type="button" class="backtop" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</body>
+</html>

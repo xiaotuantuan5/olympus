@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7.2 事件怎么递送 · 第7章 扩展与事件系统</title>
+<meta name="description" content="第7章 扩展与事件系统 7.2 事件怎么递送 —— 五家智能体的做法与 olympus 决策">
+<meta name="theme-color" content="#ffffff">
+<script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}d.setAttribute('data-theme',t||'light');})();</script>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="progress" aria-hidden="true"></div>
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" aria-label="打开目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Agent 内核拆解</a>
+  <nav class="crumb" aria-label="当前位置"><a href="07-ext-events.html">第7章 扩展与事件系统</a><span aria-hidden="true">/</span><span class="here">7.2 事件怎么递送</span></nav>
+  <div class="top-actions">
+    <button type="button" class="search-btn" aria-label="搜索（Ctrl K）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">搜索笔记</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="icon-btn theme-btn" aria-label="切换明暗主题" title="切换明暗主题"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <a class="icon-btn" href="https://github.com/xiaotuantuan5/olympus/tree/main/notes" aria-label="在 GitHub 查看" title="在 GitHub 查看" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></a>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="全书目录">
+  <p class="nav-title">目录</p>
+  <a class="nav-single" href="index.html"><span class="no">00</span>首页</a>
+  <a class="nav-single" href="01-language.html"><span class="no">M01</span>语言选型</a>
+  <a class="nav-single" href="02-agent-loop.html"><span class="no">M02</span>Agent Loop</a>
+  <a class="nav-single" href="03-model.html"><span class="no">M03</span>模型调用</a>
+  <details class="nav-chapter">
+    <summary><span class="no">M04</span><span class="t">工具系统</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="04-tools.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="04-1-define.html"><span class="no">4.1</span>定义与暴露</a></li>
+      <li><a href="04-2-mcp.html"><span class="no">4.2</span>MCP 接入</a></li>
+      <li><a href="04-3-scale.html"><span class="no">4.3</span>工具太多怎么办</a></li>
+      <li><a href="04-4-validate.html"><span class="no">4.4</span>参数校验</a></li>
+      <li><a href="04-5-approval.html"><span class="no">4.5</span>权限与审批</a></li>
+      <li><a href="04-6-sandbox.html"><span class="no">4.6</span>沙箱</a></li>
+      <li><a href="04-7-scheduler.html"><span class="no">4.7</span>执行调度</a></li>
+      <li><a href="04-8-timeout.html"><span class="no">4.8</span>超时与取消</a></li>
+      <li><a href="04-9-output.html"><span class="no">4.9</span>结果处理</a></li>
+      <li><a href="04-10-read.html"><span class="no">4.10</span>读文件与文件格式</a></li>
+      <li><a href="04-11-edit.html"><span class="no">4.11</span>改文件</a></li>
+      <li><a href="04-12-search.html"><span class="no">4.12</span>搜索工具</a></li>
+      <li><a href="04-13-web.html"><span class="no">4.13</span>Web 工具</a></li>
+      <li><a href="04-14-shell.html"><span class="no">4.14</span>Shell 进程模型</a></li>
+      <li><a href="04-15-plan.html"><span class="no">4.15</span>计划工具</a></li>
+      <li><a href="04-16-subagent.html"><span class="no">4.16</span>子代理作为工具</a></li>
+      <li><a href="04-17-describe.html"><span class="no">4.17</span>工具描述的写法</a></li>
+      <li><a href="04-tools.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M05</span><span class="t">消息与会话</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="05-messages.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="05-1-represent.html"><span class="no">5.1</span>一条消息怎么表示</a></li>
+      <li><a href="05-2-two-views.html"><span class="no">5.2</span>两个视图怎么分开</a></li>
+      <li><a href="05-3-protocol.html"><span class="no">5.3</span>内核和界面怎么说话</a></li>
+      <li><a href="05-4-streaming.html"><span class="no">5.4</span>流式输出怎么传</a></li>
+      <li><a href="05-5-reconnect.html"><span class="no">5.5</span>断线重连怎么追进度</a></li>
+      <li><a href="05-6-persist.html"><span class="no">5.6</span>会话怎么落盘</a></li>
+      <li><a href="05-7-recovery.html"><span class="no">5.7</span>崩溃后消息怎么收场</a></li>
+      <li><a href="05-8-interrupt.html"><span class="no">5.8</span>运行中的新输入</a></li>
+      <li><a href="05-9-history-edit.html"><span class="no">5.9</span>分叉与回退怎么做</a></li>
+      <li><a href="05-10-sessions.html"><span class="no">5.10</span>很多会话怎么管</a></li>
+      <li><a href="05-11-usage.html"><span class="no">5.11</span>Token 和水位怎么数</a></li>
+      <li><a href="05-12-hooks.html"><span class="no">5.12</span>扩展能不能改消息</a></li>
+      <li><a href="05-13-bridge.html"><span class="no">5.13</span>别的程序怎么接入</a></li>
+      <li><a href="05-messages.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M06</span><span class="t">上下文工程</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="06-context.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="06-1-system-prompt.html"><span class="no">6.1</span>系统提示词</a></li>
+      <li><a href="06-2-instructions.html"><span class="no">6.2</span>规则文件</a></li>
+      <li><a href="06-3-env.html"><span class="no">6.3</span>环境信息</a></li>
+      <li><a href="06-4-prune.html"><span class="no">6.4</span>旧输出瘦身</a></li>
+      <li><a href="06-5-media.html"><span class="no">6.5</span>图片附件</a></li>
+      <li><a href="06-6-cache.html"><span class="no">6.6</span>提示词缓存</a></li>
+      <li><a href="06-7-visibility.html"><span class="no">6.7</span>可见性</a></li>
+      <li><a href="06-8-threshold.html"><span class="no">6.8</span>压缩时机</a></li>
+      <li><a href="06-9-compact.html"><span class="no">6.9</span>压缩怎么做</a></li>
+      <li><a href="06-10-keep.html"><span class="no">6.10</span>压缩后留什么</a></li>
+      <li><a href="06-11-recover.html"><span class="no">6.11</span>找回</a></li>
+      <li><a href="06-12-race.html"><span class="no">6.12</span>打断并发</a></li>
+      <li><a href="06-13-overflow.html"><span class="no">6.13</span>超限兜底</a></li>
+      <li><a href="06-14-skills.html"><span class="no">6.14</span>技能</a></li>
+      <li><a href="06-15-subagent.html"><span class="no">6.15</span>子代理隔离</a></li>
+      <li><a href="06-16-memory.html"><span class="no">6.16</span>记忆进窗口</a></li>
+      <li><a href="06-17-curation.html"><span class="no">6.17</span>记忆写入</a></li>
+      <li><a href="06-context.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter is-current" open>
+    <summary><span class="no">M07</span><span class="t">扩展与事件</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="07-ext-events.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="07-1-bus.html"><span class="no">7.1</span>内部总线</a></li>
+      <li><a class="is-current" aria-current="page" href="07-2-delivery.html"><span class="no">7.2</span>事件递送</a></li>
+      <li><a href="07-3-schema.html"><span class="no">7.3</span>事件定义</a></li>
+      <li><a href="07-4-persist.html"><span class="no">7.4</span>事件落盘</a></li>
+      <li><a href="07-5-evolution.html"><span class="no">7.5</span>类型演进</a></li>
+      <li><a href="07-6-shape.html"><span class="no">7.6</span>接入形态</a></li>
+      <li><a href="07-7-discovery.html"><span class="no">7.7</span>发现加载</a></li>
+      <li><a href="07-8-trust.html"><span class="no">7.8</span>信任门</a></li>
+      <li><a href="07-9-capabilities.html"><span class="no">7.9</span>能力面</a></li>
+      <li><a href="07-10-hookrun.html"><span class="no">7.10</span>钩子运行</a></li>
+      <li><a href="07-11-reload.html"><span class="no">7.11</span>重载卸载</a></li>
+      <li><a href="07-12-commands.html"><span class="no">7.12</span>自定义命令</a></li>
+      <li><a href="07-13-ui.html"><span class="no">7.13</span>界面扩展</a></li>
+      <li><a href="07-14-config.html"><span class="no">7.14</span>配置版本</a></li>
+      <li><a href="07-15-market.html"><span class="no">7.15</span>分发安装</a></li>
+      <li><a href="07-16-cron.html"><span class="no">7.16</span>定时任务</a></li>
+      <li><a href="07-17-triggers.html"><span class="no">7.17</span>外部事件</a></li>
+      <li><a href="07-18-unattended.html"><span class="no">7.18</span>无人值守</a></li>
+      <li><a href="07-19-observability.html"><span class="no">7.19</span>可观测</a></li>
+      <li><a href="07-ext-events.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <p class="nav-more">更多章节持续更新</p>
+</nav>
+<main class="content" id="main">
+<header class="page-head">
+  <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.2</p>
+  <h1 class="page-title">事件怎么递送</h1>
+  <p class="page-lead">事件递送的分水岭是生产者等不等订阅者：等的赌订阅者自觉，不等的赌队列和丢弃策略——溢出行为决定了谁为慢买单。</p>
+  <div class="page-meta"><span>1952 字</span><span>阅读约 4 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+</header>
+<article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-2-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-2-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-2-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-2-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-2-how-1">流派一：生产者等</a></li>
+    <li class="lv4"><a href="#sec-7-2-how-2">流派二：全队列化丢最旧</a></li>
+    <li class="lv4"><a href="#sec-7-2-how-3">流派三：内松外紧</a></li>
+    <li class="lv3"><a href="#sec-7-2-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-2-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-2-recap">本节小结</a></li>
+  </ol>
+</details>
+<div class="takeaways" id="sec-7-2-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>两条路线：生产者等（pi、ZCode 同步逐个 await）与生产者不等（hermes 全队列化，emit 必须微秒级返回是文档级不变量）。</li>
+    <li>溢出行为三选一，没有免费的：丢最旧（hermes）伤审计完整性，断开订阅者（opencode）伤单次体验，阻塞生产者（pi 的隐式行为）伤整个循环。</li>
+    <li>codex 与 opencode 的共同答案是"内松外紧"：内核侧队列无界，约束放在对外边界——SSE 每订阅者 4096 条，满即断开，让客户端走重连重读。</li>
+  </ol>
+</div>
+
+<h3 id="sec-7-2-why">问题</h3>
+<p>上一节定了谁订阅，这一节处理"发布这一下"发生什么。总线的发布函数看起来只有一行，里面却压着三个问题：订阅者慢怎么办、队列满了怎么办、生产者要不要陪着等。</p>
+<p>失败场景两头都有。用户把浏览器标签页切到后台，SSE 消费停滞，事件在缓冲里越攒越多，没人知道上限在哪；反过来，审计订阅者在回调里同步写库一次两百毫秒，每轮工具调用都被拖慢，用户只觉得"这 agent 越跑越卡"。</p>
+<p>这个机制要回答的问题：</p>
+<ul>
+  <li>发布是同步等待所有订阅者，还是扔进队列就返回？</li>
+  <li>队列有没有上限？满了丢最旧、拒绝新事件，还是断开订阅者？</li>
+  <li>溢出和丢弃，订阅者与用户能看见吗？</li>
+</ul>
+
+<h3 id="sec-7-2-fig">一图看懂</h3>
+<figure class="figure" id="fig-7-2-1">
+  <p class="insight-label">图 7.2-1 · 两条递送路线与三处缓冲</p>
+  <svg viewBox="0 0 860 250" role="img" aria-label="递送路线示意">
+    <g font-size="12" fill="var(--ink)">
+      <text x="16" y="40" font-size="13" font-weight="bold" fill="var(--accent-ink)">路线一 · 生产者等（pi / ZCode）</text>
+      <rect x="16" y="52" width="120" height="44" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+      <text x="76" y="78" text-anchor="middle">内核循环</text>
+      <path d="M136 74 L196 74" stroke="var(--soft)" stroke-width="1.5"/><path d="M196 74 l-8 -4 v8 z" fill="var(--soft)"/>
+      <rect x="200" y="52" width="150" height="44" rx="8" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+      <text x="275" y="71" text-anchor="middle">逐个 await</text>
+      <text x="275" y="89" text-anchor="middle" fill="var(--muted)">无队列 · 无上限</text>
+      <path d="M350 74 L410 74" stroke="var(--soft)" stroke-width="1.5"/><path d="M410 74 l-8 -4 v8 z" fill="var(--soft)"/>
+      <rect x="414" y="52" width="130" height="44" rx="8" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+      <text x="479" y="78" text-anchor="middle">订阅者 A/B/C</text>
+      <text x="600" y="78" fill="var(--muted)">慢一个 = 慢全部</text>
+      <text x="16" y="140" font-size="13" font-weight="bold" fill="var(--accent-ink)">路线二 · 生产者不等（hermes / codex / opencode）</text>
+      <rect x="16" y="152" width="120" height="44" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+      <text x="76" y="178" text-anchor="middle">内核循环</text>
+      <path d="M136 174 L196 174" stroke="var(--soft)" stroke-width="1.5"/><path d="M196 174 l-8 -4 v8 z" fill="var(--soft)"/>
+      <rect x="200" y="152" width="150" height="44" rx="8" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+      <text x="275" y="171" text-anchor="middle">有界队列</text>
+      <text x="275" y="189" text-anchor="middle" fill="var(--muted)">立即返回</text>
+      <path d="M350 174 L410 174" stroke="var(--soft)" stroke-width="1.5"/><path d="M410 174 l-8 -4 v8 z" fill="var(--soft)"/>
+      <rect x="414" y="152" width="130" height="44" rx="8" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+      <text x="479" y="174" text-anchor="middle">消费者线程</text>
+      <path d="M544 174 L580 174" stroke="var(--soft)" stroke-width="1.5"/>
+      <rect x="584" y="130" width="150" height="40" rx="8" fill="var(--paper-raised)" stroke="var(--rule-strong)"/>
+      <text x="659" y="154" text-anchor="middle" fill="var(--muted)">满 → 丢最旧</text>
+      <rect x="584" y="184" width="150" height="40" rx="8" fill="var(--paper-raised)" stroke="var(--accent)"/>
+      <text x="659" y="208" text-anchor="middle" fill="var(--accent-ink)">对外 SSE 满 → 断开</text>
+      <text x="16" y="242" font-size="11" fill="var(--soft)">三处缓冲：发送侧队列 · 消费者队列 · 对外订阅者队列（opencode 每订阅者 4096）</text>
+    </g>
+  </svg>
+  <figcaption><strong>结论：</strong>等的简单、不等的快，溢出行为是两条路线真正的分歧点。　依据：五家的实现（示意）。</figcaption>
+</figure>
+
+<h3 id="sec-7-2-how">各家怎么做</h3>
+<p>按"满了怎么办"分三个流派。共同前提是 5.4 已讲的传输合批：这里管的是内核到订阅者，不是内核到浏览器。</p>
+
+<h4 id="sec-7-2-how-1">流派一：生产者等 <span class="proj">pi</span> <span class="proj">ZCode</span></h4>
+<p>订阅者数量少、全部可信时，最便宜的做法就是同步等。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>pi 的发布循环对每个监听者 await，没有任何队列结构；ZCode 逐个 await 事件汇，单个汇抛错捕获后记警告，不中断其余订阅者。ZCode 对高频流式事件另设写入队列（高水位 128）做背压，普通事件直接同步。</dd>
+  <dt>为什么</dt>
+  <dd>同步语义下"事件已发"等于"人人已处理"，审计类订阅者的正确性最容易论证；没有队列就没有"队列满"这个故障类别。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>pi 明确让扩展订阅者先于界面订阅者收到事件（两层顺序写死在发布函数里）。</li>
+      <li>pi 的 agent_end 要等全部监听者落定，运行才算空闲——订阅者参与了生命周期语义。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>一个订阅者的延迟就是所有人的延迟；订阅者死循环没有超时兜底，只能靠开发者自觉。</dd>
+</dl>
+
+<h4 id="sec-7-2-how-2">流派二：全队列化丢最旧 <span class="proj">hermes</span></h4>
+<p>hermes 把"emit 绝不等待"写成了文档级不变量：热路径必须微秒级返回、永不抛错。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>监控发射器万条环形队列，满则丢最旧；插件事件队列每代上限 64 条，满即丢并告警；流事件给每个回调独立 1024 条队列，同样丢最旧。每个队列各配一个后台分发线程，生产者只做入队。</dd>
+  <dt>为什么</dt>
+  <dd>hermes 的订阅者大多是第三方插件，可信度未知；让生产者永不阻塞是管线健壮性的结构性保证，比超时补救可靠。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>丢得有数：发射器暴露统计接口，入队、分发、丢弃三个计数随时可查。</li>
+      <li>递归上限：订阅者可以在回调里再发事件，深度超过 8 层直接丢弃，防事件风暴。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>订阅者看到的是抽样不是全量——监控可以接受，审计不能。</dd>
+</dl>
+
+<h4 id="sec-7-2-how-3">流派三：内松外紧 <span class="proj">codex</span> <span class="proj">opencode</span></h4>
+<p>两家把约束从内核侧挪到对外边界：内核宽松，边界严格。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>codex 内核事件队列无界，约束放在两端：命令入口 512 有界反压、TUI 转发 32768 有界。opencode 内部订阅队列无界，对外 SSE 每订阅者 4096 条缓冲，满了直接断开该订阅者并抛溢出错误——客户端走 5.5 的重连重读流程补齐。</dd>
+  <dt>为什么</dt>
+  <dd>内核侧订阅者可信，宽松换简单；对外订阅者（浏览器标签页）随时可能消失，断开是唯一诚实的溢出行为——比静默丢弃强，比阻塞内核安全。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>opencode 的断开会带上明确的溢出错误类型，客户端能区分"断线"和"限流"。</li>
+      <li>codex 事件通道关闭后静默丢弃仅记 debug——消费者已经不存在，丢弃无需可见。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>内核无界队列在无人消费时就是内存泄漏，依赖"总有消费者"这个前提。</dd>
+</dl>
+
+<h3 id="sec-7-2-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>生产者等（pi/ZCode）</th><th>全队列化（hermes）</th><th>内松外紧（codex/opencode）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>循环延迟风险</td><td>高，赌订阅者</td><td><span class="hl">无</span></td><td><span class="hl">低</span></td></tr>
+    <tr><td>事件完整性</td><td><span class="hl">全量</span></td><td>有损，丢最旧</td><td><span class="hl">内核内全量</span></td></tr>
+    <tr><td>溢出行为</td><td>阻塞</td><td>丢最旧</td><td>断开订阅者</td></tr>
+    <tr><td>可观测性</td><td>无计数</td><td><span class="hl">丢弃计数可查</span></td><td>断开计数可查</td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表看第三行：溢出行为没有全优解。丢最旧伤审计，断开伤体验，阻塞伤循环——选哪种，取决于你的第一批订阅者是审计还是界面。</p>
+
+<aside class="insight" id="sec-7-2-decision">
+  <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
+  <p><strong>结论：</strong>两级递送：内核内订阅者（审计、日志、SSE 桥）同步分发；对外订阅者走有界队列，溢出断开该订阅者并抛明确错误，由客户端走重连重读补齐。丢弃与断开计数进 5.11 的计量接口。</p>
+  <p><strong>参考：</strong></p>
+  <ul>
+    <li>边界数值：opencode 的每订阅者 4096 缓冲与溢出断开。</li>
+    <li>丢弃计数：hermes 的发射器统计（入队/分发/丢弃三数）。</li>
+    <li>两级结构：codex 的"内核无界、边界有界"。</li>
+  </ul>
+  <p><strong>为什么：</strong>审计丢事件比界面卡顿更不可接受——宁可断开让人重连，不能让台账缺页；同步段订阅者少且可信，等待成本可控。</p>
+  <p><strong>第一版范围：</strong>两级递送 + 每订阅者有界队列（4096 起步）+ 溢出断开 + 三个计数器。SSE 侧 16ms 合批沿用 5.4，不在此重复。</p>
+  <p><strong>落点：</strong><code>internal/agent/events.go</code> + <code>internal/server/sse.go</code>。</p>
+</aside>
+
+<div class="recap" id="sec-7-2-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>递送两路线三流派：生产者等、全队列化丢最旧、内松外紧，溢出行为是真正的分歧点。</li>
+    <li>丢最旧、断开、阻塞三选一没有全优解，选择取决于订阅者是审计还是界面。</li>
+    <li>olympus 两级递送：内核内同步保完整，对外有界满即断保循环，计数进计量。</li>
+  </ol>
+  <p class="next">下一节：事件怎么走定了，该定事件长什么样——85 种、90 种、10 种，清单长度本身就是一次设计决策。</p>
+</div>
+</article>
+<nav class="pager" aria-label="翻页"><a class="pager-card is-prev" href="07-1-bus.html"><span class="dir">上一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span><span class="name">7.1 · 内部事件总线怎么搭</span></a><a class="pager-card is-next" href="07-3-schema.html"><span class="dir">下一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="name">7.3 · 事件怎么定义和分级</span></a></nav>
+<p class="pager-hint">也可以用键盘 ← → 翻页</p>
+</main>
+<aside class="page-toc" aria-label="本页目录">
+  <p class="page-toc-title">本页目录</p>
+  <ol>
+    <li class="lv3"><a href="#sec-7-2-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-2-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-2-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-2-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-2-how-1">流派一：生产者等</a></li>
+    <li class="lv4"><a href="#sec-7-2-how-2">流派二：全队列化丢最旧</a></li>
+    <li class="lv4"><a href="#sec-7-2-how-3">流派三：内松外紧</a></li>
+    <li class="lv3"><a href="#sec-7-2-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-2-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-2-recap">本节小结</a></li>
+  </ol>
+  <button type="button" class="to-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>回到顶部</button>
+</aside>
+</div>
+<footer class="footer"><span>Agent 内核拆解 · 源码学习笔记</span><span>数据快照 2026-12-19 · 基于本地克隆仓库实测</span><span>快捷键：<kbd>/</kbd> 搜索 · <kbd>←</kbd> <kbd>→</kbd> 翻页</span></footer>
+<button type="button" class="backtop" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</body>
+</html>

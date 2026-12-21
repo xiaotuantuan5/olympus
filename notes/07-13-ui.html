@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7.13 界面上能扩展什么 · 第7章 扩展与事件系统</title>
+<meta name="description" content="第7章 扩展与事件系统 7.13 界面上能扩展什么 —— 五家智能体的做法与 olympus 决策">
+<meta name="theme-color" content="#ffffff">
+<script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}d.setAttribute('data-theme',t||'light');})();</script>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="progress" aria-hidden="true"></div>
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" aria-label="打开目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Agent 内核拆解</a>
+  <nav class="crumb" aria-label="当前位置"><a href="07-ext-events.html">第7章 扩展与事件系统</a><span aria-hidden="true">/</span><span class="here">7.13 界面上能扩展什么</span></nav>
+  <div class="top-actions">
+    <button type="button" class="search-btn" aria-label="搜索（Ctrl K）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">搜索笔记</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="icon-btn theme-btn" aria-label="切换明暗主题" title="切换明暗主题"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <a class="icon-btn" href="https://github.com/xiaotuantuan5/olympus/tree/main/notes" aria-label="在 GitHub 查看" title="在 GitHub 查看" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></a>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="全书目录">
+  <p class="nav-title">目录</p>
+  <a class="nav-single" href="index.html"><span class="no">00</span>首页</a>
+  <a class="nav-single" href="01-language.html"><span class="no">M01</span>语言选型</a>
+  <a class="nav-single" href="02-agent-loop.html"><span class="no">M02</span>Agent Loop</a>
+  <a class="nav-single" href="03-model.html"><span class="no">M03</span>模型调用</a>
+  <details class="nav-chapter">
+    <summary><span class="no">M04</span><span class="t">工具系统</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="04-tools.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="04-1-define.html"><span class="no">4.1</span>定义与暴露</a></li>
+      <li><a href="04-2-mcp.html"><span class="no">4.2</span>MCP 接入</a></li>
+      <li><a href="04-3-scale.html"><span class="no">4.3</span>工具太多怎么办</a></li>
+      <li><a href="04-4-validate.html"><span class="no">4.4</span>参数校验</a></li>
+      <li><a href="04-5-approval.html"><span class="no">4.5</span>权限与审批</a></li>
+      <li><a href="04-6-sandbox.html"><span class="no">4.6</span>沙箱</a></li>
+      <li><a href="04-7-scheduler.html"><span class="no">4.7</span>执行调度</a></li>
+      <li><a href="04-8-timeout.html"><span class="no">4.8</span>超时与取消</a></li>
+      <li><a href="04-9-output.html"><span class="no">4.9</span>结果处理</a></li>
+      <li><a href="04-10-read.html"><span class="no">4.10</span>读文件与文件格式</a></li>
+      <li><a href="04-11-edit.html"><span class="no">4.11</span>改文件</a></li>
+      <li><a href="04-12-search.html"><span class="no">4.12</span>搜索工具</a></li>
+      <li><a href="04-13-web.html"><span class="no">4.13</span>Web 工具</a></li>
+      <li><a href="04-14-shell.html"><span class="no">4.14</span>Shell 进程模型</a></li>
+      <li><a href="04-15-plan.html"><span class="no">4.15</span>计划工具</a></li>
+      <li><a href="04-16-subagent.html"><span class="no">4.16</span>子代理作为工具</a></li>
+      <li><a href="04-17-describe.html"><span class="no">4.17</span>工具描述的写法</a></li>
+      <li><a href="04-tools.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M05</span><span class="t">消息与会话</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="05-messages.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="05-1-represent.html"><span class="no">5.1</span>一条消息怎么表示</a></li>
+      <li><a href="05-2-two-views.html"><span class="no">5.2</span>两个视图怎么分开</a></li>
+      <li><a href="05-3-protocol.html"><span class="no">5.3</span>内核和界面怎么说话</a></li>
+      <li><a href="05-4-streaming.html"><span class="no">5.4</span>流式输出怎么传</a></li>
+      <li><a href="05-5-reconnect.html"><span class="no">5.5</span>断线重连怎么追进度</a></li>
+      <li><a href="05-6-persist.html"><span class="no">5.6</span>会话怎么落盘</a></li>
+      <li><a href="05-7-recovery.html"><span class="no">5.7</span>崩溃后消息怎么收场</a></li>
+      <li><a href="05-8-interrupt.html"><span class="no">5.8</span>运行中的新输入</a></li>
+      <li><a href="05-9-history-edit.html"><span class="no">5.9</span>分叉与回退怎么做</a></li>
+      <li><a href="05-10-sessions.html"><span class="no">5.10</span>很多会话怎么管</a></li>
+      <li><a href="05-11-usage.html"><span class="no">5.11</span>Token 和水位怎么数</a></li>
+      <li><a href="05-12-hooks.html"><span class="no">5.12</span>扩展能不能改消息</a></li>
+      <li><a href="05-13-bridge.html"><span class="no">5.13</span>别的程序怎么接入</a></li>
+      <li><a href="05-messages.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M06</span><span class="t">上下文工程</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="06-context.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="06-1-system-prompt.html"><span class="no">6.1</span>系统提示词</a></li>
+      <li><a href="06-2-instructions.html"><span class="no">6.2</span>规则文件</a></li>
+      <li><a href="06-3-env.html"><span class="no">6.3</span>环境信息</a></li>
+      <li><a href="06-4-prune.html"><span class="no">6.4</span>旧输出瘦身</a></li>
+      <li><a href="06-5-media.html"><span class="no">6.5</span>图片附件</a></li>
+      <li><a href="06-6-cache.html"><span class="no">6.6</span>提示词缓存</a></li>
+      <li><a href="06-7-visibility.html"><span class="no">6.7</span>可见性</a></li>
+      <li><a href="06-8-threshold.html"><span class="no">6.8</span>压缩时机</a></li>
+      <li><a href="06-9-compact.html"><span class="no">6.9</span>压缩怎么做</a></li>
+      <li><a href="06-10-keep.html"><span class="no">6.10</span>压缩后留什么</a></li>
+      <li><a href="06-11-recover.html"><span class="no">6.11</span>找回</a></li>
+      <li><a href="06-12-race.html"><span class="no">6.12</span>打断并发</a></li>
+      <li><a href="06-13-overflow.html"><span class="no">6.13</span>超限兜底</a></li>
+      <li><a href="06-14-skills.html"><span class="no">6.14</span>技能</a></li>
+      <li><a href="06-15-subagent.html"><span class="no">6.15</span>子代理隔离</a></li>
+      <li><a href="06-16-memory.html"><span class="no">6.16</span>记忆进窗口</a></li>
+      <li><a href="06-17-curation.html"><span class="no">6.17</span>记忆写入</a></li>
+      <li><a href="06-context.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter is-current" open>
+    <summary><span class="no">M07</span><span class="t">扩展与事件</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="07-ext-events.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="07-1-bus.html"><span class="no">7.1</span>内部总线</a></li>
+      <li><a href="07-2-delivery.html"><span class="no">7.2</span>事件递送</a></li>
+      <li><a href="07-3-schema.html"><span class="no">7.3</span>事件定义</a></li>
+      <li><a href="07-4-persist.html"><span class="no">7.4</span>事件落盘</a></li>
+      <li><a href="07-5-evolution.html"><span class="no">7.5</span>类型演进</a></li>
+      <li><a href="07-6-shape.html"><span class="no">7.6</span>接入形态</a></li>
+      <li><a href="07-7-discovery.html"><span class="no">7.7</span>发现加载</a></li>
+      <li><a href="07-8-trust.html"><span class="no">7.8</span>信任门</a></li>
+      <li><a href="07-9-capabilities.html"><span class="no">7.9</span>能力面</a></li>
+      <li><a href="07-10-hookrun.html"><span class="no">7.10</span>钩子运行</a></li>
+      <li><a href="07-11-reload.html"><span class="no">7.11</span>重载卸载</a></li>
+      <li><a href="07-12-commands.html"><span class="no">7.12</span>自定义命令</a></li>
+      <li><a class="is-current" aria-current="page" href="07-13-ui.html"><span class="no">7.13</span>界面扩展</a></li>
+      <li><a href="07-14-config.html"><span class="no">7.14</span>配置版本</a></li>
+      <li><a href="07-15-market.html"><span class="no">7.15</span>分发安装</a></li>
+      <li><a href="07-16-cron.html"><span class="no">7.16</span>定时任务</a></li>
+      <li><a href="07-17-triggers.html"><span class="no">7.17</span>外部事件</a></li>
+      <li><a href="07-18-unattended.html"><span class="no">7.18</span>无人值守</a></li>
+      <li><a href="07-19-observability.html"><span class="no">7.19</span>可观测</a></li>
+      <li><a href="07-ext-events.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <p class="nav-more">更多章节持续更新</p>
+</nav>
+<main class="content" id="main">
+<header class="page-head">
+  <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.13</p>
+  <h1 class="page-title">界面上能扩展什么</h1>
+  <p class="page-lead">界面扩展只存在于"前端不是同一个人写的"的世界：前端越开放产品越平台化；codex 一个界面扩展点都没有，照样是最好的产品之一。</p>
+  <div class="page-meta"><span>2052 字</span><span>阅读约 4 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+</header>
+<article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-13-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-13-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-13-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-13-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-13-how-1">流派一：自由组件</a></li>
+    <li class="lv4"><a href="#sec-7-13-how-2">流派二：槽位制</a></li>
+    <li class="lv4"><a href="#sec-7-13-how-3">流派三：桌面 SDK</a></li>
+    <li class="lv4"><a href="#sec-7-13-how-4">流派四：配置顶替</a></li>
+    <li class="lv3"><a href="#sec-7-13-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-13-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-13-recap">本节小结</a></li>
+  </ol>
+</details>
+<div class="takeaways" id="sec-7-13-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>四派光谱：自由组件（pi——状态栏、全屏组件、连输入编辑器都能换）、槽位制（opencode 九个命名槽位、ZCode 声明式面板）、桌面 SDK（hermes 最重投入）、配置顶替（codex——零扩展点，用户配置管够）。</li>
+    <li>槽位制的本质是"内核控制布局、插件控制内容"：性能可预算、安全可控、表达力封顶在槽位清单。</li>
+    <li>olympus 前端是自家 TS 代码：加面板等于改自家代码，协议面（5.3）已让任意前端可连——界面扩展的前提（前端不受自己控制）不存在。</li>
+  </ol>
+</div>
+
+<h3 id="sec-7-13-why">问题</h3>
+<p>命令扩展的是对话，界面扩展的是窗口。界面扩展点存在的前提是"前端不受内核作者控制"：终端用户要自定义状态栏、编辑器厂商要挂自家面板、插件作者要可视化工具结果。这五家的前端形态五花八门（终端、桌面、Web），于是光谱从零到全开。</p>
+<p>失败场景两头有。插件往终端塞一个每秒刷新的组件，渲染直接卡死；Web 前端给插件开了 DOM 注入口，一次脚本注入就是整台机器——浏览器里"渲染插件给的 HTML"等于执行插件给的脚本。</p>
+<p>这个机制要回答的问题：</p>
+<ul>
+  <li>插件能往界面里加东西吗：任何位置，还是指定槽位？</li>
+  <li>插件给的"内容"以什么形式到达界面：渲染函数（代码）还是结构化数据？</li>
+  <li>不做界面扩展会失去什么？</li>
+</ul>
+
+<h3 id="sec-7-13-fig">一图看懂</h3>
+<figure class="figure" id="fig-7-13-1">
+  <p class="insight-label">图 7.13-1 · 界面扩展点光谱</p>
+  <svg viewBox="0 0 860 210" role="img" aria-label="界面扩展光谱示意">
+    <g font-size="12" fill="var(--ink)">
+      <path d="M40 60 L820 60" stroke="var(--rule-strong)" stroke-width="2"/>
+      <path d="M820 60 l-10 -5 v10 z" fill="var(--soft)"/>
+      <text x="40" y="40" fill="var(--muted)">← 表达力强 / 风险大</text>
+      <text x="820" y="40" text-anchor="end" fill="var(--muted)">零扩展点 / 零风险 →</text>
+      <g text-anchor="middle">
+        <circle cx="100" cy="60" r="7" fill="var(--accent)"/>
+        <text x="100" y="94" font-weight="bold" fill="var(--ink-strong)">自由组件</text>
+        <text x="100" y="112">pi</text>
+        <text x="100" y="128" fill="var(--muted)">状态栏/全屏组件/换编辑器</text>
+        <circle cx="300" cy="60" r="7" fill="var(--accent)"/>
+        <text x="300" y="94" font-weight="bold" fill="var(--ink-strong)">槽位制</text>
+        <text x="300" y="112">opencode 9 槽 / ZCode 面板</text>
+        <text x="300" y="128" fill="var(--muted)">内核管布局，插件管内容</text>
+        <circle cx="510" cy="60" r="7" fill="var(--accent)"/>
+        <text x="510" y="94" font-weight="bold" fill="var(--ink-strong)">桌面 SDK</text>
+        <text x="510" y="112">hermes</text>
+        <text x="510" y="128" fill="var(--muted)">面板/页面/状态栏/快捷键</text>
+        <circle cx="720" cy="60" r="7" fill="var(--accent)"/>
+        <text x="720" y="94" font-weight="bold" fill="var(--ink-strong)">配置顶替</text>
+        <text x="720" y="112">codex</text>
+        <text x="720" y="128" fill="var(--muted)">状态栏条目/键位/主题皆配置</text>
+      </g>
+      <rect x="40" y="152" width="780" height="44" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+      <text x="430" y="170" text-anchor="middle" fill="var(--accent-ink)" font-weight="bold">olympus：前端是自家 TS 代码，加面板 = 改自家代码，不需要扩展机制</text>
+      <text x="430" y="188" text-anchor="middle" fill="var(--muted)">届时（第三方要挂面板才触发）：槽位制起步，插件只交结构化数据，禁 DOM 注入</text>
+    </g>
+  </svg>
+  <figcaption><strong>结论：</strong>界面扩展的本质是"要不要当平台"；不当平台，配置顶替就够了。　依据：五家的实现（示意）。</figcaption>
+</figure>
+
+<h3 id="sec-7-13-how">各家怎么做</h3>
+<p>光谱四站，从最宽走到零。</p>
+
+<h4 id="sec-7-13-how-1">流派一：自由组件 <span class="proj">pi</span></h4>
+<p>终端界面全面开放，连输入框都能换。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>状态栏、通知、页脚、标题随手可设；组件可放编辑器上方或下方，可注册全屏焦点组件与浮层；输入编辑器可以整体替换并继承自定义行为，自动补全源可注册；工具可以自带渲染函数——调用与结果怎么显示由工具作者决定；主题可注册可切换。</dd>
+  <dt>为什么</dt>
+  <dd>终端重度用户的需求千奇百怪（游戏、仪表盘、自定义工作流），自由组件是唯一能全接住的形态；工具自带渲染让"工具即界面"。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>远程协议模式下明确降级：组件工厂与自定义编辑器不支持，只透传字符串组件——同一能力面在受限传输下的裁剪样本。</li>
+      <li>保留快捷键清单防扩展抢占核心键位。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>终端渲染性能由插件决定；组件代码与宿主框架耦合。</dd>
+</dl>
+
+<h4 id="sec-7-13-how-2">流派二：槽位制 <span class="proj">opencode</span> <span class="proj">ZCode</span></h4>
+<p>内核圈好位置，插件填内容。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>opencode 终端定义九个命名槽位（首页页脚、会话页脚及状态、会话面板、侧栏等），插件注册渲染函数填槽，另有独立契约版本的图形插件形态；ZCode 插件清单声明界面面板（资源 URI 形态，走 MCP 应用协议），配套的界面事件只进实时投影、不落盘，目前仅桌面本地工作区开放。</dd>
+  <dt>为什么</dt>
+  <dd>槽位制让性能与安全都可预算：插件不能改变布局、不能注入任意标记、刷新频率由槽位策略管。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>opencode 槽位的插件状态在热重载后存活——槽位注册跟着插件生命周期走。</li>
+      <li>ZCode 的"面板事件不落盘"把界面噪音挡在会话记录之外。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>表达力封顶在槽位清单：想要的位置没有槽，就得等官方加。</dd>
+</dl>
+
+<h4 id="sec-7-13-how-3">流派三：桌面 SDK <span class="proj">hermes</span></h4>
+<p>为桌面前端单开一套插件体系，投入最重。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>面板、页面、侧栏导航、状态栏、命令面板、快捷键、主题全能注册；单文件 ES 模块保存即热重载；宿主给只读状态视图、动作集合、JSON-RPC 门，外加每插件命名空间的 REST 与 Socket 路由——插件能起自己的 HTTP 服务。</dd>
+  <dt>为什么</dt>
+  <dd>桌面产品化逻辑：仪表盘与聊天平台的深度集成是 hermes 的核心场景，值得为前端单开 SDK。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>Python 插件反而没有界面注册面——界面扩展只给前端语言（JS），两套体系分工明确。</li>
+      <li>插件路由有独立命名空间，越不了权。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>两套插件体系（前端 JS 加后端 Python）的文档与维护成本。</dd>
+</dl>
+
+<h4 id="sec-7-13-how-4">流派四：配置顶替 <span class="proj">codex</span></h4>
+<p>零扩展点，用户配置管够。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>状态栏条目（选哪几项、什么顺序）、终端标题、键位映射、主题全是用户配置项；插件只有市场展示元数据（品牌色、图标、截图），碰不到界面。</dd>
+  <dt>为什么</dt>
+  <dd>配置化顶替覆盖了八成自定义需求且安全面为零；codex 的产品判断是终端 agent 的界面主权必须完整。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>状态栏默认三项（模型、目录、会话名）——配置的是"显示什么"，不是"显示什么代码"。</li>
+      <li>键位映射支持两段组合键，深度足够重度用户。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>第三方做不了深度界面集成。</dd>
+</dl>
+
+<h3 id="sec-7-13-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>自由组件（pi）</th><th>槽位制（opencode/ZCode）</th><th>桌面 SDK（hermes）</th><th>配置顶替（codex）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>表达力</td><td><span class="hl">最高</span></td><td>中</td><td>高</td><td>低</td></tr>
+    <tr><td>安全面</td><td>大</td><td><span class="hl">小</span></td><td>中</td><td><span class="hl">零</span></td></tr>
+    <tr><td>性能风险</td><td>高</td><td><span class="hl">可预算</span></td><td>中</td><td><span class="hl">无</span></td></tr>
+    <tr><td>适合形态</td><td>终端重度用户</td><td>平台化</td><td>桌面产品</td><td><span class="hl">单一产品</span></td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表看最后一行：产品形态决定答案——终端工具偏自由，平台偏槽位，桌面产品偏 SDK，单一产品偏配置。没有跨形态的正确答案。</p>
+
+<aside class="insight" id="sec-7-13-decision">
+  <p class="insight-label">◆ olympus 决策 · 暂缓</p>
+  <p><strong>结论：</strong>一期不做界面扩展：前端是自家 TS 代码，加面板等于改自家代码；协议面（5.3 的 HTTP+SSE）已经允许任意前端接入，"别的界面"这条路天然畅通。</p>
+  <p><strong>触发条件：</strong>第三方想在 Web 界面挂面板——平台化需求真实出现。</p>
+  <p><strong>届时怎么选：</strong>槽位制起步（ZCode 面板声明形态）：插件只交结构化数据，前端统一渲染，禁 DOM 注入；面板事件不进会话落盘；槽位清单写进 protocol/，加槽是协议变更走 7.5 纪律。</p>
+  <p><strong>为什么暂缓：</strong>界面扩展的前提（前端不受自己控制）在 olympus 不成立；提前建设只会得到一套没有租户的平台。</p>
+  <p><strong>落点（届时）：</strong>前端槽位注册表 + <code>protocol/schema/ui.ts</code>。</p>
+</aside>
+
+<div class="recap" id="sec-7-13-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>光谱四站：自由组件、槽位制、桌面 SDK、配置顶替——产品形态决定答案。</li>
+    <li>槽位制的本质是内核管布局、插件管内容，性能与安全都可预算。</li>
+    <li>olympus 前端自有，扩展点的前提不存在；届时槽位制加禁 DOM 注入。</li>
+  </ol>
+  <p class="next">下一节：扩展装上了、跑起来了，它的配置和版本怎么管——命名空间与版本门禁，两件小事合成的大事。</p>
+</div>
+</article>
+<nav class="pager" aria-label="翻页"><a class="pager-card is-prev" href="07-12-commands.html"><span class="dir">上一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span><span class="name">7.12 · 自定义命令怎么定义</span></a><a class="pager-card is-next" href="07-14-config.html"><span class="dir">下一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="name">7.14 · 扩展的配置和版本怎么管</span></a></nav>
+<p class="pager-hint">也可以用键盘 ← → 翻页</p>
+</main>
+<aside class="page-toc" aria-label="本页目录">
+  <p class="page-toc-title">本页目录</p>
+  <ol>
+    <li class="lv3"><a href="#sec-7-13-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-13-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-13-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-13-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-13-how-1">流派一：自由组件</a></li>
+    <li class="lv4"><a href="#sec-7-13-how-2">流派二：槽位制</a></li>
+    <li class="lv4"><a href="#sec-7-13-how-3">流派三：桌面 SDK</a></li>
+    <li class="lv4"><a href="#sec-7-13-how-4">流派四：配置顶替</a></li>
+    <li class="lv3"><a href="#sec-7-13-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-13-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-13-recap">本节小结</a></li>
+  </ol>
+  <button type="button" class="to-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>回到顶部</button>
+</aside>
+</div>
+<footer class="footer"><span>Agent 内核拆解 · 源码学习笔记</span><span>数据快照 2026-12-19 · 基于本地克隆仓库实测</span><span>快捷键：<kbd>/</kbd> 搜索 · <kbd>←</kbd> <kbd>→</kbd> 翻页</span></footer>
+<button type="button" class="backtop" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</body>
+</html>

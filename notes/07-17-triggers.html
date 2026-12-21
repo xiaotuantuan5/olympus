@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7.17 外部事件怎么唤起 agent · 第7章 扩展与事件系统</title>
+<meta name="description" content="第7章 扩展与事件系统 7.17 外部事件怎么唤起 agent —— 五家智能体的做法与 olympus 决策">
+<meta name="theme-color" content="#ffffff">
+<script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}d.setAttribute('data-theme',t||'light');})();</script>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="progress" aria-hidden="true"></div>
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" aria-label="打开目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Agent 内核拆解</a>
+  <nav class="crumb" aria-label="当前位置"><a href="07-ext-events.html">第7章 扩展与事件系统</a><span aria-hidden="true">/</span><span class="here">7.17 外部事件怎么唤起 agent</span></nav>
+  <div class="top-actions">
+    <button type="button" class="search-btn" aria-label="搜索（Ctrl K）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">搜索笔记</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="icon-btn theme-btn" aria-label="切换明暗主题" title="切换明暗主题"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <a class="icon-btn" href="https://github.com/xiaotuantuan5/olympus/tree/main/notes" aria-label="在 GitHub 查看" title="在 GitHub 查看" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></a>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="全书目录">
+  <p class="nav-title">目录</p>
+  <a class="nav-single" href="index.html"><span class="no">00</span>首页</a>
+  <a class="nav-single" href="01-language.html"><span class="no">M01</span>语言选型</a>
+  <a class="nav-single" href="02-agent-loop.html"><span class="no">M02</span>Agent Loop</a>
+  <a class="nav-single" href="03-model.html"><span class="no">M03</span>模型调用</a>
+  <details class="nav-chapter">
+    <summary><span class="no">M04</span><span class="t">工具系统</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="04-tools.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="04-1-define.html"><span class="no">4.1</span>定义与暴露</a></li>
+      <li><a href="04-2-mcp.html"><span class="no">4.2</span>MCP 接入</a></li>
+      <li><a href="04-3-scale.html"><span class="no">4.3</span>工具太多怎么办</a></li>
+      <li><a href="04-4-validate.html"><span class="no">4.4</span>参数校验</a></li>
+      <li><a href="04-5-approval.html"><span class="no">4.5</span>权限与审批</a></li>
+      <li><a href="04-6-sandbox.html"><span class="no">4.6</span>沙箱</a></li>
+      <li><a href="04-7-scheduler.html"><span class="no">4.7</span>执行调度</a></li>
+      <li><a href="04-8-timeout.html"><span class="no">4.8</span>超时与取消</a></li>
+      <li><a href="04-9-output.html"><span class="no">4.9</span>结果处理</a></li>
+      <li><a href="04-10-read.html"><span class="no">4.10</span>读文件与文件格式</a></li>
+      <li><a href="04-11-edit.html"><span class="no">4.11</span>改文件</a></li>
+      <li><a href="04-12-search.html"><span class="no">4.12</span>搜索工具</a></li>
+      <li><a href="04-13-web.html"><span class="no">4.13</span>Web 工具</a></li>
+      <li><a href="04-14-shell.html"><span class="no">4.14</span>Shell 进程模型</a></li>
+      <li><a href="04-15-plan.html"><span class="no">4.15</span>计划工具</a></li>
+      <li><a href="04-16-subagent.html"><span class="no">4.16</span>子代理作为工具</a></li>
+      <li><a href="04-17-describe.html"><span class="no">4.17</span>工具描述的写法</a></li>
+      <li><a href="04-tools.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M05</span><span class="t">消息与会话</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="05-messages.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="05-1-represent.html"><span class="no">5.1</span>一条消息怎么表示</a></li>
+      <li><a href="05-2-two-views.html"><span class="no">5.2</span>两个视图怎么分开</a></li>
+      <li><a href="05-3-protocol.html"><span class="no">5.3</span>内核和界面怎么说话</a></li>
+      <li><a href="05-4-streaming.html"><span class="no">5.4</span>流式输出怎么传</a></li>
+      <li><a href="05-5-reconnect.html"><span class="no">5.5</span>断线重连怎么追进度</a></li>
+      <li><a href="05-6-persist.html"><span class="no">5.6</span>会话怎么落盘</a></li>
+      <li><a href="05-7-recovery.html"><span class="no">5.7</span>崩溃后消息怎么收场</a></li>
+      <li><a href="05-8-interrupt.html"><span class="no">5.8</span>运行中的新输入</a></li>
+      <li><a href="05-9-history-edit.html"><span class="no">5.9</span>分叉与回退怎么做</a></li>
+      <li><a href="05-10-sessions.html"><span class="no">5.10</span>很多会话怎么管</a></li>
+      <li><a href="05-11-usage.html"><span class="no">5.11</span>Token 和水位怎么数</a></li>
+      <li><a href="05-12-hooks.html"><span class="no">5.12</span>扩展能不能改消息</a></li>
+      <li><a href="05-13-bridge.html"><span class="no">5.13</span>别的程序怎么接入</a></li>
+      <li><a href="05-messages.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M06</span><span class="t">上下文工程</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="06-context.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="06-1-system-prompt.html"><span class="no">6.1</span>系统提示词</a></li>
+      <li><a href="06-2-instructions.html"><span class="no">6.2</span>规则文件</a></li>
+      <li><a href="06-3-env.html"><span class="no">6.3</span>环境信息</a></li>
+      <li><a href="06-4-prune.html"><span class="no">6.4</span>旧输出瘦身</a></li>
+      <li><a href="06-5-media.html"><span class="no">6.5</span>图片附件</a></li>
+      <li><a href="06-6-cache.html"><span class="no">6.6</span>提示词缓存</a></li>
+      <li><a href="06-7-visibility.html"><span class="no">6.7</span>可见性</a></li>
+      <li><a href="06-8-threshold.html"><span class="no">6.8</span>压缩时机</a></li>
+      <li><a href="06-9-compact.html"><span class="no">6.9</span>压缩怎么做</a></li>
+      <li><a href="06-10-keep.html"><span class="no">6.10</span>压缩后留什么</a></li>
+      <li><a href="06-11-recover.html"><span class="no">6.11</span>找回</a></li>
+      <li><a href="06-12-race.html"><span class="no">6.12</span>打断并发</a></li>
+      <li><a href="06-13-overflow.html"><span class="no">6.13</span>超限兜底</a></li>
+      <li><a href="06-14-skills.html"><span class="no">6.14</span>技能</a></li>
+      <li><a href="06-15-subagent.html"><span class="no">6.15</span>子代理隔离</a></li>
+      <li><a href="06-16-memory.html"><span class="no">6.16</span>记忆进窗口</a></li>
+      <li><a href="06-17-curation.html"><span class="no">6.17</span>记忆写入</a></li>
+      <li><a href="06-context.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter is-current" open>
+    <summary><span class="no">M07</span><span class="t">扩展与事件</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="07-ext-events.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="07-1-bus.html"><span class="no">7.1</span>内部总线</a></li>
+      <li><a href="07-2-delivery.html"><span class="no">7.2</span>事件递送</a></li>
+      <li><a href="07-3-schema.html"><span class="no">7.3</span>事件定义</a></li>
+      <li><a href="07-4-persist.html"><span class="no">7.4</span>事件落盘</a></li>
+      <li><a href="07-5-evolution.html"><span class="no">7.5</span>类型演进</a></li>
+      <li><a href="07-6-shape.html"><span class="no">7.6</span>接入形态</a></li>
+      <li><a href="07-7-discovery.html"><span class="no">7.7</span>发现加载</a></li>
+      <li><a href="07-8-trust.html"><span class="no">7.8</span>信任门</a></li>
+      <li><a href="07-9-capabilities.html"><span class="no">7.9</span>能力面</a></li>
+      <li><a href="07-10-hookrun.html"><span class="no">7.10</span>钩子运行</a></li>
+      <li><a href="07-11-reload.html"><span class="no">7.11</span>重载卸载</a></li>
+      <li><a href="07-12-commands.html"><span class="no">7.12</span>自定义命令</a></li>
+      <li><a href="07-13-ui.html"><span class="no">7.13</span>界面扩展</a></li>
+      <li><a href="07-14-config.html"><span class="no">7.14</span>配置版本</a></li>
+      <li><a href="07-15-market.html"><span class="no">7.15</span>分发安装</a></li>
+      <li><a href="07-16-cron.html"><span class="no">7.16</span>定时任务</a></li>
+      <li><a class="is-current" aria-current="page" href="07-17-triggers.html"><span class="no">7.17</span>外部事件</a></li>
+      <li><a href="07-18-unattended.html"><span class="no">7.18</span>无人值守</a></li>
+      <li><a href="07-19-observability.html"><span class="no">7.19</span>可观测</a></li>
+      <li><a href="07-ext-events.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <p class="nav-more">更多章节持续更新</p>
+</nav>
+<main class="content" id="main">
+<header class="page-head">
+  <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.17</p>
+  <h1 class="page-title">外部事件怎么唤起 agent</h1>
+  <p class="page-lead">定时是时间驱动，外部事件是世界驱动：webhook、文件监听——谁都能当触发器，难点全在不可信的输入怎么进门。</p>
+  <div class="page-meta"><span>2033 字</span><span>阅读约 4 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+</header>
+<article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-17-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-17-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-17-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-17-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-17-how-1">流派一：webhook 平台化</a></li>
+    <li class="lv4"><a href="#sec-7-17-how-2">流派二：文件监听当基础设施</a></li>
+    <li class="lv4"><a href="#sec-7-17-how-3">不做的立场与中间态</a></li>
+    <li class="lv3"><a href="#sec-7-17-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-17-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-17-recap">本节小结</a></li>
+  </ol>
+</details>
+<div class="takeaways" id="sec-7-17-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>webhook 两家：hermes 入站是平台适配器的一种（HMAC secret 强制、按路由限流、路由可落成 cron 任务），出站是独立体系（签名事件推给外部端点，安全模式一键跳过）；ZCode 走 Bots 体系，webhook 与聊天平台同构。</li>
+    <li>文件监听派 opencode/codex：内核级 watcher 是配置热重载的地基（7.11 已见）；pi 的立场是内核只监听自家资源，"监听任意文件触发运行"是官方扩展示例（几十行）。</li>
+    <li>自激振荡是文件监听的专属陷阱：agent 写文件→触发监听→再触发 agent。pi 的示例靠"只监听输入目录"的约定规避，opencode 用订阅超时兜底。</li>
+  </ol>
+</div>
+
+<h3 id="sec-7-17-why">问题</h3>
+<p>cron 的触发源是时钟，可预期、可审计；外部事件源不可预期：一个 HTTP POST 进来就要求 agent 动本地文件。触发源从"你设置的时刻"变成"任何人都能发的东西"，安全模型的压力全变了。</p>
+<p>失败场景：没有签名校验的 webhook 端点被扫到，任何人都能让用户机器跑命令——所以 hermes 把 HMAC secret 设为强制项；文件监听装在输出目录上，agent 写文件触发监听、监听触发 agent、无限循环。</p>
+<p>这个机制要回答的问题：</p>
+<ul>
+  <li>入站触发怎么认证：签名、密钥头，还是仅本地回环？</li>
+  <li>文件监听谁来管：内核基础设施，还是扩展用例？自激怎么防？</li>
+  <li>出站通知（agent 主动告知外部世界）要不要与入站对称建设？</li>
+</ul>
+
+<h3 id="sec-7-17-fig">一图看懂</h3>
+<figure class="figure" id="fig-7-17-1">
+  <p class="insight-label">图 7.17-1 · 外部触发源与门禁</p>
+  <svg viewBox="0 0 860 210" role="img" aria-label="外部触发示意">
+    <g font-size="12" fill="var(--ink)">
+      <g text-anchor="middle">
+        <rect x="16" y="30" width="180" height="56" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="106" y="52" font-weight="bold" fill="var(--ink-strong)">webhook 入站</text>
+        <text x="106" y="72" fill="var(--muted)">hermes / ZCode Bots</text>
+        <rect x="16" y="104" width="180" height="56" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="106" y="126" font-weight="bold" fill="var(--ink-strong)">文件监听</text>
+        <text x="106" y="146" fill="var(--muted)">opencode / codex</text>
+        <rect x="16" y="178" width="180" height="26" rx="8" fill="var(--paper-raised)" stroke="var(--rule-strong)"/>
+        <text x="106" y="195" fill="var(--muted)">心跳：只自检不触新任务</text>
+        <path d="M196 58 L236 58" stroke="var(--soft)"/><path d="M236 58 l-8 -4 v8 z" fill="var(--soft)"/>
+        <path d="M196 132 L236 132" stroke="var(--soft)"/><path d="M236 132 l-8 -4 v8 z" fill="var(--soft)"/>
+        <rect x="240" y="34" width="220" height="128" rx="10" fill="var(--accent-soft)" stroke="var(--accent)"/>
+        <text x="350" y="60" font-weight="bold" fill="var(--accent-ink)">门禁三件</text>
+        <text x="350" y="84">签名：HMAC 强制</text>
+        <text x="350" y="102">限流：按路由</text>
+        <text x="350" y="120">来源：进事件信封</text>
+        <text x="350" y="146" fill="var(--muted)">（台账要能回答"谁触发的"）</text>
+        <path d="M460 98 L500 98" stroke="var(--soft)"/><path d="M500 98 l-8 -4 v8 z" fill="var(--soft)"/>
+        <rect x="504" y="74" width="150" height="48" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="579" y="94" font-weight="bold" fill="var(--ink-strong)">无人值守会话</text>
+        <text x="579" y="112" fill="var(--muted)">下一节的规则源接管</text>
+        <rect x="686" y="30" width="158" height="136" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="765" y="56" font-weight="bold" fill="var(--ink-strong)">出站通知</text>
+        <text x="765" y="78">hermes：签名事件外推</text>
+        <text x="765" y="96">队列 256 · 可一键关</text>
+        <text x="765" y="116" fill="var(--muted)">olympus 一期不做</text>
+        <text x="765" y="134" fill="var(--muted)">非交互模式 + 脚本顶替</text>
+        <text x="504" y="160" fill="var(--muted)" text-anchor="start">自激防线：只监听输入目录 / 订阅超时兜底</text>
+      </g>
+    </g>
+  </svg>
+  <figcaption><strong>结论：</strong>外部触发的全部工程量在门禁——签名、限流、来源可查，三件缺一不可。　依据：五家的实现（示意）。</figcaption>
+</figure>
+
+<h3 id="sec-7-17-how">各家怎么做</h3>
+<p>webhook 一派、文件监听一派、不做的两家外加一个中间态。</p>
+
+<h4 id="sec-7-17-how-1">流派一：webhook 平台化 <span class="proj">hermes</span> <span class="proj">ZCode</span></h4>
+<p>把 HTTP 入口当成又一种聊天平台来治理。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>hermes 入站 webhook 是平台适配器家族的一员：支持标准事件平台签名协议、项目管理工具与通用路由；HMAC secret 强制，按路由限流，路由还能落成 cron 任务（"每次收到这个事件就跑一次"）；动态路由文件改动按修改时间检测重载。出站是独立体系：配置一个端点清单，生命周期事件签名后 POST 出去，有界队列投递，安全模式一个开关全部跳过。ZCode 的 webhook 与聊天平台（飞书、Telegram）同构为 Bots：入站校验专用密钥头，bot 消息注入工作区会话；定时任务的结果也能回投 bot。</dd>
+  <dt>为什么</dt>
+  <dd>webhook 本质上是"不会聊天的聊天平台"：复用平台适配器的认证、限流与会话治理，不做两套体系。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>hermes 出站签的是原始请求体（哈希签名头），接收端可验证完整性——出站也要防篡改。</li>
+      <li>入站与出站分开建设：签名方向相反、队列策略相反（入站限流，出站限速）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>平台适配器矩阵的持续维护；出站队列是常驻资源。</dd>
+</dl>
+
+<h4 id="sec-7-17-how-2">流派二：文件监听当基础设施 <span class="proj">opencode</span> <span class="proj">codex</span></h4>
+<p>watcher 不是功能，是地基。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>opencode 的内核级文件监听（系统原生事件绑定）服务两件事：配置与插件热重载（7.11 的 100ms 防抖靠它）、客户端的文件变更订阅；订阅建立有 10 秒超时兜底。codex 提供文件变更通知（200ms 防抖）加技能目录监听（10 秒节流刷新）。</dd>
+  <dt>为什么</dt>
+  <dd>监听做对了，热重载、自动补全、变更提醒全是免费的下游；把它当基础设施是一次投入多点收益。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>pi 的中间态最诚实：内核只监听主题文件等自家资源；"监听任意文件触发运行"是官方扩展示例，几十行——文件一变就发消息触发一轮，注释明说用途是外部系统给 agent 发消息。</li>
+      <li>自激防线靠约定：示例只监听输入目录；系统层的兜底是订阅超时。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>watcher 库的平台差异与 inode 失效处理是暗坑；监听器配错目录就是自激。</dd>
+</dl>
+
+<h4 id="sec-7-17-how-3">不做的立场 <span class="proj">pi</span> <span class="proj">codex</span></h4>
+<p>webhook 与监听都不进内核，触发是编排的事。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>codex 全仓没有 webhook 与定时组件：入站触发靠远程控制的 WebSocket 配对通道（守门配对，超时明确），自动化等于外部 cron 加非交互模式加云端任务拉取；pi 文档把 webhook、CI 触发都列为扩展用例，内核连文件监听都收缩到自家资源。</dd>
+  <dt>为什么</dt>
+  <dd>网络入口是攻击面最大的一类：不开放就是最彻底的治理；有真实需求的用户自己组合非交互模式与外部编排。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>codex 的远程配对有明确超时（就绪 10 秒、配对 35 秒）——"不做"不等于"敞门"。</li>
+      <li>pi 官方扩展示例是立场的技术表达：能做，但不替你做。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>集成场景的用户要自建编排层。</dd>
+</dl>
+
+<h3 id="sec-7-17-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>webhook（hermes/ZCode）</th><th>文件监听（opencode/codex）</th><th>不做（pi/codex）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>触发源</td><td>任意网络系统</td><td>本机文件系统</td><td>——</td></tr>
+    <tr><td>安全面</td><td>最大，必须签名限流</td><td>中，防自激</td><td><span class="hl">零</span></td></tr>
+    <tr><td>实现成本</td><td>高，认证加限流加队列</td><td>中，watcher 地基</td><td><span class="hl">零</span></td></tr>
+    <tr><td>前提形态</td><td>常驻网络服务</td><td>常驻进程</td><td>无要求</td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表看最后一行：两种触发都要求常驻进程——本地单机、按需启动的形态（olympus 一期）连前提都不具备。</p>
+
+<aside class="insight" id="sec-7-17-decision">
+  <p class="insight-label">◆ olympus 决策 · 暂缓</p>
+  <p><strong>结论：</strong>webhook 入站暂缓；文件监听不做；出站通知一期不做——非交互模式（5.13 已定）加脚本轮询足以顶替。届时 webhook 取 hermes 形态：HMAC 强制、按路由限流、触发来源写进事件信封（7.18 的台账要能回答"谁触发的"）。</p>
+  <p><strong>触发条件：</strong>接入 IM、CI 等外部系统的真实需求出现；且 7.16 的调度台账已落地（外部触发共用台账）。</p>
+  <p><strong>届时怎么选：</strong>入站与出站分开评估、分开触发（5.13 的独立触发纪律）；文件监听届时仅作为热重载地基评估，不做"监听触发运行"；自激防线靠约定加超时兜底双保险。</p>
+  <p><strong>为什么暂缓：</strong>网络入口是最大攻击面，olympus 一期连常驻服务形态都还在收窄（5.3 只开两扇门）；触发源治理必须有台账与无人值宁规则（7.18）打底，顺序不能反。</p>
+  <p><strong>落点（届时）：</strong><code>internal/server/webhook.go</code>。</p>
+</aside>
+
+<div class="recap" id="sec-7-17-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>webhook 复用聊天平台的治理（签名、限流、会话），文件监听是热重载的地基。</li>
+    <li>门禁三件：签名强制、按路由限流、来源进信封——外部触发的最低标配。</li>
+    <li>olympus 暂缓且顺序明确：先台账与无人值守规则，后网络入口。</li>
+  </ol>
+  <p class="next">下一节：触发源都通了，最后一道闸是"人不在场时谁来把关"——无人值守的审批模式、台账与并发治理。</p>
+</div>
+</article>
+<nav class="pager" aria-label="翻页"><a class="pager-card is-prev" href="07-16-cron.html"><span class="dir">上一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span><span class="name">7.16 · 定时任务怎么触发一次运行</span></a><a class="pager-card is-next" href="07-18-unattended.html"><span class="dir">下一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="name">7.18 · 无人值守怎么管</span></a></nav>
+<p class="pager-hint">也可以用键盘 ← → 翻页</p>
+</main>
+<aside class="page-toc" aria-label="本页目录">
+  <p class="page-toc-title">本页目录</p>
+  <ol>
+    <li class="lv3"><a href="#sec-7-17-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-17-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-17-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-17-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-17-how-1">流派一：webhook 平台化</a></li>
+    <li class="lv4"><a href="#sec-7-17-how-2">流派二：文件监听当基础设施</a></li>
+    <li class="lv4"><a href="#sec-7-17-how-3">不做的立场与中间态</a></li>
+    <li class="lv3"><a href="#sec-7-17-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-17-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-17-recap">本节小结</a></li>
+  </ol>
+  <button type="button" class="to-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>回到顶部</button>
+</aside>
+</div>
+<footer class="footer"><span>Agent 内核拆解 · 源码学习笔记</span><span>数据快照 2026-12-19 · 基于本地克隆仓库实测</span><span>快捷键：<kbd>/</kbd> 搜索 · <kbd>←</kbd> <kbd>→</kbd> 翻页</span></footer>
+<button type="button" class="backtop" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</body>
+</html>

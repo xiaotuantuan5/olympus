@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.17 记忆谁来写、怎么整理 · 第6章 上下文工程</title>
+<meta name="description" content="第6章 上下文工程 6.17 记忆谁来写、怎么整理 —— 五家智能体的做法与 olympus 决策">
+<meta name="theme-color" content="#ffffff">
+<script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}d.setAttribute('data-theme',t||'light');})();</script>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="progress" aria-hidden="true"></div>
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" aria-label="打开目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Agent 内核拆解</a>
+  <nav class="crumb" aria-label="当前位置"><a href="06-context.html">第6章 上下文工程</a><span aria-hidden="true">/</span><span class="here">6.17 记忆谁来写、怎么整理</span></nav>
+  <div class="top-actions">
+    <button type="button" class="search-btn" aria-label="搜索（Ctrl K）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">搜索笔记</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="icon-btn theme-btn" aria-label="切换明暗主题" title="切换明暗主题"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <a class="icon-btn" href="https://github.com/xiaotuantuan5/olympus/tree/main/notes" aria-label="在 GitHub 查看" title="在 GitHub 查看" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></a>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="全书目录">
+  <p class="nav-title">目录</p>
+  <a class="nav-single" href="index.html"><span class="no">00</span>首页</a>
+  <a class="nav-single" href="01-language.html"><span class="no">M01</span>语言选型</a>
+  <a class="nav-single" href="02-agent-loop.html"><span class="no">M02</span>Agent Loop</a>
+  <a class="nav-single" href="03-model.html"><span class="no">M03</span>模型调用</a>
+  <details class="nav-chapter">
+    <summary><span class="no">M04</span><span class="t">工具系统</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="04-tools.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="04-1-define.html"><span class="no">4.1</span>定义与暴露</a></li>
+      <li><a href="04-2-mcp.html"><span class="no">4.2</span>MCP 接入</a></li>
+      <li><a href="04-3-scale.html"><span class="no">4.3</span>工具太多怎么办</a></li>
+      <li><a href="04-4-validate.html"><span class="no">4.4</span>参数校验</a></li>
+      <li><a href="04-5-approval.html"><span class="no">4.5</span>权限与审批</a></li>
+      <li><a href="04-6-sandbox.html"><span class="no">4.6</span>沙箱</a></li>
+      <li><a href="04-7-scheduler.html"><span class="no">4.7</span>执行调度</a></li>
+      <li><a href="04-8-timeout.html"><span class="no">4.8</span>超时与取消</a></li>
+      <li><a href="04-9-output.html"><span class="no">4.9</span>结果处理</a></li>
+      <li><a href="04-10-read.html"><span class="no">4.10</span>读文件与文件格式</a></li>
+      <li><a href="04-11-edit.html"><span class="no">4.11</span>改文件</a></li>
+      <li><a href="04-12-search.html"><span class="no">4.12</span>搜索工具</a></li>
+      <li><a href="04-13-web.html"><span class="no">4.13</span>Web 工具</a></li>
+      <li><a href="04-14-shell.html"><span class="no">4.14</span>Shell 进程模型</a></li>
+      <li><a href="04-15-plan.html"><span class="no">4.15</span>计划工具</a></li>
+      <li><a href="04-16-subagent.html"><span class="no">4.16</span>子代理作为工具</a></li>
+      <li><a href="04-17-describe.html"><span class="no">4.17</span>工具描述的写法</a></li>
+      <li><a href="04-tools.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M05</span><span class="t">消息与会话</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="05-messages.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="05-1-represent.html"><span class="no">5.1</span>一条消息怎么表示</a></li>
+      <li><a href="05-2-two-views.html"><span class="no">5.2</span>两个视图怎么分开</a></li>
+      <li><a href="05-3-protocol.html"><span class="no">5.3</span>内核和界面怎么说话</a></li>
+      <li><a href="05-4-streaming.html"><span class="no">5.4</span>流式输出怎么传</a></li>
+      <li><a href="05-5-reconnect.html"><span class="no">5.5</span>断线重连怎么追进度</a></li>
+      <li><a href="05-6-persist.html"><span class="no">5.6</span>会话怎么落盘</a></li>
+      <li><a href="05-7-recovery.html"><span class="no">5.7</span>崩溃后消息怎么收场</a></li>
+      <li><a href="05-8-interrupt.html"><span class="no">5.8</span>运行中的新输入</a></li>
+      <li><a href="05-9-history-edit.html"><span class="no">5.9</span>分叉与回退怎么做</a></li>
+      <li><a href="05-10-sessions.html"><span class="no">5.10</span>很多会话怎么管</a></li>
+      <li><a href="05-11-usage.html"><span class="no">5.11</span>Token 和水位怎么数</a></li>
+      <li><a href="05-12-hooks.html"><span class="no">5.12</span>扩展能不能改消息</a></li>
+      <li><a href="05-13-bridge.html"><span class="no">5.13</span>别的程序怎么接入</a></li>
+      <li><a href="05-messages.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter is-current" open>
+    <summary><span class="no">M06</span><span class="t">上下文工程</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="06-context.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="06-1-system-prompt.html"><span class="no">6.1</span>系统提示词</a></li>
+      <li><a href="06-2-instructions.html"><span class="no">6.2</span>规则文件</a></li>
+      <li><a href="06-3-env.html"><span class="no">6.3</span>环境信息</a></li>
+      <li><a href="06-4-prune.html"><span class="no">6.4</span>旧输出瘦身</a></li>
+      <li><a href="06-5-media.html"><span class="no">6.5</span>图片附件</a></li>
+      <li><a href="06-6-cache.html"><span class="no">6.6</span>提示词缓存</a></li>
+      <li><a href="06-7-visibility.html"><span class="no">6.7</span>可见性</a></li>
+      <li><a href="06-8-threshold.html"><span class="no">6.8</span>压缩时机</a></li>
+      <li><a href="06-9-compact.html"><span class="no">6.9</span>压缩怎么做</a></li>
+      <li><a href="06-10-keep.html"><span class="no">6.10</span>压缩后留什么</a></li>
+      <li><a href="06-11-recover.html"><span class="no">6.11</span>找回</a></li>
+      <li><a href="06-12-race.html"><span class="no">6.12</span>打断并发</a></li>
+      <li><a href="06-13-overflow.html"><span class="no">6.13</span>超限兜底</a></li>
+      <li><a href="06-14-skills.html"><span class="no">6.14</span>技能</a></li>
+      <li><a href="06-15-subagent.html"><span class="no">6.15</span>子代理隔离</a></li>
+      <li><a href="06-16-memory.html"><span class="no">6.16</span>记忆进窗口</a></li>
+      <li><a class="is-current" aria-current="page" href="06-17-curation.html"><span class="no">6.17</span>记忆写入</a></li>
+      <li><a href="06-context.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+    <details class="nav-chapter">
+    <summary><span class="no">M07</span><span class="t">扩展与事件</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="07-ext-events.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="07-1-bus.html"><span class="no">7.1</span>内部总线</a></li>
+      <li><a href="07-2-delivery.html"><span class="no">7.2</span>事件递送</a></li>
+      <li><a href="07-3-schema.html"><span class="no">7.3</span>事件定义</a></li>
+      <li><a href="07-4-persist.html"><span class="no">7.4</span>事件落盘</a></li>
+      <li><a href="07-5-evolution.html"><span class="no">7.5</span>类型演进</a></li>
+      <li><a href="07-6-shape.html"><span class="no">7.6</span>接入形态</a></li>
+      <li><a href="07-7-discovery.html"><span class="no">7.7</span>发现加载</a></li>
+      <li><a href="07-8-trust.html"><span class="no">7.8</span>信任门</a></li>
+      <li><a href="07-9-capabilities.html"><span class="no">7.9</span>能力面</a></li>
+      <li><a href="07-10-hookrun.html"><span class="no">7.10</span>钩子运行</a></li>
+      <li><a href="07-11-reload.html"><span class="no">7.11</span>重载卸载</a></li>
+      <li><a href="07-12-commands.html"><span class="no">7.12</span>自定义命令</a></li>
+      <li><a href="07-13-ui.html"><span class="no">7.13</span>界面扩展</a></li>
+      <li><a href="07-14-config.html"><span class="no">7.14</span>配置版本</a></li>
+      <li><a href="07-15-market.html"><span class="no">7.15</span>分发安装</a></li>
+      <li><a href="07-16-cron.html"><span class="no">7.16</span>定时任务</a></li>
+      <li><a href="07-17-triggers.html"><span class="no">7.17</span>外部事件</a></li>
+      <li><a href="07-18-unattended.html"><span class="no">7.18</span>无人值守</a></li>
+      <li><a href="07-19-observability.html"><span class="no">7.19</span>可观测</a></li>
+      <li><a href="07-ext-events.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <p class="nav-more">更多章节持续更新</p>
+</nav>
+<main class="content" id="main">
+<header class="page-head">
+  <p class="eyebrow">第6章 上下文工程 · 小章 6.17</p>
+  <h1 class="page-title">记忆谁来写、怎么整理</h1>
+  <p class="page-lead">谁写记忆比谁读记忆更敏感——<em>模型直写要过审批，后台整理要有边界，规则文件是谁的地盘各家还在打架</em>。</p>
+  <div class="page-meta"><span>1993 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+</header>
+<article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-17-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-17-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-17-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-17-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-17-how-1">流派一：工具直写加审批</a></li>
+    <li class="lv4"><a href="#sec-6-17-how-2">流派二：后台整理</a></li>
+    <li class="lv4"><a href="#sec-6-17-how-3">专题：规则文件的主权</a></li>
+    <li class="lv3"><a href="#sec-6-17-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-17-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-17-recap">本节小结</a></li>
+  </ol>
+</details>
+<div class="takeaways" id="sec-6-17-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>写入者两派：模型工具直写（hermes 有写审批门，ZCode 用写工具加格式规范）对后台整理（codex 异步管线、opencode 每日维护任务）。</li>
+    <li>整理各有边界设计：ZCode 的整理任务明确禁止碰约定文件，记忆上限各家都有（hermes 两档字符上限、opencode 会话四万总量二十万）。</li>
+    <li>规则文件的主权是全章最矛盾的问题：hermes、opencode 提供命令让模型生成更新约定文件，ZCode 整理时明确禁改，codex 没有机制。</li>
+  </ol>
+</div>
+
+<h3 id="sec-6-17-why">问题</h3>
+<p>读记忆是窗口问题，写记忆是权限问题。模型在会话中"自作主张"写下的东西，会留在那里影响之后所有会话：一次调试的临时结论、一句对用户的错误概括，都会成为长期记忆。</p>
+<p>后台整理引入第二个风险源：整理任务为了"合并提炼"，可能改写甚至删掉用户的原始记录；如果整理范围延伸到约定文件（AGENTS.md），用户的规则就可能被模型覆盖。</p>
+<p>这个机制要回答的问题：</p>
+<ul>
+  <li>模型能直接写记忆吗，要不要过审批？</li>
+  <li>记忆满了怎么办——淘汰、合并还是拒绝写入？</li>
+  <li>整理任务能碰哪些文件，约定文件是谁的地盘？</li>
+</ul>
+
+<h3 id="sec-6-17-fig">一图看懂</h3>
+<figure class="figure" id="fig-6-17-1">
+  <p class="insight-label">图 6.17-1 · 一条记忆从产生到整理的路径</p>
+  <svg viewBox="0 0 880 300" role="img" aria-label="记忆写入与整理路径">
+    <defs>
+      <marker id="m617" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
+      </marker>
+    </defs>
+    <rect x="60" y="40" width="200" height="60" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="160" y="64" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px">会话中出现可记内容</text>
+    <text x="160" y="84" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">用户偏好 / 项目约定 / 经验</text>
+    <rect x="330" y="40" width="220" height="60" rx="8" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+    <text x="440" y="64" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px">写入路径二选一</text>
+    <text x="440" y="84" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">模型工具直写（过审批）或后台提炼</text>
+    <rect x="620" y="40" width="200" height="60" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="720" y="64" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px">记忆文件落盘</text>
+    <text x="720" y="84" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">带上限与格式规范</text>
+    <rect x="250" y="180" width="380" height="70" rx="8" style="fill:var(--paper-sunken);stroke:var(--rule)"/>
+    <text x="440" y="206" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px">整理（空闲/每日）</text>
+    <text x="440" y="228" text-anchor="middle" style="fill:var(--ink);font-size:11px">合并重复 · 淘汰过时 · 更新画像 —— 但不碰约定文件</text>
+    <rect x="60" y="180" width="150" height="70" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="135" y="206" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px">约定文件</text>
+    <text x="135" y="228" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">用户主权 · 整理禁区</text>
+    <rect x="670" y="180" width="150" height="70" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="745" y="206" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px">下一次会话</text>
+    <text x="745" y="228" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">快照或召回进入窗口</text>
+    <line x1="260" y1="70" x2="330" y2="70" style="stroke:var(--soft)" marker-end="url(#m617)"/>
+    <line x1="550" y1="70" x2="620" y2="70" style="stroke:var(--soft)" marker-end="url(#m617)"/>
+    <line x1="720" y1="100" x2="500" y2="180" style="stroke:var(--soft)" marker-end="url(#m617)"/>
+    <line x1="400" y1="180" x2="180" y2="180" style="stroke:var(--rule-strong)" stroke-dasharray="6 4"/>
+    <text x="205" y="172" style="fill:var(--soft);font-size:10.5px">禁区（ZCode 明确禁止）</text>
+    <line x1="560" y1="250" x2="670" y2="230" style="stroke:var(--soft)" marker-end="url(#m617)"/>
+    <text x="120" y="284" style="fill:var(--soft);font-size:12px"> dashed 线是全章最重要的一条边界：整理的手再长，也伸不进用户的规则文件</text>
+  </svg>
+  <figcaption><strong>结论：</strong>写入二选一、整理有禁区——禁区就是约定文件。　依据：五家的实现（示意，省略了各家的锁与版本细节）。</figcaption>
+</figure>
+
+<h3 id="sec-6-17-how">各家怎么做</h3>
+
+<h4 id="sec-6-17-how-1">流派一：工具直写加审批 <span class="proj">hermes</span> <span class="proj">ZCode</span></h4>
+<p>这一派让模型在会话中即时写记忆，写入是一个显式的、受门禁的动作。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>hermes 的记忆工具支持增、删、改和批量操作，写入走写审批门（与 4.5 的审批体系挂钩），上限由配置控制，超出拒绝写入而非静默丢弃。ZCode 的模型用通用写工具维护记忆文件，文件带固定格式的元数据头；整理任务在空闲时段运行，持锁防并发，并有专门的提取子代理分析近期消息更新记忆。</dd>
+  <dt>为什么</dt>
+  <dd>直写让"记住这个"即时生效（下个会话就有）；审批门把"写长期记忆"从普通写文件里单列出来——它的影响半径远超一个文件，值得单独设门。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>hermes 的记忆与用户画像分文件，权限与上限分别配置。</li>
+      <li>ZCode 的整理持锁（防与后台任务并发写坏文件）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>每次写入是一次交互（审批）或一次风险（免审批时）；上限满了模型只能拒绝或覆盖，两种都不讨好。</dd>
+</dl>
+
+<h4 id="sec-6-17-how-2">流派二：后台整理 <span class="proj">codex</span> <span class="proj">opencode</span></h4>
+<p>这一派不让会话中的模型直接写记忆，交给后台任务离线做。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>codex 的记忆管线在启动后异步运行，先提取证据再落盘文件，分两阶段可中断恢复；临时会话与子代理会话不参与提炼；提炼来源的会话有专门标记便于追溯。opencode 的每日维护任务从近期会话提炼记忆（单会话上限四万字符、总量二十万），提炼产物是带会话标题与目录的归档文本，追加式写入。</dd>
+  <dt>为什么</dt>
+  <dd>离线提炼可以用更大的上下文通盘看"这段时间发生了什么"，写出的记忆比会话中的即时记录更凝练；会话中的模型零打扰，交互不被审批打断。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>来源标记让"这条记忆从哪来"可追溯，错误记忆可以定位删除。</li>
+      <li>追加式归档不做原地改写，原始记录永不丢（opencode）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>延迟：今天说的明天才进记忆；后台任务的成本与失败要单独监控。</dd>
+</dl>
+
+<h4 id="sec-6-17-how-3">专题：规则文件的主权 <span class="proj">ZCode</span> <span class="proj">hermes</span> <span class="proj">opencode</span> <span class="proj">codex</span></h4>
+<p>约定文件（AGENTS.md 等）算不算记忆系统的写作范围？五家给出了三种互相矛盾的答案。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>ZCode 的整理提示词明确写"整理期间禁止修改约定文件"，记忆提炼的范围声明也把约定文件排除在外——主权完全归用户。hermes 和 opencode 走另一头：提供初始化命令，由模型扫描仓库后生成甚至就地改进约定文件。codex 没有专门机制，模型理论上能用普通改文件工具碰约定文件，但没有提示词鼓励也没有禁区声明。</dd>
+  <dt>为什么</dt>
+  <dd>支持方认为"约定文件就该从代码事实里长出来"，模型扫仓库写初稿效率最高；反对方认为约定文件是用户对模型的契约，契约由被约束的一方起草是本末倒置。两边都有道理，所以矛盾会长期存在。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>ZCode 的禁区声明写在整理提示词内部，是行为约束不是权限拦截。</li>
+      <li>opencode 的初始化命令明示"就地改进"，用户可审阅改动。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>禁区靠提示词约束没有硬保证，模型失守时需要用户发现并纠正；初始化命令生成的规则质量取决于扫描深度。</dd>
+</dl>
+
+<h3 id="sec-6-17-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>工具直写+审批（hermes/ZCode）</th><th>后台整理（codex/opencode）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>时效性</td><td><span class="hl">即时生效</span></td><td>有延迟</td></tr>
+    <tr><td>质量上限</td><td>受单次会话视野限制</td><td><span class="hl">通盘提炼更凝练</span></td></tr>
+    <tr><td>交互打扰</td><td>审批门可能打断</td><td><span class="hl">零打扰</span></td></tr>
+    <tr><td>错误影响半径</td><td>单条可审可删</td><td><span class="hl">批量提炼错误被放大</span></td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表最后一行：错误影响半径是两种写法的本质差别——直写的错误停在一条记录，提炼的错误可能复制到一批记录。olympus 若做记忆，审批门优先于离线提炼。</p>
+
+<aside class="insight" id="sec-6-17-decision">
+  <p class="insight-label">◆ olympus 决策 · 暂缓</p>
+  <p><strong>结论：</strong>与 6.16 同步暂缓；先定三条接口位：记忆工具签名、写审批挂 4.5 的规则引擎、整理任务不碰规则文件为铁律。</p>
+  <p><strong>触发条件：</strong>与 6.16 相同；记忆机制立项时写入接口位一起设计。</p>
+  <p><strong>届时怎么选：</strong>工具直写加审批为主（错误半径小、与 olympus 审批体系一致），离线整理为辅且只做合并去重不做改写；不做"模型生成约定文件"的命令，约定文件主权归用户（取 ZCode 立场）。</p>
+  <p><strong>为什么暂缓：</strong>写入机制的地基是审批（4.5）与文件写权限，这些已定但记忆场景未出现；提前设计容易与真实需求错位。</p>
+  <p><strong>落点（届时）：</strong><code>internal/tool/memory.go</code>。</p>
+</aside>
+
+<div class="recap" id="sec-6-17-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>写入两派：工具直写加审批时效好、错误半径小；后台整理质量高、零打扰。</li>
+    <li>规则文件的主权是全章最矛盾的问题，ZCode 的"整理禁区"是最保守也最稳的立场。</li>
+    <li>olympus 暂缓但先立三条接口位，直写加审批优先，约定文件归用户。</li>
+  </ol>
+  <p class="next">本章完——17 个小章的 olympus 决策已汇总，等你确认后同步进 AGENTS.md。</p>
+</div>
+</article>
+<nav class="pager" aria-label="翻页"><a class="pager-card is-prev" href="06-16-memory.html"><span class="dir">上一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span><span class="name">6.16 · 记忆怎么进窗口</span></a><a class="pager-card is-next" href="06-context.html#decisions"><span class="dir">本章完<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="name">第6章 · 决策汇总</span></a></nav>
+<p class="pager-hint">也可以用键盘 ← → 翻页</p>
+</main>
+<aside class="page-toc" aria-label="本页目录">
+  <p class="page-toc-title">本页目录</p>
+  <ol>
+    <li class="lv3"><a href="#sec-6-17-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-17-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-17-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-17-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-17-how-1">流派一：工具直写加审批</a></li>
+    <li class="lv4"><a href="#sec-6-17-how-2">流派二：后台整理</a></li>
+    <li class="lv4"><a href="#sec-6-17-how-3">专题：规则文件的主权</a></li>
+    <li class="lv3"><a href="#sec-6-17-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-17-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-17-recap">本节小结</a></li>
+  </ol>
+  <button type="button" class="to-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>回到顶部</button>
+</aside>
+</div>
+<footer class="footer"><span>Agent 内核拆解 · 源码学习笔记</span><span>数据快照 2026-12-19 · 基于本地克隆仓库实测</span><span>快捷键：<kbd>/</kbd> 搜索 · <kbd>←</kbd> <kbd>→</kbd> 翻页</span></footer>
+<button type="button" class="backtop" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</body>
+</html>

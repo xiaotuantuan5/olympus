@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.5 图片和附件怎么占窗口 · 第6章 上下文工程</title>
+<meta name="description" content="第6章 上下文工程 6.5 图片和附件怎么占窗口 —— 五家智能体的做法与 olympus 决策">
+<meta name="theme-color" content="#ffffff">
+<script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}d.setAttribute('data-theme',t||'light');})();</script>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="progress" aria-hidden="true"></div>
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" aria-label="打开目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Agent 内核拆解</a>
+  <nav class="crumb" aria-label="当前位置"><a href="06-context.html">第6章 上下文工程</a><span aria-hidden="true">/</span><span class="here">6.5 图片和附件怎么占窗口</span></nav>
+  <div class="top-actions">
+    <button type="button" class="search-btn" aria-label="搜索（Ctrl K）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">搜索笔记</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="icon-btn theme-btn" aria-label="切换明暗主题" title="切换明暗主题"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <a class="icon-btn" href="https://github.com/xiaotuantuan5/olympus/tree/main/notes" aria-label="在 GitHub 查看" title="在 GitHub 查看" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></a>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="全书目录">
+  <p class="nav-title">目录</p>
+  <a class="nav-single" href="index.html"><span class="no">00</span>首页</a>
+  <a class="nav-single" href="01-language.html"><span class="no">M01</span>语言选型</a>
+  <a class="nav-single" href="02-agent-loop.html"><span class="no">M02</span>Agent Loop</a>
+  <a class="nav-single" href="03-model.html"><span class="no">M03</span>模型调用</a>
+  <details class="nav-chapter">
+    <summary><span class="no">M04</span><span class="t">工具系统</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="04-tools.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="04-1-define.html"><span class="no">4.1</span>定义与暴露</a></li>
+      <li><a href="04-2-mcp.html"><span class="no">4.2</span>MCP 接入</a></li>
+      <li><a href="04-3-scale.html"><span class="no">4.3</span>工具太多怎么办</a></li>
+      <li><a href="04-4-validate.html"><span class="no">4.4</span>参数校验</a></li>
+      <li><a href="04-5-approval.html"><span class="no">4.5</span>权限与审批</a></li>
+      <li><a href="04-6-sandbox.html"><span class="no">4.6</span>沙箱</a></li>
+      <li><a href="04-7-scheduler.html"><span class="no">4.7</span>执行调度</a></li>
+      <li><a href="04-8-timeout.html"><span class="no">4.8</span>超时与取消</a></li>
+      <li><a href="04-9-output.html"><span class="no">4.9</span>结果处理</a></li>
+      <li><a href="04-10-read.html"><span class="no">4.10</span>读文件与文件格式</a></li>
+      <li><a href="04-11-edit.html"><span class="no">4.11</span>改文件</a></li>
+      <li><a href="04-12-search.html"><span class="no">4.12</span>搜索工具</a></li>
+      <li><a href="04-13-web.html"><span class="no">4.13</span>Web 工具</a></li>
+      <li><a href="04-14-shell.html"><span class="no">4.14</span>Shell 进程模型</a></li>
+      <li><a href="04-15-plan.html"><span class="no">4.15</span>计划工具</a></li>
+      <li><a href="04-16-subagent.html"><span class="no">4.16</span>子代理作为工具</a></li>
+      <li><a href="04-17-describe.html"><span class="no">4.17</span>工具描述的写法</a></li>
+      <li><a href="04-tools.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M05</span><span class="t">消息与会话</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="05-messages.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="05-1-represent.html"><span class="no">5.1</span>一条消息怎么表示</a></li>
+      <li><a href="05-2-two-views.html"><span class="no">5.2</span>两个视图怎么分开</a></li>
+      <li><a href="05-3-protocol.html"><span class="no">5.3</span>内核和界面怎么说话</a></li>
+      <li><a href="05-4-streaming.html"><span class="no">5.4</span>流式输出怎么传</a></li>
+      <li><a href="05-5-reconnect.html"><span class="no">5.5</span>断线重连怎么追进度</a></li>
+      <li><a href="05-6-persist.html"><span class="no">5.6</span>会话怎么落盘</a></li>
+      <li><a href="05-7-recovery.html"><span class="no">5.7</span>崩溃后消息怎么收场</a></li>
+      <li><a href="05-8-interrupt.html"><span class="no">5.8</span>运行中的新输入</a></li>
+      <li><a href="05-9-history-edit.html"><span class="no">5.9</span>分叉与回退怎么做</a></li>
+      <li><a href="05-10-sessions.html"><span class="no">5.10</span>很多会话怎么管</a></li>
+      <li><a href="05-11-usage.html"><span class="no">5.11</span>Token 和水位怎么数</a></li>
+      <li><a href="05-12-hooks.html"><span class="no">5.12</span>扩展能不能改消息</a></li>
+      <li><a href="05-13-bridge.html"><span class="no">5.13</span>别的程序怎么接入</a></li>
+      <li><a href="05-messages.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter is-current" open>
+    <summary><span class="no">M06</span><span class="t">上下文工程</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="06-context.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="06-1-system-prompt.html"><span class="no">6.1</span>系统提示词</a></li>
+      <li><a href="06-2-instructions.html"><span class="no">6.2</span>规则文件</a></li>
+      <li><a href="06-3-env.html"><span class="no">6.3</span>环境信息</a></li>
+      <li><a href="06-4-prune.html"><span class="no">6.4</span>旧输出瘦身</a></li>
+      <li><a class="is-current" aria-current="page" href="06-5-media.html"><span class="no">6.5</span>图片附件</a></li>
+      <li><a href="06-6-cache.html"><span class="no">6.6</span>提示词缓存</a></li>
+      <li><a href="06-7-visibility.html"><span class="no">6.7</span>可见性</a></li>
+      <li><a href="06-8-threshold.html"><span class="no">6.8</span>压缩时机</a></li>
+      <li><a href="06-9-compact.html"><span class="no">6.9</span>压缩怎么做</a></li>
+      <li><a href="06-10-keep.html"><span class="no">6.10</span>压缩后留什么</a></li>
+      <li><a href="06-11-recover.html"><span class="no">6.11</span>找回</a></li>
+      <li><a href="06-12-race.html"><span class="no">6.12</span>打断并发</a></li>
+      <li><a href="06-13-overflow.html"><span class="no">6.13</span>超限兜底</a></li>
+      <li><a href="06-14-skills.html"><span class="no">6.14</span>技能</a></li>
+      <li><a href="06-15-subagent.html"><span class="no">6.15</span>子代理隔离</a></li>
+      <li><a href="06-16-memory.html"><span class="no">6.16</span>记忆进窗口</a></li>
+      <li><a href="06-17-curation.html"><span class="no">6.17</span>记忆写入</a></li>
+      <li><a href="06-context.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+    <details class="nav-chapter">
+    <summary><span class="no">M07</span><span class="t">扩展与事件</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="07-ext-events.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="07-1-bus.html"><span class="no">7.1</span>内部总线</a></li>
+      <li><a href="07-2-delivery.html"><span class="no">7.2</span>事件递送</a></li>
+      <li><a href="07-3-schema.html"><span class="no">7.3</span>事件定义</a></li>
+      <li><a href="07-4-persist.html"><span class="no">7.4</span>事件落盘</a></li>
+      <li><a href="07-5-evolution.html"><span class="no">7.5</span>类型演进</a></li>
+      <li><a href="07-6-shape.html"><span class="no">7.6</span>接入形态</a></li>
+      <li><a href="07-7-discovery.html"><span class="no">7.7</span>发现加载</a></li>
+      <li><a href="07-8-trust.html"><span class="no">7.8</span>信任门</a></li>
+      <li><a href="07-9-capabilities.html"><span class="no">7.9</span>能力面</a></li>
+      <li><a href="07-10-hookrun.html"><span class="no">7.10</span>钩子运行</a></li>
+      <li><a href="07-11-reload.html"><span class="no">7.11</span>重载卸载</a></li>
+      <li><a href="07-12-commands.html"><span class="no">7.12</span>自定义命令</a></li>
+      <li><a href="07-13-ui.html"><span class="no">7.13</span>界面扩展</a></li>
+      <li><a href="07-14-config.html"><span class="no">7.14</span>配置版本</a></li>
+      <li><a href="07-15-market.html"><span class="no">7.15</span>分发安装</a></li>
+      <li><a href="07-16-cron.html"><span class="no">7.16</span>定时任务</a></li>
+      <li><a href="07-17-triggers.html"><span class="no">7.17</span>外部事件</a></li>
+      <li><a href="07-18-unattended.html"><span class="no">7.18</span>无人值守</a></li>
+      <li><a href="07-19-observability.html"><span class="no">7.19</span>可观测</a></li>
+      <li><a href="07-ext-events.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <p class="nav-more">更多章节持续更新</p>
+</nav>
+<main class="content" id="main">
+<header class="page-head">
+  <p class="eyebrow">第6章 上下文工程 · 小章 6.5</p>
+  <h1 class="page-title">图片和附件怎么占窗口</h1>
+  <p class="page-lead">图片是窗口里最贵的常驻内容——<em>五家用三种策略决定一张图什么时候进、什么时候丢：预算、年龄、能力</em>。</p>
+  <div class="page-meta"><span>1938 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+</header>
+<article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-5-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-5-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-5-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-5-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-5-how-1">流派一：预算驱动</a></li>
+    <li class="lv4"><a href="#sec-6-5-how-2">流派二：年龄驱动</a></li>
+    <li class="lv4"><a href="#sec-6-5-how-3">流派三：能力驱动</a></li>
+    <li class="lv3"><a href="#sec-6-5-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-5-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-5-recap">本节小结</a></li>
+  </ol>
+</details>
+<div class="takeaways" id="sec-6-5-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>三种丢图策略：预算驱动（ZCode、opencode 按请求总字节挤）、年龄驱动（hermes 只留最新三条带图结果）、能力驱动（codex、pi 按模型支持投影，不老化）。</li>
+    <li>不支持视觉的模型统一替换为占位文本，五家一致，不报错不拒发。</li>
+    <li>丢图都留占位说明，模型知道"这里曾有一张图"；opencode 还能从厂商拒收里学到新的媒体上限。</li>
+  </ol>
+</div>
+
+<h3 id="sec-6-5-why">问题</h3>
+<p>一张截图折算成 token 通常是几千到上万，比一整屏代码还贵。用户排 UI 错误时连贴十张图，请求体积以几十兆计——厂商还没看内容，先按字节把请求拒了。</p>
+<p>反方向的问题同样存在：模型在第十轮还在引用第三轮那张早已看不清上下文的图，占着预算没有任何新信息。图片的进入、保留、丢弃，比文本更需要显式管理。</p>
+<p>这个机制要回答的问题：</p>
+<ul>
+  <li>一张图折算多少 token，请求里放多少张算安全？</li>
+  <li>旧的图什么时候丢，丢了模型怎么知道？</li>
+  <li>模型不支持视觉时怎么处理？</li>
+  <li>厂商因体积拒收后怎么自愈？</li>
+</ul>
+
+<h3 id="sec-6-5-fig">一图看懂</h3>
+<figure class="figure" id="fig-6-5-1">
+  <p class="insight-label">图 6.5-1 · 一张图片的状态机</p>
+  <svg viewBox="0 0 880 300" role="img" aria-label="图片的生命周期状态机">
+    <defs>
+      <marker id="m65" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
+      </marker>
+    </defs>
+    <rect x="350" y="30" width="180" height="52" rx="8" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+    <text x="440" y="52" text-anchor="middle" style="fill:var(--ink-strong);font-size:12.5px">用户贴图 / 工具产图</text>
+    <text x="440" y="70" text-anchor="middle" style="fill:var(--soft);font-size:11px">进入会话</text>
+    <rect x="40" y="150" width="240" height="104" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="160" y="174" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px;font-weight:600">能力投影（进窗前）</text>
+    <text x="52" y="198" style="fill:var(--ink);font-size:11px">模型不支持视觉 → 占位文本</text>
+    <text x="52" y="217" style="fill:var(--ink);font-size:11px">格式不支持 → 占位文本</text>
+    <text x="52" y="238" style="fill:var(--soft);font-size:10.5px">codex / pi 的第一道闸</text>
+    <rect x="320" y="150" width="240" height="104" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="440" y="174" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px;font-weight:600">预算检查（每请求）</text>
+    <text x="332" y="198" style="fill:var(--ink);font-size:11px">请求媒体总量超预算</text>
+    <text x="332" y="217" style="fill:var(--ink);font-size:11px">从新到旧挤出，最新受保护</text>
+    <text x="332" y="238" style="fill:var(--soft);font-size:10.5px">ZCode 40MiB / opencode 降档</text>
+    <rect x="600" y="150" width="240" height="104" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="720" y="174" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px;font-weight:600">年龄淘汰（压缩时）</text>
+    <text x="612" y="198" style="fill:var(--ink);font-size:11px">只保留最新 N 条带图结果</text>
+    <text x="612" y="217" style="fill:var(--ink);font-size:11px">历史图换成占位</text>
+    <text x="612" y="238" style="fill:var(--soft);font-size:10.5px">hermes N=3</text>
+    <line x1="392" y1="82" x2="170" y2="150" style="stroke:var(--soft)" marker-end="url(#m65)"/>
+    <line x1="440" y1="82" x2="440" y2="150" style="stroke:var(--soft)" marker-end="url(#m65)"/>
+    <line x1="488" y1="82" x2="712" y2="150" style="stroke:var(--soft)" marker-end="url(#m65)"/>
+    <text x="120" y="282" style="fill:var(--soft);font-size:12px">所有出口都通向同一个终点：占位文本「媒体已省略」——模型永远知道这里曾有图</text>
+  </svg>
+  <figcaption><strong>结论：</strong>三道闸在不同阶段各拦一次，出口统一是占位文本，模型的"图曾存在"意识不丢。　依据：五家的实现（示意）。</figcaption>
+</figure>
+
+<h3 id="sec-6-5-how">各家怎么做</h3>
+<p>三道闸不是互斥的：每家都做能力投影，预算和年龄则各有取舍。</p>
+
+<h4 id="sec-6-5-how-1">流派一：预算驱动 <span class="proj">ZCode</span> <span class="proj">opencode</span></h4>
+<p>这一派给每个请求定一个媒体总预算，超了从最旧的图开始挤。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>ZCode 给整个请求定 40MiB 媒体预算：最新一条真实用户消息的媒体受保护，历史媒体从新到旧丢弃，换成"媒体已省略"占位；当前附件超预算直接报错而不是静默丢弃。opencode 分档更细：图片超 25MiB 触发降档到 15MiB，音视频超 60MiB 降到 30MiB；被厂商以媒体超限拒收后自动学习新的上限重试，最多自愈四次。</dd>
+  <dt>为什么</dt>
+  <dd>厂商的拒收是按字节算的，管理媒体最直接的度量就是字节；预算挤出保证了请求永远能发出去，拒收学习让上限从猜测变成实测。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>"最新消息受保护"：用户刚贴的图绝不会被预算挤掉（ZCode）。</li>
+      <li>降档有明确目标值而不是比例，行为可预期（opencode）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>字节预算和 token 成本不完全对应，一张高分辨率小字节的图可能比大字节低分辨率图更贵；挤出的图如果正被讨论，模型会困惑。</dd>
+</dl>
+
+<h4 id="sec-6-5-how-2">流派二：年龄驱动 <span class="proj">hermes</span></h4>
+<p>hermes 不算字节，按"新图比旧图有用"的假设限量保留。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>带图工具结果只保留最新三条，更早的图换成占位；压缩时历史媒体全部剥离，换成"压缩后已剥离"占位；发送路径每请求再检查一次陈旧图；每张图的 token 价从厂商返回的真实用量里反学，越用越准。</dd>
+  <dt>为什么</dt>
+  <dd>截图排错场景里，用户关注的永远是最新一两张图；旧图的边际价值趋零，留着只烧钱。用量反学让"图很贵"从经验变成账面数字。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>三条的限额只针对工具产图，用户消息里的图另算（hermes）。</li>
+      <li>视觉路由会为图单独挑支持视觉的模型，主模型可以不支持（hermes）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>固定条数不看体积：三张大图可能比十张小图还贵；"最新有用"的假设对对比类任务（前后截图对照）不成立。</dd>
+</dl>
+
+<h4 id="sec-6-5-how-3">流派三：能力驱动 <span class="proj">codex</span> <span class="proj">pi</span></h4>
+<p>这一派只管"能不能发"，不管"该不该留"：图一旦进入就常驻，直到压缩。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>发送前按当前模型的输入模态投影：不支持图像的模型，文件图和工具图替换为占位文本；不可用的文件图同样换占位。pi 进窗前把图统一缩到 2000×2000，非视觉模型替换为明确的"图已省略：模型不支持"说明。</dd>
+  <dt>为什么</dt>
+  <dd>能力投影防的是硬错误（厂商拒收不支持的模态），这条不防就发不出去；至于留几张，交给压缩统一处理，不为图单开一套机制。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>codex 的占位区分"文件图不可用"和"模型不支持"两种原因。</li>
+      <li>pi 的缩放阈值写死在入口，进入会话后不再重缩。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>长会话里旧图全额常驻，成本无人看管；跨模型切换时占位替换会让"上一轮还看得见的图"消失，需要投影层解释。</dd>
+</dl>
+
+<h3 id="sec-6-5-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>预算驱动（ZCode/opencode）</th><th>年龄驱动（hermes）</th><th>能力驱动（codex/pi）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>防厂商拒收</td><td><span class="hl">直接有效</span></td><td>间接</td><td>只防模态错误</td></tr>
+    <tr><td>成本控制</td><td>按字节</td><td>按条数加用量反学</td><td><span class="hl">无（交给压缩）</span></td></tr>
+    <tr><td>实现复杂度</td><td>高，降档加自愈</td><td>中，限额加反学</td><td><span class="hl">低，投影即可</span></td></tr>
+    <tr><td>误伤面</td><td>挤出正被讨论的图</td><td>对比类任务失效</td><td><span class="hl">不主动丢图</span></td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表看最后一行：三派的最大差别其实是"谁负责丢图"——预算和年龄派主动丢，能力派只防错不省钱。丢得越主动，误伤面越大，这是一条干净的交换关系。</p>
+
+<aside class="insight" id="sec-6-5-decision">
+  <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
+  <p><strong>结论：</strong>能力投影第一版就做（占位替换加缩放），每请求媒体预算留好接口位；预算自动降档和年龄淘汰暂缓。</p>
+  <p><strong>参考：</strong></p>
+  <ul>
+    <li>投影判据与占位文案：codex 的原因区分式占位。</li>
+    <li>入口缩放：pi 的 2000×2000。</li>
+    <li>预算结构与保护名单：ZCode 的"最新消息受保护"。</li>
+  </ul>
+  <p><strong>为什么：</strong>能力投影防的是发不出去的硬错误，必须第一天就有；预算降档在用户低频贴图时是纯开销，等真实使用密度出现再开。</p>
+  <p><strong>改了什么：</strong>不做 hermes 的用量反学——olympus 的 5.11 计量已有 provider 锚定，图价直接复用那个口径。</p>
+  <p><strong>触发条件：</strong>用户高频贴图或接入选图类工具时，启用预算降档；对比类任务反馈出现时再评估年龄淘汰。</p>
+  <p><strong>落点：</strong><code>internal/context/media.go</code>。</p>
+</aside>
+
+<div class="recap" id="sec-6-5-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>图片管理三派：预算按字节挤、年龄按条数丢、能力只防错。</li>
+    <li>所有丢弃路径的出口都是占位文本，模型的"曾有图"意识不丢。</li>
+    <li>olympus 第一版能力投影加预算接口位，降档和淘汰等真实密度信号。</li>
+  </ol>
+  <p class="next">下一节：窗口的内容策略讲完，看钱——提示词缓存是 agent 最大的成本杠杆，一次失误让账单翻倍。</p>
+</div>
+</article>
+<nav class="pager" aria-label="翻页"><a class="pager-card is-prev" href="06-4-prune.html"><span class="dir">上一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span><span class="name">6.4 · 旧工具输出怎么瘦身</span></a><a class="pager-card is-next" href="06-6-cache.html"><span class="dir">下一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="name">6.6 · 提示词缓存怎么不破</span></a></nav>
+<p class="pager-hint">也可以用键盘 ← → 翻页</p>
+</main>
+<aside class="page-toc" aria-label="本页目录">
+  <p class="page-toc-title">本页目录</p>
+  <ol>
+    <li class="lv3"><a href="#sec-6-5-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-5-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-5-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-5-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-5-how-1">流派一：预算驱动</a></li>
+    <li class="lv4"><a href="#sec-6-5-how-2">流派二：年龄驱动</a></li>
+    <li class="lv4"><a href="#sec-6-5-how-3">流派三：能力驱动</a></li>
+    <li class="lv3"><a href="#sec-6-5-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-5-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-5-recap">本节小结</a></li>
+  </ol>
+  <button type="button" class="to-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>回到顶部</button>
+</aside>
+</div>
+<footer class="footer"><span>Agent 内核拆解 · 源码学习笔记</span><span>数据快照 2026-12-19 · 基于本地克隆仓库实测</span><span>快捷键：<kbd>/</kbd> 搜索 · <kbd>←</kbd> <kbd>→</kbd> 翻页</span></footer>
+<button type="button" class="backtop" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</body>
+</html>

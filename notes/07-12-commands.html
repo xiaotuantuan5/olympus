@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7.12 自定义命令怎么定义 · 第7章 扩展与事件系统</title>
+<meta name="description" content="第7章 扩展与事件系统 7.12 自定义命令怎么定义 —— 五家智能体的做法与 olympus 决策">
+<meta name="theme-color" content="#ffffff">
+<script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}d.setAttribute('data-theme',t||'light');})();</script>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="progress" aria-hidden="true"></div>
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" aria-label="打开目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Agent 内核拆解</a>
+  <nav class="crumb" aria-label="当前位置"><a href="07-ext-events.html">第7章 扩展与事件系统</a><span aria-hidden="true">/</span><span class="here">7.12 自定义命令怎么定义</span></nav>
+  <div class="top-actions">
+    <button type="button" class="search-btn" aria-label="搜索（Ctrl K）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">搜索笔记</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="icon-btn theme-btn" aria-label="切换明暗主题" title="切换明暗主题"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <a class="icon-btn" href="https://github.com/xiaotuantuan5/olympus/tree/main/notes" aria-label="在 GitHub 查看" title="在 GitHub 查看" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></a>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="全书目录">
+  <p class="nav-title">目录</p>
+  <a class="nav-single" href="index.html"><span class="no">00</span>首页</a>
+  <a class="nav-single" href="01-language.html"><span class="no">M01</span>语言选型</a>
+  <a class="nav-single" href="02-agent-loop.html"><span class="no">M02</span>Agent Loop</a>
+  <a class="nav-single" href="03-model.html"><span class="no">M03</span>模型调用</a>
+  <details class="nav-chapter">
+    <summary><span class="no">M04</span><span class="t">工具系统</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="04-tools.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="04-1-define.html"><span class="no">4.1</span>定义与暴露</a></li>
+      <li><a href="04-2-mcp.html"><span class="no">4.2</span>MCP 接入</a></li>
+      <li><a href="04-3-scale.html"><span class="no">4.3</span>工具太多怎么办</a></li>
+      <li><a href="04-4-validate.html"><span class="no">4.4</span>参数校验</a></li>
+      <li><a href="04-5-approval.html"><span class="no">4.5</span>权限与审批</a></li>
+      <li><a href="04-6-sandbox.html"><span class="no">4.6</span>沙箱</a></li>
+      <li><a href="04-7-scheduler.html"><span class="no">4.7</span>执行调度</a></li>
+      <li><a href="04-8-timeout.html"><span class="no">4.8</span>超时与取消</a></li>
+      <li><a href="04-9-output.html"><span class="no">4.9</span>结果处理</a></li>
+      <li><a href="04-10-read.html"><span class="no">4.10</span>读文件与文件格式</a></li>
+      <li><a href="04-11-edit.html"><span class="no">4.11</span>改文件</a></li>
+      <li><a href="04-12-search.html"><span class="no">4.12</span>搜索工具</a></li>
+      <li><a href="04-13-web.html"><span class="no">4.13</span>Web 工具</a></li>
+      <li><a href="04-14-shell.html"><span class="no">4.14</span>Shell 进程模型</a></li>
+      <li><a href="04-15-plan.html"><span class="no">4.15</span>计划工具</a></li>
+      <li><a href="04-16-subagent.html"><span class="no">4.16</span>子代理作为工具</a></li>
+      <li><a href="04-17-describe.html"><span class="no">4.17</span>工具描述的写法</a></li>
+      <li><a href="04-tools.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M05</span><span class="t">消息与会话</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="05-messages.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="05-1-represent.html"><span class="no">5.1</span>一条消息怎么表示</a></li>
+      <li><a href="05-2-two-views.html"><span class="no">5.2</span>两个视图怎么分开</a></li>
+      <li><a href="05-3-protocol.html"><span class="no">5.3</span>内核和界面怎么说话</a></li>
+      <li><a href="05-4-streaming.html"><span class="no">5.4</span>流式输出怎么传</a></li>
+      <li><a href="05-5-reconnect.html"><span class="no">5.5</span>断线重连怎么追进度</a></li>
+      <li><a href="05-6-persist.html"><span class="no">5.6</span>会话怎么落盘</a></li>
+      <li><a href="05-7-recovery.html"><span class="no">5.7</span>崩溃后消息怎么收场</a></li>
+      <li><a href="05-8-interrupt.html"><span class="no">5.8</span>运行中的新输入</a></li>
+      <li><a href="05-9-history-edit.html"><span class="no">5.9</span>分叉与回退怎么做</a></li>
+      <li><a href="05-10-sessions.html"><span class="no">5.10</span>很多会话怎么管</a></li>
+      <li><a href="05-11-usage.html"><span class="no">5.11</span>Token 和水位怎么数</a></li>
+      <li><a href="05-12-hooks.html"><span class="no">5.12</span>扩展能不能改消息</a></li>
+      <li><a href="05-13-bridge.html"><span class="no">5.13</span>别的程序怎么接入</a></li>
+      <li><a href="05-messages.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M06</span><span class="t">上下文工程</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="06-context.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="06-1-system-prompt.html"><span class="no">6.1</span>系统提示词</a></li>
+      <li><a href="06-2-instructions.html"><span class="no">6.2</span>规则文件</a></li>
+      <li><a href="06-3-env.html"><span class="no">6.3</span>环境信息</a></li>
+      <li><a href="06-4-prune.html"><span class="no">6.4</span>旧输出瘦身</a></li>
+      <li><a href="06-5-media.html"><span class="no">6.5</span>图片附件</a></li>
+      <li><a href="06-6-cache.html"><span class="no">6.6</span>提示词缓存</a></li>
+      <li><a href="06-7-visibility.html"><span class="no">6.7</span>可见性</a></li>
+      <li><a href="06-8-threshold.html"><span class="no">6.8</span>压缩时机</a></li>
+      <li><a href="06-9-compact.html"><span class="no">6.9</span>压缩怎么做</a></li>
+      <li><a href="06-10-keep.html"><span class="no">6.10</span>压缩后留什么</a></li>
+      <li><a href="06-11-recover.html"><span class="no">6.11</span>找回</a></li>
+      <li><a href="06-12-race.html"><span class="no">6.12</span>打断并发</a></li>
+      <li><a href="06-13-overflow.html"><span class="no">6.13</span>超限兜底</a></li>
+      <li><a href="06-14-skills.html"><span class="no">6.14</span>技能</a></li>
+      <li><a href="06-15-subagent.html"><span class="no">6.15</span>子代理隔离</a></li>
+      <li><a href="06-16-memory.html"><span class="no">6.16</span>记忆进窗口</a></li>
+      <li><a href="06-17-curation.html"><span class="no">6.17</span>记忆写入</a></li>
+      <li><a href="06-context.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter is-current" open>
+    <summary><span class="no">M07</span><span class="t">扩展与事件</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="07-ext-events.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="07-1-bus.html"><span class="no">7.1</span>内部总线</a></li>
+      <li><a href="07-2-delivery.html"><span class="no">7.2</span>事件递送</a></li>
+      <li><a href="07-3-schema.html"><span class="no">7.3</span>事件定义</a></li>
+      <li><a href="07-4-persist.html"><span class="no">7.4</span>事件落盘</a></li>
+      <li><a href="07-5-evolution.html"><span class="no">7.5</span>类型演进</a></li>
+      <li><a href="07-6-shape.html"><span class="no">7.6</span>接入形态</a></li>
+      <li><a href="07-7-discovery.html"><span class="no">7.7</span>发现加载</a></li>
+      <li><a href="07-8-trust.html"><span class="no">7.8</span>信任门</a></li>
+      <li><a href="07-9-capabilities.html"><span class="no">7.9</span>能力面</a></li>
+      <li><a href="07-10-hookrun.html"><span class="no">7.10</span>钩子运行</a></li>
+      <li><a href="07-11-reload.html"><span class="no">7.11</span>重载卸载</a></li>
+      <li><a class="is-current" aria-current="page" href="07-12-commands.html"><span class="no">7.12</span>自定义命令</a></li>
+      <li><a href="07-13-ui.html"><span class="no">7.13</span>界面扩展</a></li>
+      <li><a href="07-14-config.html"><span class="no">7.14</span>配置版本</a></li>
+      <li><a href="07-15-market.html"><span class="no">7.15</span>分发安装</a></li>
+      <li><a href="07-16-cron.html"><span class="no">7.16</span>定时任务</a></li>
+      <li><a href="07-17-triggers.html"><span class="no">7.17</span>外部事件</a></li>
+      <li><a href="07-18-unattended.html"><span class="no">7.18</span>无人值守</a></li>
+      <li><a href="07-19-observability.html"><span class="no">7.19</span>可观测</a></li>
+      <li><a href="07-ext-events.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <p class="nav-more">更多章节持续更新</p>
+</nav>
+<main class="content" id="main">
+<header class="page-head">
+  <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.12</p>
+  <h1 class="page-title">自定义命令怎么定义</h1>
+  <p class="page-lead">自定义命令是用户自己写的提示词快捷方式：三派之争只在载体——markdown 模板、技能复用，还是干脆不开。</p>
+  <div class="page-meta"><span>1908 字</span><span>阅读约 4 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+</header>
+<article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-12-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-12-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-12-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-12-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-12-how-1">流派一：markdown 模板加变量</a></li>
+    <li class="lv4"><a href="#sec-7-12-how-2">流派二：技能即命令</a></li>
+    <li class="lv4"><a href="#sec-7-12-how-3">流派三：不开自定义</a></li>
+    <li class="lv3"><a href="#sec-7-12-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-12-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-12-recap">本节小结</a></li>
+  </ol>
+</details>
+<div class="takeaways" id="sec-7-12-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>markdown 模板派（pi/ZCode/opencode）格式高度趋同：frontmatter 元数据加正文模板，位置参数 $1..$N、全参 $ARGUMENTS、带默认值的占位符。</li>
+    <li>hermes 用"技能即命令"证明命令不必是独立体系：技能名直接变斜杠命令，一套技能同时拿到模型按需加载（6.14）与用户手动调用两个入口。</li>
+    <li>codex 不开自定义命令（65 个内置枚举一锤定音），等价物是配置里的"预设"——保存一条可复用提示词，没有模板变量。</li>
+    <li>shell 前置块（命令定义里内嵌一条先执行的命令）是模板派的争议点：方便，但"定义即执行"。</li>
+  </ol>
+</div>
+
+<h3 id="sec-7-12-why">问题</h3>
+<p>扩展是程序员的玩法，命令是所有人的玩法。用户每周都要输入同一段三十行的代码审查提示词，复制粘贴的痛感会自然长出"存成一条命令"的需求。命令系统小，但有两个真实的设计决策：载体选什么（独立目录还是搭技能的车），模板变量给到哪一档（纯文本替换，还是允许先执行一条 shell）。</p>
+<p>失败场景：两个来源各定义了一个同名命令，行为随加载顺序漂移；shell 前置块让"看一眼命令文件"不再等于"知道它做什么"——定义即执行，是模板体系里唯一的注入面。</p>
+<p>这个机制要回答的问题：</p>
+<ul>
+  <li>命令的载体：独立 markdown 目录、复用技能，还是不开？</li>
+  <li>模板变量给到哪档：位置参数、默认值，还是 shell 前置执行？</li>
+  <li>同名冲突谁赢：扩展、模板、技能、内置，优先级怎么排？</li>
+</ul>
+
+<h3 id="sec-7-12-fig">一图看懂</h3>
+<figure class="figure" id="fig-7-12-1">
+  <p class="insight-label">图 7.12-1 · 一条命令的三种载体</p>
+  <svg viewBox="0 0 860 200" role="img" aria-label="命令载体示意">
+    <g font-size="12" fill="var(--ink)">
+      <g text-anchor="middle">
+        <rect x="16" y="30" width="256" height="118" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="144" y="56" font-weight="bold" fill="var(--ink-strong)">markdown 模板</text>
+        <text x="144" y="78">pi / ZCode / opencode</text>
+        <text x="144" y="98">frontmatter + $1 $ARGUMENTS</text>
+        <text x="144" y="116">带默认值占位符</text>
+        <text x="144" y="134" fill="var(--muted)">ZCode/opencode 另有 shell 块</text>
+        <rect x="292" y="30" width="256" height="118" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="420" y="56" font-weight="bold" fill="var(--ink-strong)">技能即命令</text>
+        <text x="420" y="78">hermes</text>
+        <text x="420" y="98">技能名 slug 化 = /命令</text>
+        <text x="420" y="116">中文技能名保留</text>
+        <text x="420" y="134" fill="var(--muted)">与 6.14 一套体系两个入口</text>
+        <rect x="568" y="30" width="276" height="118" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="706" y="56" font-weight="bold" fill="var(--ink-strong)">不开自定义</text>
+        <text x="706" y="78">codex</text>
+        <text x="706" y="98">65 个内置枚举</text>
+        <text x="706" y="116">等价物：配置里的预设</text>
+        <text x="706" y="134" fill="var(--muted)">无模板变量</text>
+      </g>
+      <rect x="16" y="162" width="828" height="28" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+      <text x="430" y="180" text-anchor="middle" fill="var(--accent-ink)" font-weight="bold">olympus（届时）：markdown 模板 + 位置参数 + 默认值；技能命令化跟随 hermes；shell 前置块另评</text>
+    </g>
+  </svg>
+  <figcaption><strong>结论：</strong>模板变量三家趋同，真正的分野在"要不要独立体系"和"给不给 shell 块"。　依据：五家的实现（示意）。</figcaption>
+</figure>
+
+<h3 id="sec-7-12-how">各家怎么做</h3>
+<p>三个流派，外加一条优先级公约数。</p>
+
+<h4 id="sec-7-12-how-1">流派一：markdown 模板加变量 <span class="proj">pi</span> <span class="proj">ZCode</span> <span class="proj">opencode</span></h4>
+<p>格式趋同到几乎可以互换。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>目录约定项目级加用户级，文件名即命令名；frontmatter 带描述、参数提示，ZCode 与 opencode 还支持指定模型、允许工具、子代理模式；正文模板支持位置参数 $1..$N、全参 $ARGUMENTS、缺失时默认值的占位符（pi）；ZCode 与 opencode 另支持 shell 前置块——模板里内嵌一条先执行的命令，输出注入提示词。opencode 干脆把命令实现为一个内置插件，与用户插件同一机制（吃狗粮）。</dd>
+  <dt>为什么</dt>
+  <dd>markdown 对非程序员友好，模板变量覆盖九成复用需求；目录约定让命令跟着仓库走（团队共享）。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>ZCode 有保留命令名单（goal/workflow/compact/init），扩展与内置的冲突从机制上规避。</li>
+      <li>shell 前置块的解析有防误伤规则：行内写法要求感叹号在行首或空白后，"Warning!"这类正文不会被误解析。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>shell 块是"定义即执行"的注入面；三家的 frontmatter 字段集有细微差异，跨家迁移要人肉对齐。</dd>
+</dl>
+
+<h4 id="sec-7-12-how-2">流派二：技能即命令 <span class="proj">hermes</span></h4>
+<p>一套体系，两个入口。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>技能名 slug 化直接成为斜杠命令（中文技能名保留），调用时展开成带技能调用标记的消息；quick_commands 配置提供执行/别名两型且优先于技能命令；插件注册的命令与内置重名直接拒绝。命令的模板变量能力弱于 markdown 派——技能正文本来就是给模型读的说明，不是参数化模板。</dd>
+  <dt>为什么</dt>
+  <dd>6.14 已定技能按需加载：让同一个技能既是模型可发现的资料、又是用户可调用的命令，省掉一整套平行体系。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>hermes 的命令冲突策略是"拒绝注册"而不是"静默覆盖"——错误在加载期暴露（4.1 的注册期纪律同款）。</li>
+      <li>quick_commands 的执行型有 30 秒超时，防配置里的命令挂死。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>参数化能力弱：复杂模板还是要落回 markdown 或插件命令。</dd>
+</dl>
+
+<h4 id="sec-7-12-how-3">流派三：不开自定义 <span class="proj">codex</span></h4>
+<p>内置枚举一锤定音，等价物走配置。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>斜杠命令是内置枚举（65 个），没有用户命令目录、没有模板变量；等价物是配置里的"预设"——保存一条可复用的提示词或命令组合，打标签走界面选择；插件可以带一个默认提示词作为入口。</dd>
+  <dt>为什么</dt>
+  <dd>命令是界面语义的一部分：65 个内置命令各自绑定了界面行为，开放注册等于开放界面扩展（7.13 codex 也不开）；预设覆盖了"复用一段提示词"的真实需求。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>预设走配置文件不走目录，版本管理与配置同一套。</li>
+      <li>内置命令支持内联参数，但只做文本拼接，不做变量替换。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>重度用户的复用需求只能复制粘贴或上插件。</dd>
+</dl>
+
+<h3 id="sec-7-12-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>markdown 模板</th><th>技能即命令</th><th>不开</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>表达力</td><td><span class="hl">强，变量加默认值</span></td><td>中</td><td>无</td></tr>
+    <tr><td>与 6.14 的关系</td><td>并行两套体系</td><td><span class="hl">一套两用</span></td><td>并行</td></tr>
+    <tr><td>安全面</td><td>shell 块需评审</td><td><span class="hl">无执行面</span></td><td><span class="hl">零</span></td></tr>
+    <tr><td>实现成本</td><td>中</td><td><span class="hl">低，搭技能车</span></td><td><span class="hl">零</span></td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表看第二行：hermes 用"一套两用"证明命令不必独立成体系，代价是模板能力打折——两条路线的取舍在体系复杂度与表达力之间。</p>
+
+<aside class="insight" id="sec-7-12-decision">
+  <p class="insight-label">◆ olympus 决策 · 暂缓</p>
+  <p><strong>结论：</strong>一期不开自定义命令。届时走 markdown 模板加位置参数加默认值（三派公约数），技能命令化跟随 hermes（6.14 已采用技能）；shell 前置块暂缓，届时与 7.8 信任门联动评估。</p>
+  <p><strong>触发条件：</strong>自己开始重复输入同一段提示词——第一次真实的复用需求出现。</p>
+  <p><strong>届时怎么选：</strong>目录约定项目级加用户级；保留命令名单从第一天维护；shell 块若上，必须过信任门（定义即执行）。Web 界面的命令入口与斜杠交互两用。</p>
+  <p><strong>为什么暂缓：</strong>olympus 的界面是 Web 输入框，命令的价值依赖高频键盘流；单人使用阶段复制粘贴的成本还很低。</p>
+  <p><strong>落点（届时）：</strong><code>internal/command/</code>。</p>
+</aside>
+
+<div class="recap" id="sec-7-12-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>载体三派：markdown 模板、技能即命令、不开；模板变量三家已趋同。</li>
+    <li>shell 前置块是模板体系唯一的注入面，"定义即执行"必须过信任门。</li>
+    <li>olympus 届时模板加变量加技能两用，shell 块与信任门联动另评。</li>
+  </ol>
+  <p class="next">下一节：命令扩展的是对话，界面扩展的是窗口——五家从"零扩展点"到"自由组件"的光谱。</p>
+</div>
+</article>
+<nav class="pager" aria-label="翻页"><a class="pager-card is-prev" href="07-11-reload.html"><span class="dir">上一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span><span class="name">7.11 · 扩展怎么重载和卸载</span></a><a class="pager-card is-next" href="07-13-ui.html"><span class="dir">下一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="name">7.13 · 界面上能扩展什么</span></a></nav>
+<p class="pager-hint">也可以用键盘 ← → 翻页</p>
+</main>
+<aside class="page-toc" aria-label="本页目录">
+  <p class="page-toc-title">本页目录</p>
+  <ol>
+    <li class="lv3"><a href="#sec-7-12-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-12-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-12-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-12-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-12-how-1">流派一：markdown 模板加变量</a></li>
+    <li class="lv4"><a href="#sec-7-12-how-2">流派二：技能即命令</a></li>
+    <li class="lv4"><a href="#sec-7-12-how-3">流派三：不开自定义</a></li>
+    <li class="lv3"><a href="#sec-7-12-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-12-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-12-recap">本节小结</a></li>
+  </ol>
+  <button type="button" class="to-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>回到顶部</button>
+</aside>
+</div>
+<footer class="footer"><span>Agent 内核拆解 · 源码学习笔记</span><span>数据快照 2026-12-19 · 基于本地克隆仓库实测</span><span>快捷键：<kbd>/</kbd> 搜索 · <kbd>←</kbd> <kbd>→</kbd> 翻页</span></footer>
+<button type="button" class="backtop" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</body>
+</html>

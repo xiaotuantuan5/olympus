@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.9 压缩怎么做 · 第6章 上下文工程</title>
+<meta name="description" content="第6章 上下文工程 6.9 压缩怎么做 —— 五家智能体的做法与 olympus 决策">
+<meta name="theme-color" content="#ffffff">
+<script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}d.setAttribute('data-theme',t||'light');})();</script>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="progress" aria-hidden="true"></div>
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" aria-label="打开目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Agent 内核拆解</a>
+  <nav class="crumb" aria-label="当前位置"><a href="06-context.html">第6章 上下文工程</a><span aria-hidden="true">/</span><span class="here">6.9 压缩怎么做</span></nav>
+  <div class="top-actions">
+    <button type="button" class="search-btn" aria-label="搜索（Ctrl K）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">搜索笔记</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="icon-btn theme-btn" aria-label="切换明暗主题" title="切换明暗主题"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <a class="icon-btn" href="https://github.com/xiaotuantuan5/olympus/tree/main/notes" aria-label="在 GitHub 查看" title="在 GitHub 查看" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></a>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="全书目录">
+  <p class="nav-title">目录</p>
+  <a class="nav-single" href="index.html"><span class="no">00</span>首页</a>
+  <a class="nav-single" href="01-language.html"><span class="no">M01</span>语言选型</a>
+  <a class="nav-single" href="02-agent-loop.html"><span class="no">M02</span>Agent Loop</a>
+  <a class="nav-single" href="03-model.html"><span class="no">M03</span>模型调用</a>
+  <details class="nav-chapter">
+    <summary><span class="no">M04</span><span class="t">工具系统</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="04-tools.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="04-1-define.html"><span class="no">4.1</span>定义与暴露</a></li>
+      <li><a href="04-2-mcp.html"><span class="no">4.2</span>MCP 接入</a></li>
+      <li><a href="04-3-scale.html"><span class="no">4.3</span>工具太多怎么办</a></li>
+      <li><a href="04-4-validate.html"><span class="no">4.4</span>参数校验</a></li>
+      <li><a href="04-5-approval.html"><span class="no">4.5</span>权限与审批</a></li>
+      <li><a href="04-6-sandbox.html"><span class="no">4.6</span>沙箱</a></li>
+      <li><a href="04-7-scheduler.html"><span class="no">4.7</span>执行调度</a></li>
+      <li><a href="04-8-timeout.html"><span class="no">4.8</span>超时与取消</a></li>
+      <li><a href="04-9-output.html"><span class="no">4.9</span>结果处理</a></li>
+      <li><a href="04-10-read.html"><span class="no">4.10</span>读文件与文件格式</a></li>
+      <li><a href="04-11-edit.html"><span class="no">4.11</span>改文件</a></li>
+      <li><a href="04-12-search.html"><span class="no">4.12</span>搜索工具</a></li>
+      <li><a href="04-13-web.html"><span class="no">4.13</span>Web 工具</a></li>
+      <li><a href="04-14-shell.html"><span class="no">4.14</span>Shell 进程模型</a></li>
+      <li><a href="04-15-plan.html"><span class="no">4.15</span>计划工具</a></li>
+      <li><a href="04-16-subagent.html"><span class="no">4.16</span>子代理作为工具</a></li>
+      <li><a href="04-17-describe.html"><span class="no">4.17</span>工具描述的写法</a></li>
+      <li><a href="04-tools.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M05</span><span class="t">消息与会话</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="05-messages.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="05-1-represent.html"><span class="no">5.1</span>一条消息怎么表示</a></li>
+      <li><a href="05-2-two-views.html"><span class="no">5.2</span>两个视图怎么分开</a></li>
+      <li><a href="05-3-protocol.html"><span class="no">5.3</span>内核和界面怎么说话</a></li>
+      <li><a href="05-4-streaming.html"><span class="no">5.4</span>流式输出怎么传</a></li>
+      <li><a href="05-5-reconnect.html"><span class="no">5.5</span>断线重连怎么追进度</a></li>
+      <li><a href="05-6-persist.html"><span class="no">5.6</span>会话怎么落盘</a></li>
+      <li><a href="05-7-recovery.html"><span class="no">5.7</span>崩溃后消息怎么收场</a></li>
+      <li><a href="05-8-interrupt.html"><span class="no">5.8</span>运行中的新输入</a></li>
+      <li><a href="05-9-history-edit.html"><span class="no">5.9</span>分叉与回退怎么做</a></li>
+      <li><a href="05-10-sessions.html"><span class="no">5.10</span>很多会话怎么管</a></li>
+      <li><a href="05-11-usage.html"><span class="no">5.11</span>Token 和水位怎么数</a></li>
+      <li><a href="05-12-hooks.html"><span class="no">5.12</span>扩展能不能改消息</a></li>
+      <li><a href="05-13-bridge.html"><span class="no">5.13</span>别的程序怎么接入</a></li>
+      <li><a href="05-messages.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter is-current" open>
+    <summary><span class="no">M06</span><span class="t">上下文工程</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="06-context.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="06-1-system-prompt.html"><span class="no">6.1</span>系统提示词</a></li>
+      <li><a href="06-2-instructions.html"><span class="no">6.2</span>规则文件</a></li>
+      <li><a href="06-3-env.html"><span class="no">6.3</span>环境信息</a></li>
+      <li><a href="06-4-prune.html"><span class="no">6.4</span>旧输出瘦身</a></li>
+      <li><a href="06-5-media.html"><span class="no">6.5</span>图片附件</a></li>
+      <li><a href="06-6-cache.html"><span class="no">6.6</span>提示词缓存</a></li>
+      <li><a href="06-7-visibility.html"><span class="no">6.7</span>可见性</a></li>
+      <li><a href="06-8-threshold.html"><span class="no">6.8</span>压缩时机</a></li>
+      <li><a class="is-current" aria-current="page" href="06-9-compact.html"><span class="no">6.9</span>压缩怎么做</a></li>
+      <li><a href="06-10-keep.html"><span class="no">6.10</span>压缩后留什么</a></li>
+      <li><a href="06-11-recover.html"><span class="no">6.11</span>找回</a></li>
+      <li><a href="06-12-race.html"><span class="no">6.12</span>打断并发</a></li>
+      <li><a href="06-13-overflow.html"><span class="no">6.13</span>超限兜底</a></li>
+      <li><a href="06-14-skills.html"><span class="no">6.14</span>技能</a></li>
+      <li><a href="06-15-subagent.html"><span class="no">6.15</span>子代理隔离</a></li>
+      <li><a href="06-16-memory.html"><span class="no">6.16</span>记忆进窗口</a></li>
+      <li><a href="06-17-curation.html"><span class="no">6.17</span>记忆写入</a></li>
+      <li><a href="06-context.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+    <details class="nav-chapter">
+    <summary><span class="no">M07</span><span class="t">扩展与事件</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="07-ext-events.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="07-1-bus.html"><span class="no">7.1</span>内部总线</a></li>
+      <li><a href="07-2-delivery.html"><span class="no">7.2</span>事件递送</a></li>
+      <li><a href="07-3-schema.html"><span class="no">7.3</span>事件定义</a></li>
+      <li><a href="07-4-persist.html"><span class="no">7.4</span>事件落盘</a></li>
+      <li><a href="07-5-evolution.html"><span class="no">7.5</span>类型演进</a></li>
+      <li><a href="07-6-shape.html"><span class="no">7.6</span>接入形态</a></li>
+      <li><a href="07-7-discovery.html"><span class="no">7.7</span>发现加载</a></li>
+      <li><a href="07-8-trust.html"><span class="no">7.8</span>信任门</a></li>
+      <li><a href="07-9-capabilities.html"><span class="no">7.9</span>能力面</a></li>
+      <li><a href="07-10-hookrun.html"><span class="no">7.10</span>钩子运行</a></li>
+      <li><a href="07-11-reload.html"><span class="no">7.11</span>重载卸载</a></li>
+      <li><a href="07-12-commands.html"><span class="no">7.12</span>自定义命令</a></li>
+      <li><a href="07-13-ui.html"><span class="no">7.13</span>界面扩展</a></li>
+      <li><a href="07-14-config.html"><span class="no">7.14</span>配置版本</a></li>
+      <li><a href="07-15-market.html"><span class="no">7.15</span>分发安装</a></li>
+      <li><a href="07-16-cron.html"><span class="no">7.16</span>定时任务</a></li>
+      <li><a href="07-17-triggers.html"><span class="no">7.17</span>外部事件</a></li>
+      <li><a href="07-18-unattended.html"><span class="no">7.18</span>无人值守</a></li>
+      <li><a href="07-19-observability.html"><span class="no">7.19</span>可观测</a></li>
+      <li><a href="07-ext-events.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <p class="nav-more">更多章节持续更新</p>
+</nav>
+<main class="content" id="main">
+<header class="page-head">
+  <p class="eyebrow">第6章 上下文工程 · 小章 6.9</p>
+  <h1 class="page-title">压缩怎么做</h1>
+  <p class="page-lead">压缩就是让模型把自己的历史读一遍再写一份摘要——<em>提示词定结构，模型选择和失败降级定可靠性</em>。</p>
+  <div class="page-meta"><span>2327 字</span><span>阅读约 5 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+</header>
+<article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-9-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-9-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-9-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-9-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-9-how-1">流派一：结构化模板</a></li>
+    <li class="lv4"><a href="#sec-6-9-how-2">流派二：模板校验加缩量</a></li>
+    <li class="lv4"><a href="#sec-6-9-how-3">流派三：交接摘要加服务端</a></li>
+    <li class="lv3"><a href="#sec-6-9-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-9-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-9-recap">本节小结</a></li>
+  </ol>
+</details>
+<div class="takeaways" id="sec-6-9-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>五家摘要提示词全是"固定结构"派：目标、约束、进度、决策、下一步是公共骨架；hermes 十二节最重（含脱敏与语言跟随），pi 有增量更新版提示词。</li>
+    <li>模型选择：hermes 小模型阶梯失败回退主模型；ZCode、pi、codex 用当前模型加输出预留；opencode 走独立的压缩 agent 配置。</li>
+    <li>服务端压缩三家有（codex V2、hermes 限单模型、opencode 原生）但都绑厂商端点；失败降级从"中止保全部"（hermes）到"逐级缩量到三成半"（opencode）。</li>
+  </ol>
+</div>
+
+<h3 id="sec-6-9-why">问题</h3>
+<p>压缩的全部智慧都浓缩在一次特殊的模型调用里：把几十轮对话喂给模型，要求它写一份"能接续工作的摘要"。这次调用本身有几个坑：不约束格式，摘要丢掉用户约束；摘要请求的输入接近窗口上限，自己把自己挤爆；摘要调用失败，整个压缩流程挂在半路。</p>
+<p>还有一条新路线：让厂商服务端直接压缩（服务端压缩），本地不发摘要请求。它省钱省时，但把摘要质量完全交给了厂商黑盒。</p>
+<p>这个机制要回答的问题：</p>
+<ul>
+  <li>摘要必须保留什么，格式谁来定？</li>
+  <li>用当前模型还是小模型？</li>
+  <li>摘要请求自身超限或失败怎么办？</li>
+  <li>服务端压缩能不能用？</li>
+</ul>
+
+<h3 id="sec-6-9-fig">一图看懂</h3>
+<figure class="figure" id="fig-6-9-1">
+  <p class="insight-label">图 6.9-1 · 一次压缩请求的构造与失败出口</p>
+  <svg viewBox="0 0 880 320" role="img" aria-label="压缩请求构造流程">
+    <defs>
+      <marker id="m69" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,0L8,4L0,8z" style="fill:var(--soft)"/>
+      </marker>
+    </defs>
+    <rect x="30" y="40" width="190" height="64" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="125" y="66" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px">输入裁剪</text>
+    <text x="125" y="86" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">超限先降转录/采样</text>
+    <rect x="250" y="40" width="190" height="64" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="345" y="66" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px">拼提示词</text>
+    <text x="345" y="86" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">固定结构模板+附加指令</text>
+    <rect x="470" y="40" width="190" height="64" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="565" y="66" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px">调用模型</text>
+    <text x="565" y="86" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">当前模型/小模型阶梯</text>
+    <rect x="690" y="40" width="160" height="64" rx="8" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+    <text x="770" y="66" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px">校验落盘</text>
+    <text x="770" y="86" text-anchor="middle" style="fill:var(--soft);font-size:10.5px">模板不符可纠一次</text>
+    <line x1="220" y1="72" x2="250" y2="72" style="stroke:var(--soft)" marker-end="url(#m69)"/>
+    <line x1="440" y1="72" x2="470" y2="72" style="stroke:var(--soft)" marker-end="url(#m69)"/>
+    <line x1="660" y1="72" x2="690" y2="72" style="stroke:var(--soft)" marker-end="url(#m69)"/>
+    <rect x="120" y="170" width="190" height="96" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="215" y="194" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px;font-weight:600">出口 1：中止保全</text>
+    <text x="132" y="218" style="fill:var(--ink);font-size:11px">摘要失败→不压了</text>
+    <text x="132" y="237" style="fill:var(--ink);font-size:11px">原窗口原样继续</text>
+    <text x="132" y="256" style="fill:var(--soft);font-size:10.5px">hermes（配额/网络错）</text>
+    <rect x="350" y="170" width="190" height="96" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="445" y="194" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px;font-weight:600">出口 2：缩量重试</text>
+    <text x="362" y="218" style="fill:var(--ink);font-size:11px">输入逐级缩到 35%</text>
+    <text x="362" y="237" style="fill:var(--ink);font-size:11px">或截断转录重发</text>
+    <text x="362" y="256" style="fill:var(--soft);font-size:10.5px">opencode / ZCode</text>
+    <rect x="580" y="170" width="190" height="96" rx="8" style="fill:var(--paper-raised);stroke:var(--rule-strong)"/>
+    <text x="675" y="194" text-anchor="middle" style="fill:var(--ink-strong);font-size:12px;font-weight:600">出口 3：硬重置</text>
+    <text x="592" y="218" style="fill:var(--ink);font-size:11px">跳过摘要直接换窗</text>
+    <text x="592" y="237" style="fill:var(--ink);font-size:11px">（token 预算模式）</text>
+    <text x="592" y="256" style="fill:var(--soft);font-size:10.5px">codex</text>
+    <line x1="125" y1="104" x2="170" y2="170" style="stroke:var(--soft)" marker-end="url(#m69)"/>
+    <line x1="440" y1="104" x2="440" y2="170" style="stroke:var(--soft)" marker-end="url(#m69)"/>
+    <line x1="740" y1="104" x2="690" y2="170" style="stroke:var(--soft)" marker-end="url(#m69)"/>
+    <text x="120" y="300" style="fill:var(--soft);font-size:12px">服务端压缩是另一条岔路：请求直接带压缩指令，摘要由厂商完成——三家支持但都绑端点</text>
+  </svg>
+  <figcaption><strong>结论：</strong>压缩流程的可靠性由失败出口决定，三家出口可以共存，按错误类型分流。　依据：五家的实现（示意，省略了各家的重试计数）。</figcaption>
+</figure>
+
+<h3 id="sec-6-9-how">各家怎么做</h3>
+<p>提示词的公共骨架五家一致，分歧在模板的重量、模型的选择和失败出口的组合。</p>
+
+<h4 id="sec-6-9-how-1">流派一：结构化模板 <span class="proj">hermes</span> <span class="proj">ZCode</span> <span class="proj">pi</span></h4>
+<p>这一派把摘要提示词当成重要资产精雕，模板越重，对"接续工作"的保障越具体。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>hermes 模板十二节：任务快照（最近未满足的用户请求逐字）、目标、约束（安全约束要求逐字引用）、已完成动作（带日期编号）、当前状态、阻塞、决策、错误与修复、相关文件、关键上下文、被剪技能，并强制密钥一律脱敏、语言跟随用户；输入封顶十六万字符配均匀采样，输出上限一万。ZCode 要求先输出分析再输出摘要，九节固定结构且必须列出全部用户消息；超限重试最多三次，输入截断时插显式标记。pi 的模板六节且格式逐字固定，已有旧摘要时换增量更新版提示词（"保留全部已有信息，合并新进展"），摘要输出上限取预留量的八成。</dd>
+  <dt>为什么</dt>
+  <dd>摘要是写给"下一个模型实例"的工作交接，缺哪一节，接续的模型就在哪一类事情上瞎；脱敏和语言跟随让摘要可以安全地展示、直接地续聊。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>摘要请求明确要求"输出摘要本身，不要继续对话"（pi 的系统提示词）。</li>
+      <li>增量模板避免二次压缩时摘要越套越长后丢信息。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>重模板本身吃 token；十二节摘要在小模型上经常超格式，需要模型阶梯兜底。</dd>
+</dl>
+
+<h4 id="sec-6-9-how-2">流派二：模板校验加缩量 <span class="proj">opencode</span></h4>
+<p>opencode 不仅给模板，还检查模型有没有照着写——不合规就纠正，再不行就缩输入。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>摘要模板七节加规则清单（精炼单行、保留精确路径符号命令错误串、只带未解决的用户请求、不提压缩这件事）；模型返回后按模板标题逐项校验，不符就带着纠错提示重发一次；仍失败报压缩失败。输入侧有四级缩量阶梯，从八成半缩到三成半，另配先降级转录再全文发送的策略。</dd>
+  <dt>为什么</dt>
+  <dd>模板校验把"摘要质量"从祈祷变成检查；缩量阶梯保证摘要请求自己永远不会被窗口卡死——最坏情况下用三成半的输入写一份糙一点的摘要。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>校验按标题行匹配，轻量且不依赖模型自评。</li>
+      <li>纠错只重发一次，避免校验与重试形成新循环。</li>
+      <li>缩量按阶梯取值而不是按比例连续缩，行为可预期、可测试（opencode）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>模板校验对"写得合规但内容空洞"的摘要无能为力；缩量重试最坏要多花几次调用。</dd>
+</dl>
+
+<h4 id="sec-6-9-how-3">流派三：交接摘要加服务端 <span class="proj">codex</span> <span class="proj">hermes</span> <span class="proj">opencode</span></h4>
+<p>这一派的摘要模板刻意短——因为它赌的是"接续模型很聪明"，或者干脆让厂商写摘要。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>codex 模板只有四要点：进度与关键决策、重要约束与用户偏好、待办、继续所需的关键数据；摘要文本前面拼一段"另一个模型接着这个任务"的前缀。它还支持服务端压缩（厂商在服务端完成摘要），以及完全跳过摘要的硬重置模式（预算型会话直接换新窗口）。hermes 的服务端压缩只对单一旗舰模型开放且需要特定参数，失败自动回落本地压缩。opencode 按模型能力声明走原生压缩或本地压缩两条路。</dd>
+  <dt>为什么</dt>
+  <dd>短模板配合"保留全部用户消息"（下一节）能把信息保真责任分给原文，摘要只管脉络；服务端压缩省一次本地调用，代价是摘要过程不可审计。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>服务端压缩按模型白名单严格开启，未验证的组合一律走本地（hermes 注释写明"验证过才开"）。</li>
+      <li>硬重置模式仍走压缩事件流，钩子和界面无感知差异（codex）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>短模板在弱模型上丢细节；服务端压缩绑厂商端点，多厂商路由下不可移植——这对 olympus 是决定性的否决项。</dd>
+</dl>
+
+<h3 id="sec-6-9-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>重模板（hermes/ZCode/pi）</th><th>校验缩量（opencode）</th><th>短模板服务端（codex）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>摘要保真度</td><td><span class="hl">高，逐节保障</span></td><td>高且有检查</td><td>靠原文补</td></tr>
+    <tr><td>摘要 token 成本</td><td>高</td><td>中</td><td><span class="hl">低</span></td></tr>
+    <tr><td>失败韧性</td><td>靠模型阶梯</td><td><span class="hl">缩量阶梯</span></td><td>多出口</td></tr>
+    <tr><td>厂商耦合</td><td>无</td><td>无</td><td><span class="hl">服务端强耦合</span></td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表看最后一行：服务端压缩的耦合否决了它作为主路径的可能，但"校验加缩量"的韧性思路值得全部吸收——它不依赖任何厂商特性。</p>
+
+<aside class="insight" id="sec-6-9-decision">
+  <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
+  <p><strong>结论：</strong>固定结构模板（hermes 精简为八节：目标、约束逐字、已完成、当前状态、关键决策、相关文件、待办、关键上下文）加当前模型加输出预留加缩量阶梯；服务端压缩暂缓。</p>
+  <p><strong>参考：</strong></p>
+  <ul>
+    <li>模板骨架与脱敏：hermes（保留密钥脱敏与语言跟随）。</li>
+    <li>增量更新提示词：pi 的二次压缩合并模板。</li>
+    <li>校验与缩量阶梯：opencode 的标题校验加四级缩量。</li>
+  </ul>
+  <p><strong>为什么：</strong>olympus 多厂商路由，摘要必须出自本地模型；重模板保真度高，配 pi 的增量更新防二次压缩退化；缩量阶梯保证摘要请求自身永不卡死。</p>
+  <p><strong>改了什么：</strong>模板从十二节砍到八节——删掉"被剪技能"等可用其他机制补的节，控制摘要成本；模型选择不做小模型阶梯，第一版只用当前模型。</p>
+  <p><strong>触发条件：</strong>服务端压缩等厂商接口稳定且可多厂商移植时再评估；当前一律本地摘要。</p>
+  <p><strong>落点：</strong><code>internal/context/compact/summarize.go</code>。</p>
+</aside>
+
+<div class="recap" id="sec-6-9-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>摘要提示词五家都是固定结构派，公共骨架是目标、约束、进度、决策、下一步。</li>
+    <li>可靠性的三件套：模板校验、输入缩量阶梯、失败出口分流。</li>
+    <li>olympus 八节模板加缩量阶梯，摘要永远出自本地模型，服务端压缩缓决。</li>
+  </ol>
+  <p class="next">下一节：摘要写完不是结束——新窗口由什么组成，摘要以什么身份进来，原文留多少。</p>
+</div>
+</article>
+<nav class="pager" aria-label="翻页"><a class="pager-card is-prev" href="06-8-threshold.html"><span class="dir">上一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span><span class="name">6.8 · 什么时候压缩</span></a><a class="pager-card is-next" href="06-10-keep.html"><span class="dir">下一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="name">6.10 · 压缩后留什么</span></a></nav>
+<p class="pager-hint">也可以用键盘 ← → 翻页</p>
+</main>
+<aside class="page-toc" aria-label="本页目录">
+  <p class="page-toc-title">本页目录</p>
+  <ol>
+    <li class="lv3"><a href="#sec-6-9-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-9-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-9-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-9-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-9-how-1">流派一：结构化模板</a></li>
+    <li class="lv4"><a href="#sec-6-9-how-2">流派二：模板校验加缩量</a></li>
+    <li class="lv4"><a href="#sec-6-9-how-3">流派三：交接摘要加服务端</a></li>
+    <li class="lv3"><a href="#sec-6-9-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-9-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-9-recap">本节小结</a></li>
+  </ol>
+  <button type="button" class="to-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>回到顶部</button>
+</aside>
+</div>
+<footer class="footer"><span>Agent 内核拆解 · 源码学习笔记</span><span>数据快照 2026-12-19 · 基于本地克隆仓库实测</span><span>快捷键：<kbd>/</kbd> 搜索 · <kbd>←</kbd> <kbd>→</kbd> 翻页</span></footer>
+<button type="button" class="backtop" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</body>
+</html>

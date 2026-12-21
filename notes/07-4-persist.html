@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7.4 事件要不要落盘 · 第7章 扩展与事件系统</title>
+<meta name="description" content="第7章 扩展与事件系统 7.4 事件要不要落盘 —— 五家智能体的做法与 olympus 决策">
+<meta name="theme-color" content="#ffffff">
+<script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}d.setAttribute('data-theme',t||'light');})();</script>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="progress" aria-hidden="true"></div>
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" aria-label="打开目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Agent 内核拆解</a>
+  <nav class="crumb" aria-label="当前位置"><a href="07-ext-events.html">第7章 扩展与事件系统</a><span aria-hidden="true">/</span><span class="here">7.4 事件要不要落盘</span></nav>
+  <div class="top-actions">
+    <button type="button" class="search-btn" aria-label="搜索（Ctrl K）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">搜索笔记</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="icon-btn theme-btn" aria-label="切换明暗主题" title="切换明暗主题"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <a class="icon-btn" href="https://github.com/xiaotuantuan5/olympus/tree/main/notes" aria-label="在 GitHub 查看" title="在 GitHub 查看" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></a>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="全书目录">
+  <p class="nav-title">目录</p>
+  <a class="nav-single" href="index.html"><span class="no">00</span>首页</a>
+  <a class="nav-single" href="01-language.html"><span class="no">M01</span>语言选型</a>
+  <a class="nav-single" href="02-agent-loop.html"><span class="no">M02</span>Agent Loop</a>
+  <a class="nav-single" href="03-model.html"><span class="no">M03</span>模型调用</a>
+  <details class="nav-chapter">
+    <summary><span class="no">M04</span><span class="t">工具系统</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="04-tools.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="04-1-define.html"><span class="no">4.1</span>定义与暴露</a></li>
+      <li><a href="04-2-mcp.html"><span class="no">4.2</span>MCP 接入</a></li>
+      <li><a href="04-3-scale.html"><span class="no">4.3</span>工具太多怎么办</a></li>
+      <li><a href="04-4-validate.html"><span class="no">4.4</span>参数校验</a></li>
+      <li><a href="04-5-approval.html"><span class="no">4.5</span>权限与审批</a></li>
+      <li><a href="04-6-sandbox.html"><span class="no">4.6</span>沙箱</a></li>
+      <li><a href="04-7-scheduler.html"><span class="no">4.7</span>执行调度</a></li>
+      <li><a href="04-8-timeout.html"><span class="no">4.8</span>超时与取消</a></li>
+      <li><a href="04-9-output.html"><span class="no">4.9</span>结果处理</a></li>
+      <li><a href="04-10-read.html"><span class="no">4.10</span>读文件与文件格式</a></li>
+      <li><a href="04-11-edit.html"><span class="no">4.11</span>改文件</a></li>
+      <li><a href="04-12-search.html"><span class="no">4.12</span>搜索工具</a></li>
+      <li><a href="04-13-web.html"><span class="no">4.13</span>Web 工具</a></li>
+      <li><a href="04-14-shell.html"><span class="no">4.14</span>Shell 进程模型</a></li>
+      <li><a href="04-15-plan.html"><span class="no">4.15</span>计划工具</a></li>
+      <li><a href="04-16-subagent.html"><span class="no">4.16</span>子代理作为工具</a></li>
+      <li><a href="04-17-describe.html"><span class="no">4.17</span>工具描述的写法</a></li>
+      <li><a href="04-tools.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M05</span><span class="t">消息与会话</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="05-messages.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="05-1-represent.html"><span class="no">5.1</span>一条消息怎么表示</a></li>
+      <li><a href="05-2-two-views.html"><span class="no">5.2</span>两个视图怎么分开</a></li>
+      <li><a href="05-3-protocol.html"><span class="no">5.3</span>内核和界面怎么说话</a></li>
+      <li><a href="05-4-streaming.html"><span class="no">5.4</span>流式输出怎么传</a></li>
+      <li><a href="05-5-reconnect.html"><span class="no">5.5</span>断线重连怎么追进度</a></li>
+      <li><a href="05-6-persist.html"><span class="no">5.6</span>会话怎么落盘</a></li>
+      <li><a href="05-7-recovery.html"><span class="no">5.7</span>崩溃后消息怎么收场</a></li>
+      <li><a href="05-8-interrupt.html"><span class="no">5.8</span>运行中的新输入</a></li>
+      <li><a href="05-9-history-edit.html"><span class="no">5.9</span>分叉与回退怎么做</a></li>
+      <li><a href="05-10-sessions.html"><span class="no">5.10</span>很多会话怎么管</a></li>
+      <li><a href="05-11-usage.html"><span class="no">5.11</span>Token 和水位怎么数</a></li>
+      <li><a href="05-12-hooks.html"><span class="no">5.12</span>扩展能不能改消息</a></li>
+      <li><a href="05-13-bridge.html"><span class="no">5.13</span>别的程序怎么接入</a></li>
+      <li><a href="05-messages.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M06</span><span class="t">上下文工程</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="06-context.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="06-1-system-prompt.html"><span class="no">6.1</span>系统提示词</a></li>
+      <li><a href="06-2-instructions.html"><span class="no">6.2</span>规则文件</a></li>
+      <li><a href="06-3-env.html"><span class="no">6.3</span>环境信息</a></li>
+      <li><a href="06-4-prune.html"><span class="no">6.4</span>旧输出瘦身</a></li>
+      <li><a href="06-5-media.html"><span class="no">6.5</span>图片附件</a></li>
+      <li><a href="06-6-cache.html"><span class="no">6.6</span>提示词缓存</a></li>
+      <li><a href="06-7-visibility.html"><span class="no">6.7</span>可见性</a></li>
+      <li><a href="06-8-threshold.html"><span class="no">6.8</span>压缩时机</a></li>
+      <li><a href="06-9-compact.html"><span class="no">6.9</span>压缩怎么做</a></li>
+      <li><a href="06-10-keep.html"><span class="no">6.10</span>压缩后留什么</a></li>
+      <li><a href="06-11-recover.html"><span class="no">6.11</span>找回</a></li>
+      <li><a href="06-12-race.html"><span class="no">6.12</span>打断并发</a></li>
+      <li><a href="06-13-overflow.html"><span class="no">6.13</span>超限兜底</a></li>
+      <li><a href="06-14-skills.html"><span class="no">6.14</span>技能</a></li>
+      <li><a href="06-15-subagent.html"><span class="no">6.15</span>子代理隔离</a></li>
+      <li><a href="06-16-memory.html"><span class="no">6.16</span>记忆进窗口</a></li>
+      <li><a href="06-17-curation.html"><span class="no">6.17</span>记忆写入</a></li>
+      <li><a href="06-context.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter is-current" open>
+    <summary><span class="no">M07</span><span class="t">扩展与事件</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="07-ext-events.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="07-1-bus.html"><span class="no">7.1</span>内部总线</a></li>
+      <li><a href="07-2-delivery.html"><span class="no">7.2</span>事件递送</a></li>
+      <li><a href="07-3-schema.html"><span class="no">7.3</span>事件定义</a></li>
+      <li><a class="is-current" aria-current="page" href="07-4-persist.html"><span class="no">7.4</span>事件落盘</a></li>
+      <li><a href="07-5-evolution.html"><span class="no">7.5</span>类型演进</a></li>
+      <li><a href="07-6-shape.html"><span class="no">7.6</span>接入形态</a></li>
+      <li><a href="07-7-discovery.html"><span class="no">7.7</span>发现加载</a></li>
+      <li><a href="07-8-trust.html"><span class="no">7.8</span>信任门</a></li>
+      <li><a href="07-9-capabilities.html"><span class="no">7.9</span>能力面</a></li>
+      <li><a href="07-10-hookrun.html"><span class="no">7.10</span>钩子运行</a></li>
+      <li><a href="07-11-reload.html"><span class="no">7.11</span>重载卸载</a></li>
+      <li><a href="07-12-commands.html"><span class="no">7.12</span>自定义命令</a></li>
+      <li><a href="07-13-ui.html"><span class="no">7.13</span>界面扩展</a></li>
+      <li><a href="07-14-config.html"><span class="no">7.14</span>配置版本</a></li>
+      <li><a href="07-15-market.html"><span class="no">7.15</span>分发安装</a></li>
+      <li><a href="07-16-cron.html"><span class="no">7.16</span>定时任务</a></li>
+      <li><a href="07-17-triggers.html"><span class="no">7.17</span>外部事件</a></li>
+      <li><a href="07-18-unattended.html"><span class="no">7.18</span>无人值守</a></li>
+      <li><a href="07-19-observability.html"><span class="no">7.19</span>可观测</a></li>
+      <li><a href="07-ext-events.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <p class="nav-more">更多章节持续更新</p>
+</nav>
+<main class="content" id="main">
+<header class="page-head">
+  <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.4</p>
+  <h1 class="page-title">事件要不要落盘</h1>
+  <p class="page-lead">"一切皆事件"与"事件只是瞬时信号"之间隔着存储与一致性：opencode 全部溯源，ZCode 瞬态过客，codex 逐条进日志。</p>
+  <div class="page-meta"><span>2265 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+</header>
+<article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-4-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-4-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-4-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-4-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-4-how-1">流派一：事件溯源</a></li>
+    <li class="lv4"><a href="#sec-7-4-how-2">流派二：消息为真相，事件瞬态</a></li>
+    <li class="lv4"><a href="#sec-7-4-how-3">流派三：事件逐条进日志</a></li>
+    <li class="lv3"><a href="#sec-7-4-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-4-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-4-recap">本节小结</a></li>
+  </ol>
+</details>
+<div class="takeaways" id="sec-7-4-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>三种答案：opencode 把持久事件做成溯源流（聚合 id 加单调序号加版本，投影器跑在提交事务里）；ZCode 让事件当瞬态过客、持久子集转成消息；codex 把每条事件逐行写进会话日志。</li>
+    <li>事件溯源的关键一手不是存储结构，是提交顺序：先落库、投影器在事务内跑、通知在提交之后——崩溃一致性靠这个顺序保证。</li>
+    <li>瞬态派也要回答"新订阅者怎么办"：ZCode 用消息反向合成冷启动事件，hermes 用有界回放环（每会话 512 条）让重连客户端补看。</li>
+  </ol>
+</div>
+
+<h3 id="sec-7-4-why">问题</h3>
+<p>事件定义好了，下一个问题是要不要存。5.6 已经定了"消息束落 SQLite 是唯一真相"，但事件和消息不是一回事：流式增量、工具进度、压缩边界这些中间态进不进库，直接决定崩溃恢复的体验和数据库的体积。</p>
+<p>失败场景两头有。崩溃后重启，界面要恢复"刚才那条长命令跑到哪"，事件没落盘就只能从消息反推——反推不出来的部分界面开天窗。反过来全量落事件，长会话的事件表能比消息表大十倍，其中九成是没人再看的流式增量。</p>
+<p>第5章还留了一条悬案："opencode 把一切状态变化都做成持久事件再投影成行；olympus 第一版直接写行。两种粒度的崩溃一致性等价，但多端追赶上事件溯源更有优势。"这一节正式收口。</p>
+<p>这个机制要回答的问题：</p>
+<ul>
+  <li>事件全部落盘、部分落盘，还是不落盘？判据是什么？</li>
+  <li>落盘的提交顺序怎么定，才能保证崩溃后不出现"通知了但没落库"的鬼事件？</li>
+  <li>不落盘的瞬态事件，新加入的订阅者怎么补看？</li>
+</ul>
+
+<h3 id="sec-7-4-fig">一图看懂</h3>
+<figure class="figure" id="fig-7-4-1">
+  <p class="insight-label">图 7.4-1 · 事件流的三种归宿</p>
+  <svg viewBox="0 0 860 220" role="img" aria-label="事件归宿示意">
+    <g font-size="12" fill="var(--ink)">
+      <rect x="16" y="80" width="110" height="48" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+      <text x="71" y="108" text-anchor="middle">事件产生</text>
+      <path d="M126 104 L166 104" stroke="var(--soft)"/><path d="M166 104 l-8 -4 v8 z" fill="var(--soft)"/>
+      <path d="M126 104 L166 158" stroke="var(--soft)"/>
+      <path d="M126 104 L166 52" stroke="var(--soft)"/>
+      <g>
+        <rect x="170" y="24" width="200" height="62" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="270" y="46" text-anchor="middle" font-weight="bold" fill="var(--ink-strong)">opencode · 全溯源</text>
+        <text x="270" y="66" text-anchor="middle">落库（聚合id+seq+版本）</text>
+        <text x="270" y="82" text-anchor="middle">投影在事务内 · 提交后通知</text>
+        <rect x="170" y="126" width="200" height="62" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="270" y="148" text-anchor="middle" font-weight="bold" fill="var(--ink-strong)">ZCode / pi · 瞬态</text>
+        <text x="270" y="168" text-anchor="middle">内存驻留 · 按轮淘汰</text>
+        <text x="270" y="184" text-anchor="middle">持久子集转成消息落库</text>
+        <rect x="170" y="75" width="200" height="40" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="270" y="100" text-anchor="middle" font-weight="bold" fill="var(--ink-strong)">codex · 逐条进日志</text>
+        <path d="M370 55 L410 55" stroke="var(--soft)"/><path d="M410 55 l-8 -4 v8 z" fill="var(--soft)"/>
+        <path d="M370 156 L410 156" stroke="var(--soft)"/><path d="M410 156 l-8 -4 v8 z" fill="var(--soft)"/>
+        <path d="M370 95 L410 95" stroke="var(--soft)"/><path d="M410 95 l-8 -4 v8 z" fill="var(--soft)"/>
+        <rect x="414" y="24" width="190" height="62" rx="10" fill="var(--paper-raised)" stroke="var(--rule-strong)"/>
+        <text x="509" y="46" text-anchor="middle" font-weight="bold" fill="var(--ink-strong)">回放能力</text>
+        <text x="509" y="66" text-anchor="middle">先读历史再尾随</text>
+        <text x="509" y="82" text-anchor="middle" fill="var(--muted)">未知类型跳过不炸</text>
+        <rect x="414" y="126" width="190" height="62" rx="10" fill="var(--paper-raised)" stroke="var(--rule-strong)"/>
+        <text x="509" y="148" text-anchor="middle" font-weight="bold" fill="var(--ink-strong)">冷启动合成</text>
+        <text x="509" y="168" text-anchor="middle">消息反向合成事件</text>
+        <text x="509" y="184" text-anchor="middle" fill="var(--muted)">回放环 512 条补看</text>
+        <rect x="414" y="75" width="190" height="40" rx="10" fill="var(--paper-raised)" stroke="var(--rule-strong)"/>
+        <text x="509" y="100" text-anchor="middle" font-weight="bold" fill="var(--ink-strong)">resume 重建历史</text>
+        <rect x="636" y="24" width="210" height="164" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="741" y="52" text-anchor="middle" font-size="13" font-weight="bold" fill="var(--ink-strong)">olympus</text>
+        <text x="741" y="76" text-anchor="middle">消息束落库（5.6 不变）</text>
+        <text x="741" y="96" text-anchor="middle">事件不整体溯源</text>
+        <text x="741" y="116" text-anchor="middle">审计订阅者订总线</text>
+        <text x="741" y="136" text-anchor="middle">自行落库（接口位）</text>
+        <text x="741" y="164" text-anchor="middle" fill="var(--accent-ink)">全溯源 ← 触发：远程多端</text>
+      </g>
+    </g>
+  </svg>
+  <figcaption><strong>结论：</strong>落盘判据是"谁需要回放"：多端服务需要，单机界面用消息反推就够。　依据：五家的实现（示意）。</figcaption>
+</figure>
+
+<h3 id="sec-7-4-how">各家怎么做</h3>
+<p>三个流派的分歧点其实是一个问题：崩溃后"通知了但没落库"的半秒窗口里发生了什么。</p>
+
+<h4 id="sec-7-4-how-1">流派一：事件溯源 <span class="proj">opencode</span></h4>
+<p>把持久事件当成数据库的另一种表，投影只是它的一个订阅者。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>持久事件带聚合 id、每聚合单调递增序号、schema 版本三件套入库；投影器注册在事件类型上，在事件提交事务内运行；订阅者通知在事务提交<em>之后</em>才发生。持久化默认关闭、按配置打开，同一套总线两种模式。</dd>
+  <dt>为什么</dt>
+  <dd>"投影在事务内、通知在提交后"这个顺序，保证任何订阅者看到的事件必然已经落库——崩溃后不会有"界面显示了但库里没有"的鬼事件，这是事件溯源真正买的东西。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>回放接口支持"先读历史再尾随"：游标每页 512 行，读到当前水位后自动切到实时流。</li>
+      <li>回放遇到本进程不认识的旧类型事件：跳过但推进游标——旧日志不炸新代码。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>总线建在事务与 Effect 抽象上，实现复杂度全队最高；默认不持久化说明作者也知道成本。</dd>
+</dl>
+
+<h4 id="sec-7-4-how-2">流派二：消息为真相，事件瞬态 <span class="proj">ZCode</span> <span class="proj">pi</span> <span class="proj">hermes</span></h4>
+<p>事件是运行时的血液循环，不是档案。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>ZCode 的事件库在内存里，瞬态事件（流式、进度）按轮窗口驻留、被下一轮取代即淘汰；持久子集（轮完成、检查点、回滚）转写成消息与会话字段落 SQLite。pi 只落消息，事件完全不落。hermes 折中：事件不落盘，但界面的 WebSocket 服务给每条事件盖会话级单调序号，进有界回放环——每会话 512 条或 4MiB，进程最多 64 会话，重连客户端用"给我 97 号之后的所有事件"补看。</dd>
+  <dt>为什么</dt>
+  <dd>界面的冷启动恢复只需要消息级的完整（5.7 已定"完整才落盘"），事件级回放是开发者调试需求，不值得为它改存储模型。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>ZCode 的序号计数器只增不减：淘汰事件也不许让序号回退，否则新事件会和旧序号撞车。</li>
+      <li>ZCode 冷回放由消息反向合成事件流——不存事件，但能"演"出事件。</li>
+      <li>hermes 回放环给驱逐留水位标记：客户端发现空洞就走全量重取，不信任带洞的回放。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>"回放一次运行的完整事件流"做不到；调试只能靠日志补（7.19）。</dd>
+</dl>
+
+<h4 id="sec-7-4-how-3">流派三：事件逐条进日志 <span class="proj">codex</span></h4>
+<p>事件和消息同等待遇，统统进会话文件。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>每条事件作为日志条目的一种行类型写进 JSONL 会话文件，行级时间戳与序号由落盘层统一补盖；恢复会话时从文件重放重建历史——消息和事件走同一条重建管线。落盘前有持久化策略开关，个别纯运行时事件被明确标注"只发活、不进存储"。</dd>
+  <dt>为什么</dt>
+  <dd>append-only 的 JSONL 是最不容易写坏的存储：崩溃最多丢最后一行，不会出现库结构损坏；恢复逻辑只有一条路径。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>"只发活不落盘"的白名单是显式维护的——对齐错误告警这类纯内存信号不污染会话文件。</li>
+      <li>同一份 JSONL 兼作评测回放素材：录制即数据集。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>会话文件体积与写入放大：流式 delta 全落盘的会话，文件是消息体积的数倍。</dd>
+</dl>
+
+<h3 id="sec-7-4-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>全溯源（opencode）</th><th>瞬态+子集（ZCode/pi）</th><th>逐条落盘（codex）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>崩溃一致性</td><td><span class="hl">事件级最强</span></td><td>消息级</td><td>消息级</td></tr>
+    <tr><td>多端追赶</td><td><span class="hl">原生支持</span></td><td>靠快照重读</td><td>重读文件</td></tr>
+    <tr><td>存储体积</td><td>大（可关）</td><td><span class="hl">最小</span></td><td>大</td></tr>
+    <tr><td>实现复杂度</td><td>最高，事务化总线</td><td><span class="hl">低</span></td><td>低</td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表看最后一行：事件溯源的实现复杂度是为"未来多端与精确回放"付的预付成本。单机单会话阶段，这笔钱买不来任何当下体验。</p>
+
+<aside class="insight" id="sec-7-4-decision">
+  <p class="insight-label">◆ olympus 决策 · 改造后采用</p>
+  <p><strong>结论：</strong>维持 5.6 的"消息束为唯一真相"，事件不整体溯源；需要事件级回放的场景由审计订阅者订总线自行落库（7.1 接口位的第一批消费者）。第5章悬案收口：第一版直接写行，事件溯源的重新评估触发条件=远程多端访问需求出现，与 5.5 快照/续传双模同一触发。</p>
+  <p><strong>参考：</strong></p>
+  <ul>
+    <li>溯源形态：opencode 的"投影在事务内、通知在提交后"顺序——届时整体照抄。</li>
+    <li>瞬态治理：ZCode 的按轮淘汰与"序号只增不减"。</li>
+    <li>回放补偿：hermes 的有界回放环加水位标记。</li>
+  </ul>
+  <p><strong>为什么：</strong>olympus 一期是本地单用户，冷启动恢复走消息束已够（5.7 已定）；事件落库的真实消费者是审计，而审计用订阅者形态实现，不绑架存储模型。</p>
+  <p><strong>改了什么：</strong>比 opencode 少一层事务化总线，比 codex 少一份数倍的会话文件；多出的只有一个审计落库订阅者。</p>
+  <p><strong>触发条件：</strong>多端同时看一场会话、且要求增量追赶时，按 opencode 形态上事件溯源。</p>
+  <p><strong>落点：</strong><code>internal/store/</code>（沿用 5.6）+ <code>internal/agent/audit.go</code>（接口位）。</p>
+</aside>
+
+<div class="recap" id="sec-7-4-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>落盘三派：全溯源、瞬态加持久子集、逐条进日志，判据是"谁需要事件级回放"。</li>
+    <li>事件溯源买的是崩溃一致性与多端追赶，提交顺序（落库→投影→通知）是关键一手。</li>
+    <li>olympus 消息束为真相不变，审计落库走订阅者，全溯源与远程多端同批触发。</li>
+  </ol>
+  <p class="next">下一节：落盘意味着事件会活很多年——旧文件里的旧事件还要能读，类型清单怎么演进才不砸自己。</p>
+</div>
+</article>
+<nav class="pager" aria-label="翻页"><a class="pager-card is-prev" href="07-3-schema.html"><span class="dir">上一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span><span class="name">7.3 · 事件怎么定义和分级</span></a><a class="pager-card is-next" href="07-5-evolution.html"><span class="dir">下一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="name">7.5 · 事件类型怎么演进</span></a></nav>
+<p class="pager-hint">也可以用键盘 ← → 翻页</p>
+</main>
+<aside class="page-toc" aria-label="本页目录">
+  <p class="page-toc-title">本页目录</p>
+  <ol>
+    <li class="lv3"><a href="#sec-7-4-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-4-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-4-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-4-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-4-how-1">流派一：事件溯源</a></li>
+    <li class="lv4"><a href="#sec-7-4-how-2">流派二：消息为真相，事件瞬态</a></li>
+    <li class="lv4"><a href="#sec-7-4-how-3">流派三：事件逐条进日志</a></li>
+    <li class="lv3"><a href="#sec-7-4-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-4-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-4-recap">本节小结</a></li>
+  </ol>
+  <button type="button" class="to-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>回到顶部</button>
+</aside>
+</div>
+<footer class="footer"><span>Agent 内核拆解 · 源码学习笔记</span><span>数据快照 2026-12-19 · 基于本地克隆仓库实测</span><span>快捷键：<kbd>/</kbd> 搜索 · <kbd>←</kbd> <kbd>→</kbd> 翻页</span></footer>
+<button type="button" class="backtop" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</body>
+</html>

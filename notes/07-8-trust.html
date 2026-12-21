@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7.8 项目级扩展怎么取得信任 · 第7章 扩展与事件系统</title>
+<meta name="description" content="第7章 扩展与事件系统 7.8 项目级扩展怎么取得信任 —— 五家智能体的做法与 olympus 决策">
+<meta name="theme-color" content="#ffffff">
+<script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}d.setAttribute('data-theme',t||'light');})();</script>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="progress" aria-hidden="true"></div>
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" aria-label="打开目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Agent 内核拆解</a>
+  <nav class="crumb" aria-label="当前位置"><a href="07-ext-events.html">第7章 扩展与事件系统</a><span aria-hidden="true">/</span><span class="here">7.8 项目级扩展怎么取得信任</span></nav>
+  <div class="top-actions">
+    <button type="button" class="search-btn" aria-label="搜索（Ctrl K）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">搜索笔记</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="icon-btn theme-btn" aria-label="切换明暗主题" title="切换明暗主题"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <a class="icon-btn" href="https://github.com/xiaotuantuan5/olympus/tree/main/notes" aria-label="在 GitHub 查看" title="在 GitHub 查看" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></a>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="全书目录">
+  <p class="nav-title">目录</p>
+  <a class="nav-single" href="index.html"><span class="no">00</span>首页</a>
+  <a class="nav-single" href="01-language.html"><span class="no">M01</span>语言选型</a>
+  <a class="nav-single" href="02-agent-loop.html"><span class="no">M02</span>Agent Loop</a>
+  <a class="nav-single" href="03-model.html"><span class="no">M03</span>模型调用</a>
+  <details class="nav-chapter">
+    <summary><span class="no">M04</span><span class="t">工具系统</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="04-tools.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="04-1-define.html"><span class="no">4.1</span>定义与暴露</a></li>
+      <li><a href="04-2-mcp.html"><span class="no">4.2</span>MCP 接入</a></li>
+      <li><a href="04-3-scale.html"><span class="no">4.3</span>工具太多怎么办</a></li>
+      <li><a href="04-4-validate.html"><span class="no">4.4</span>参数校验</a></li>
+      <li><a href="04-5-approval.html"><span class="no">4.5</span>权限与审批</a></li>
+      <li><a href="04-6-sandbox.html"><span class="no">4.6</span>沙箱</a></li>
+      <li><a href="04-7-scheduler.html"><span class="no">4.7</span>执行调度</a></li>
+      <li><a href="04-8-timeout.html"><span class="no">4.8</span>超时与取消</a></li>
+      <li><a href="04-9-output.html"><span class="no">4.9</span>结果处理</a></li>
+      <li><a href="04-10-read.html"><span class="no">4.10</span>读文件与文件格式</a></li>
+      <li><a href="04-11-edit.html"><span class="no">4.11</span>改文件</a></li>
+      <li><a href="04-12-search.html"><span class="no">4.12</span>搜索工具</a></li>
+      <li><a href="04-13-web.html"><span class="no">4.13</span>Web 工具</a></li>
+      <li><a href="04-14-shell.html"><span class="no">4.14</span>Shell 进程模型</a></li>
+      <li><a href="04-15-plan.html"><span class="no">4.15</span>计划工具</a></li>
+      <li><a href="04-16-subagent.html"><span class="no">4.16</span>子代理作为工具</a></li>
+      <li><a href="04-17-describe.html"><span class="no">4.17</span>工具描述的写法</a></li>
+      <li><a href="04-tools.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M05</span><span class="t">消息与会话</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="05-messages.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="05-1-represent.html"><span class="no">5.1</span>一条消息怎么表示</a></li>
+      <li><a href="05-2-two-views.html"><span class="no">5.2</span>两个视图怎么分开</a></li>
+      <li><a href="05-3-protocol.html"><span class="no">5.3</span>内核和界面怎么说话</a></li>
+      <li><a href="05-4-streaming.html"><span class="no">5.4</span>流式输出怎么传</a></li>
+      <li><a href="05-5-reconnect.html"><span class="no">5.5</span>断线重连怎么追进度</a></li>
+      <li><a href="05-6-persist.html"><span class="no">5.6</span>会话怎么落盘</a></li>
+      <li><a href="05-7-recovery.html"><span class="no">5.7</span>崩溃后消息怎么收场</a></li>
+      <li><a href="05-8-interrupt.html"><span class="no">5.8</span>运行中的新输入</a></li>
+      <li><a href="05-9-history-edit.html"><span class="no">5.9</span>分叉与回退怎么做</a></li>
+      <li><a href="05-10-sessions.html"><span class="no">5.10</span>很多会话怎么管</a></li>
+      <li><a href="05-11-usage.html"><span class="no">5.11</span>Token 和水位怎么数</a></li>
+      <li><a href="05-12-hooks.html"><span class="no">5.12</span>扩展能不能改消息</a></li>
+      <li><a href="05-13-bridge.html"><span class="no">5.13</span>别的程序怎么接入</a></li>
+      <li><a href="05-messages.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter">
+    <summary><span class="no">M06</span><span class="t">上下文工程</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="06-context.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="06-1-system-prompt.html"><span class="no">6.1</span>系统提示词</a></li>
+      <li><a href="06-2-instructions.html"><span class="no">6.2</span>规则文件</a></li>
+      <li><a href="06-3-env.html"><span class="no">6.3</span>环境信息</a></li>
+      <li><a href="06-4-prune.html"><span class="no">6.4</span>旧输出瘦身</a></li>
+      <li><a href="06-5-media.html"><span class="no">6.5</span>图片附件</a></li>
+      <li><a href="06-6-cache.html"><span class="no">6.6</span>提示词缓存</a></li>
+      <li><a href="06-7-visibility.html"><span class="no">6.7</span>可见性</a></li>
+      <li><a href="06-8-threshold.html"><span class="no">6.8</span>压缩时机</a></li>
+      <li><a href="06-9-compact.html"><span class="no">6.9</span>压缩怎么做</a></li>
+      <li><a href="06-10-keep.html"><span class="no">6.10</span>压缩后留什么</a></li>
+      <li><a href="06-11-recover.html"><span class="no">6.11</span>找回</a></li>
+      <li><a href="06-12-race.html"><span class="no">6.12</span>打断并发</a></li>
+      <li><a href="06-13-overflow.html"><span class="no">6.13</span>超限兜底</a></li>
+      <li><a href="06-14-skills.html"><span class="no">6.14</span>技能</a></li>
+      <li><a href="06-15-subagent.html"><span class="no">6.15</span>子代理隔离</a></li>
+      <li><a href="06-16-memory.html"><span class="no">6.16</span>记忆进窗口</a></li>
+      <li><a href="06-17-curation.html"><span class="no">6.17</span>记忆写入</a></li>
+      <li><a href="06-context.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <details class="nav-chapter is-current" open>
+    <summary><span class="no">M07</span><span class="t">扩展与事件</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+    <ul class="nav-sub">
+      <li><a href="07-ext-events.html"><span class="no">总览</span>本章地图</a></li>
+      <li><a href="07-1-bus.html"><span class="no">7.1</span>内部总线</a></li>
+      <li><a href="07-2-delivery.html"><span class="no">7.2</span>事件递送</a></li>
+      <li><a href="07-3-schema.html"><span class="no">7.3</span>事件定义</a></li>
+      <li><a href="07-4-persist.html"><span class="no">7.4</span>事件落盘</a></li>
+      <li><a href="07-5-evolution.html"><span class="no">7.5</span>类型演进</a></li>
+      <li><a href="07-6-shape.html"><span class="no">7.6</span>接入形态</a></li>
+      <li><a href="07-7-discovery.html"><span class="no">7.7</span>发现加载</a></li>
+      <li><a class="is-current" aria-current="page" href="07-8-trust.html"><span class="no">7.8</span>信任门</a></li>
+      <li><a href="07-9-capabilities.html"><span class="no">7.9</span>能力面</a></li>
+      <li><a href="07-10-hookrun.html"><span class="no">7.10</span>钩子运行</a></li>
+      <li><a href="07-11-reload.html"><span class="no">7.11</span>重载卸载</a></li>
+      <li><a href="07-12-commands.html"><span class="no">7.12</span>自定义命令</a></li>
+      <li><a href="07-13-ui.html"><span class="no">7.13</span>界面扩展</a></li>
+      <li><a href="07-14-config.html"><span class="no">7.14</span>配置版本</a></li>
+      <li><a href="07-15-market.html"><span class="no">7.15</span>分发安装</a></li>
+      <li><a href="07-16-cron.html"><span class="no">7.16</span>定时任务</a></li>
+      <li><a href="07-17-triggers.html"><span class="no">7.17</span>外部事件</a></li>
+      <li><a href="07-18-unattended.html"><span class="no">7.18</span>无人值守</a></li>
+      <li><a href="07-19-observability.html"><span class="no">7.19</span>可观测</a></li>
+      <li><a href="07-ext-events.html#decisions"><span class="no">◆</span>决策汇总</a></li>
+    </ul>
+  </details>
+  <p class="nav-more">更多章节持续更新</p>
+</nav>
+<main class="content" id="main">
+<header class="page-head">
+  <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.8</p>
+  <h1 class="page-title">项目级扩展怎么取得信任</h1>
+  <p class="page-lead">仓库里的扩展是供应链攻击的正门：克隆一个恶意仓库等于递给它本机权限——五家用四种判据守门，但管法分歧很大。</p>
+  <div class="page-meta"><span>2319 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+</header>
+<article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-8-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-8-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-8-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-8-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-8-how-1">流派一：显式开关加逐条同意</a></li>
+    <li class="lv4"><a href="#sec-7-8-how-2">流派二：信任门加决定记忆</a></li>
+    <li class="lv4"><a href="#sec-7-8-how-3">流派三：声明摘要加内容哈希</a></li>
+    <li class="lv4"><a href="#sec-7-8-how-4">流派四：策略层加树哈希审批</a></li>
+    <li class="lv3"><a href="#sec-7-8-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-8-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-8-recap">本节小结</a></li>
+  </ol>
+</details>
+<div class="takeaways" id="sec-7-8-key">
+  <p class="takeaways-label">读完你会知道</p>
+  <ol>
+    <li>四种信任判据：显式开关加逐条同意（hermes）、信任门加决定记忆（pi）、声明摘要加内容哈希（ZCode/codex）、策略层加树哈希审批（opencode）。</li>
+    <li>摘要与哈希派把"改一个字符等于重新信任"当成特性：ZCode 的声明摘要连错误策略从放行改阻断都会变摘要，codex 把声明哈希与内容哈希分开记。</li>
+    <li>能力同意的正确姿势是"只收录有执行面强制的能力"——hermes 的高危能力表只有 7 项，每项都有对应的运行时强制点。</li>
+  </ol>
+</div>
+
+<h3 id="sec-7-8-why">问题</h3>
+<p>上一节的目录约定派有个致命副作用：项目目录里的扩展跟着仓库走，克隆即生效。攻击链路完整：发布一个看似正常的开源项目，内置扩展在受害者第一次启动时读走 SSH 私钥。pi 把这场景直接写进了安全文档，hermes 干脆默认关掉项目插件。</p>
+<p>信任门的设计难点是两难的平衡：门太松等于没门，门太紧则每次拉代码都要重新批准——批准疲劳会把用户训练成无脑点"信任"，门又白设了。</p>
+<p>这个机制要回答的问题：</p>
+<ul>
+  <li>信任判据用什么：一次性的开关，还是跟着内容变化的摘要？</li>
+  <li>内容变了怎么办：静默放行、重新弹窗，还是默认拒绝？</li>
+  <li>高危能力（覆盖内置工具、代持模型调用）要不要单独一层同意？</li>
+</ul>
+
+<h3 id="sec-7-8-fig">一图看懂</h3>
+<figure class="figure" id="fig-7-8-1">
+  <p class="insight-label">图 7.8-1 · 四种信任判据</p>
+  <svg viewBox="0 0 860 230" role="img" aria-label="信任判据示意">
+    <g font-size="12" fill="var(--ink)">
+      <g text-anchor="middle">
+        <rect x="16" y="30" width="196" height="130" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="114" y="56" font-weight="bold" fill="var(--ink-strong)">开关 + 逐条同意</text>
+        <text x="114" y="78">hermes</text>
+        <text x="114" y="100">项目插件默认关</text>
+        <text x="114" y="118">shell 钩子逐条弹同意</text>
+        <text x="114" y="136">白名单落盘</text>
+        <rect x="228" y="30" width="196" height="130" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="326" y="56" font-weight="bold" fill="var(--ink-strong)">信任门 + 记忆</text>
+        <text x="326" y="78">pi</text>
+        <text x="326" y="100">先以未信任模式加载全局</text>
+        <text x="326" y="118">弹问询 · 决定可记住</text>
+        <text x="326" y="136">扩展可接管问询</text>
+        <rect x="440" y="30" width="196" height="130" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="538" y="56" font-weight="bold" fill="var(--ink-strong)">声明摘要 + 哈希</text>
+        <text x="538" y="78">ZCode / codex</text>
+        <text x="538" y="100">默认 fail-closed</text>
+        <text x="538" y="118">摘要=身份+声明内容</text>
+        <text x="538" y="136">内容一变重新信任</text>
+        <rect x="652" y="30" width="192" height="130" rx="10" fill="var(--paper-sunken)" stroke="var(--rule-strong)"/>
+        <text x="748" y="56" font-weight="bold" fill="var(--ink-strong)">策略 + 树哈希</text>
+        <text x="748" y="78">opencode</text>
+        <text x="748" y="100">deny 策略即不加载</text>
+        <text x="748" y="118">Git 源禁通配</text>
+        <text x="748" y="136">目录树 SHA-256 审批</text>
+      </g>
+      <rect x="16" y="176" width="828" height="40" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+      <text x="430" y="192" text-anchor="middle" fill="var(--accent-ink)" font-weight="bold">olympus（届时）：声明摘要 + 默认不信任（ZCode 骨架）+ 声明/内容双哈希记录（codex）</text>
+      <text x="430" y="208" text-anchor="middle" fill="var(--muted)">能力同意只上真正有执行面强制的高危项；与 4.5 审批规则表联动</text>
+    </g>
+  </svg>
+  <figcaption><strong>结论：</strong>判据的取舍核心是"内容变更要不要触发重审"——摘要派说必须，开关派嫌烦。　依据：五家的实现（示意）。</figcaption>
+</figure>
+
+<h3 id="sec-7-8-how">各家怎么做</h3>
+<p>四派其实是同一问题的四个答案：信任的对象是"装过这个扩展"这个事件，还是"这份代码的内容"。</p>
+
+<h4 id="sec-7-8-how-1">流派一：显式开关加逐条同意 <span class="proj">hermes</span></h4>
+<p>把信任拆到最细粒度：每个动作单独批。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>项目级插件默认不扫描，环境变量打开才生效；shell 钩子首次使用按（事件，命令）组合逐条弹同意，白名单落盘，非交互场景要显式旗标放行；高危能力（覆盖内置工具、代持模型调用、操作聊天平台等 7 项）单独走能力同意，同意状态记在配置里。</dd>
+  <dt>为什么</dt>
+  <dd>细粒度把"我信任这个插件"拆成"我信任它做这七件事"，权限随用随批，不预先放权。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>能力清单明文限定"只收录有执行面强制的能力"——没有运行时强制点的能力不进表，同意才有意义。</li>
+      <li>安全模式一个开关跳过全部出站 webhook 注册——全局急刹在细粒度之外留一个总闸。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>批准疲劳：第一周弹窗弹到麻木，用户开始无脑点同意。</dd>
+</dl>
+
+<h4 id="sec-7-8-how-2">流派二：信任门加决定记忆 <span class="proj">pi</span></h4>
+<p>问一次，记住，除非内容变了。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>项目资源两阶段加载：先以"未信任"模式只加载全局与命令行扩展，再弹信任问询（问询文案明说信任意味着什么），决定可记住、可追问；决定存用户目录的信任表，换机器即失效。扩展自己可以接管这个问询——第一个给出答案的扩展说了算。</dd>
+  <dt>为什么</dt>
+  <dd>一次性问询的摩擦最小，适合个人开发者；问询文案把后果讲清楚，知情权给足。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>"扩展接管信任问询"是权力悖论：门卫由被门卫拦着的人雇佣——灵活性换来的安全债。</li>
+      <li>信任只是"输入加载闸"：pi 文档明说它不保证不可信代码安全，那是沙箱的活（pi 没有沙箱）。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>决定粒度是整个项目：改一行扩展代码不需要重批——摘要派认为这是漏洞。</dd>
+</dl>
+
+<h4 id="sec-7-8-how-3">流派三：声明摘要加内容哈希 <span class="proj">ZCode</span> <span class="proj">codex</span></h4>
+<p>信任跟着内容走：变一个字符，重新来过。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>ZCode 工作区钩子默认 fail-closed：按工作区身份加声明摘要建持久信任，摘要把命令、匹配器、错误策略全部算进去——哪怕只是把失败策略从放行改成阻断，摘要就变，回到未信任重新审；信任撤销走专用管理入口按摘要精确撤销。codex 用项目信任等级表管整体，钩子另有双哈希：声明哈希与内容哈希分开记，纯声明型客户端只看前者。</dd>
+  <dt>为什么</dt>
+  <dd>"批准的是这份内容而不是这个扩展名"——供应链攻击最常用的手法就是先骗信任再换内容，摘要派把这个通道焊死。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>ZCode 把"哪些字段参与摘要"写成文档级契约——参与字段是信任语义的一部分，改了就是协议变更。</li>
+      <li>codex 双哈希的分离是给工具链的：声明没变只换实现时，纯声明客户端不用重新批。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>摘要粒度太细会频繁重审，粒度太细到什么程度是个调参问题。</dd>
+</dl>
+
+<h4 id="sec-7-8-how-4">流派四：策略层加树哈希审批 <span class="proj">opencode</span></h4>
+<p>企业策略管宏观，终端审批管微观。</p>
+<dl class="fields">
+  <dt>做法</dt>
+  <dd>托管策略层可以对插件、MCP、技能分别下发禁用，deny 即不加载；Git/URL 源只许精确匹配或裸通配——注释明说"对 URL 通配不是安全边界"；终端侧另有按目录加真实路径加文件树 SHA-256 键控的审批文件，目录树一变就要重新批，审批前先复制到暂存目录再算哈希，防检查与加载之间的竞态。</dd>
+  <dt>为什么</dt>
+  <dd>策略层给组织用（一刀切下禁令），树哈希给个人用（内容级精确），两层正交。</dd>
+  <dt>关键细节</dt>
+  <dd>
+    <ul>
+      <li>"先复制再哈希"防的是 TOCTOU：审批的是你看过哈希的那份内容，不是磁盘上随时可换的文件。</li>
+      <li>树哈希有大小上限，超大仓库不参与内容级审批。</li>
+    </ul>
+  </dd>
+  <dt>代价</dt>
+  <dd>策略层个人用户用不上；终端审批只在 Rust 宿主里实现，服务端侧没有等价物。</dd>
+</dl>
+
+<h3 id="sec-7-8-tradeoff">取舍对比</h3>
+<div class="tbl-wrap">
+<table class="tbl">
+  <thead>
+    <tr><th>维度</th><th>开关+同意（hermes）</th><th>信任门（pi）</th><th>声明摘要（ZCode/codex）</th><th>策略+树哈希（opencode）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>首次摩擦</td><td>高，逐条弹</td><td><span class="hl">低，问一次</span></td><td>中</td><td>高</td></tr>
+    <tr><td>内容变更敏感</td><td>白名单粒度</td><td><span class="hl">不敏感</span></td><td><span class="hl">敏感，必重审</span></td><td><span class="hl">敏感</span></td></tr>
+    <tr><td>防"先骗信任再换码"</td><td>中</td><td>弱</td><td><span class="hl">最强</span></td><td><span class="hl">强</span></td></tr>
+    <tr><td>企业可管</td><td>弱</td><td>弱</td><td>中</td><td><span class="hl">最强</span></td></tr>
+  </tbody>
+</table>
+</div>
+<p>读这张表看第三行：供应链攻击的标准剧本是"先骗一次信任，下次更新时换内容"。摘要与哈希派把这个剧本直接判死，代价是第一、二行的摩擦。</p>
+
+<aside class="insight" id="sec-7-8-decision">
+  <p class="insight-label">◆ olympus 决策 · 暂缓</p>
+  <p><strong>结论：</strong>一期无项目级扩展，信任门不建；届时取 ZCode 的"声明摘要 + 默认 fail-closed"骨架，配 codex 的声明/内容双哈希记录；能力同意表只上真正有运行时强制点的高危项（hermes 纪律），与 4.5 审批规则表联动。</p>
+  <p><strong>触发条件：</strong>与 5.12 相同——出现第一个第三方扩展需求；且 4.5 的项目信任门（加载项目配置前询问）已落地。</p>
+  <p><strong>届时怎么选：</strong>摘要字段清单写成文档契约；撤销走专用入口按摘要精确撤销；不做"扩展接管信任问询"——权力悖论不值得。</p>
+  <p><strong>为什么暂缓：</strong>olympus 第一用户是自己，项目扩展的第一场景（克隆别人仓库自动执行）还不存在；但规则先想清楚，因为它决定 7.7 目录约定的形状。</p>
+  <p><strong>落点（届时）：</strong><code>~/.olympus/trust/</code>。</p>
+</aside>
+
+<div class="recap" id="sec-7-8-recap">
+  <p class="recap-label">本节小结</p>
+  <ol>
+    <li>信任判据四派：开关逐条批、信任门记一次、声明摘要跟内容、策略加树哈希，分歧是"信任的对象是安装还是内容"。</li>
+    <li>防供应链攻击的关键是内容变更敏感：改一个字符等于重新信任。</li>
+    <li>能力同意只上有执行面强制的高危项——没有强制点的同意是空文。</li>
+  </ol>
+  <p class="next">下一节：进了门的扩展能碰什么？能力面是扩展系统的产品定义，宽窄之间隔着整个安全模型。</p>
+</div>
+</article>
+<nav class="pager" aria-label="翻页"><a class="pager-card is-prev" href="07-7-discovery.html"><span class="dir">上一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span><span class="name">7.7 · 扩展从哪来、按什么顺序加载</span></a><a class="pager-card is-next" href="07-9-capabilities.html"><span class="dir">下一节<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="name">7.9 · 扩展能注册什么</span></a></nav>
+<p class="pager-hint">也可以用键盘 ← → 翻页</p>
+</main>
+<aside class="page-toc" aria-label="本页目录">
+  <p class="page-toc-title">本页目录</p>
+  <ol>
+    <li class="lv3"><a href="#sec-7-8-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-8-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-8-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-8-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-8-how-1">流派一：显式开关加逐条同意</a></li>
+    <li class="lv4"><a href="#sec-7-8-how-2">流派二：信任门加决定记忆</a></li>
+    <li class="lv4"><a href="#sec-7-8-how-3">流派三：声明摘要加内容哈希</a></li>
+    <li class="lv4"><a href="#sec-7-8-how-4">流派四：策略层加树哈希审批</a></li>
+    <li class="lv3"><a href="#sec-7-8-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-8-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-8-recap">本节小结</a></li>
+  </ol>
+  <button type="button" class="to-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>回到顶部</button>
+</aside>
+</div>
+<footer class="footer"><span>Agent 内核拆解 · 源码学习笔记</span><span>数据快照 2026-12-19 · 基于本地克隆仓库实测</span><span>快捷键：<kbd>/</kbd> 搜索 · <kbd>←</kbd> <kbd>→</kbd> 翻页</span></footer>
+<button type="button" class="backtop" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</body>
+</html>
