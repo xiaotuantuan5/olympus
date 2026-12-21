@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-root="">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>术语表 · Agent 内核拆解</title>
+<meta name="description" content="全书反复出现的术语：循环与模型、上下文、工具与审批、会话与事件、扩展与运维。">
+<meta name="theme-color" content="#ffffff">
+<script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('agent-notes-theme')}catch(e){}d.setAttribute('data-theme',t||'light');})();</script>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="progress" aria-hidden="true"></div>
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" aria-label="打开目录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Agent 内核拆解</a>
+  
+  <div class="top-actions">
+    <button type="button" class="search-btn" aria-label="搜索（Ctrl K）"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="label">搜索笔记</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="icon-btn theme-btn" aria-label="切换明暗主题" title="切换明暗主题"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <a class="icon-btn" href="https://github.com/xiaotuantuan5/olympus/tree/main/notes" aria-label="在 GitHub 查看" title="在 GitHub 查看" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg></a>
+  </div>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="全书目录">
+  <p class="nav-title">目录</p>
+  <a class="nav-single" href="index.html"><span class="no">00</span>首页</a>
+  <a class="nav-single" href="projects.html"><span class="no">—</span>五家速览</a>
+  <a class="nav-single is-current" href="glossary.html"><span class="no">—</span>术语表</a>
+  <a class="nav-single" href="01-language.html"><span class="no">M01</span>语言选型</a>
+  <a class="nav-single" href="02-agent-loop.html"><span class="no">M02</span>Agent Loop</a>
+  <a class="nav-single" href="03-model.html"><span class="no">M03</span>模型调用</a>
+  <a class="nav-single" href="04-tools.html"><span class="no">M04</span>工具系统</a>
+  <a class="nav-single" href="05-messages.html"><span class="no">M05</span>消息与会话</a>
+  <a class="nav-single" href="06-context.html"><span class="no">M06</span>上下文工程</a>
+  <a class="nav-single" href="07-ext-events.html"><span class="no">M07</span>扩展与事件系统</a>
+  <p class="nav-more">更多章节持续更新</p>
+</nav>
+<main class="content" id="main">
+<header class="page-head">
+  <p class="eyebrow">总览 · 术语表</p>
+  <h1 class="page-title">术语表</h1>
+  <p class="page-lead">全书反复用到的词。读到不熟的词时，先查这里。每个词的完整讨论在它首次出现的小章里。</p>
+  <div class="page-meta"><span>1274 字</span><span>阅读约 3 分钟</span><span>数据快照 2026-12-21</span></div>
+</header>
+<article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#loop">循环与模型</a></li>
+    <li class="lv3"><a href="#context">上下文</a></li>
+    <li class="lv3"><a href="#tools">工具与审批</a></li>
+    <li class="lv3"><a href="#session">会话与事件</a></li>
+    <li class="lv3"><a href="#ext">扩展与运维</a></li>
+  </ol>
+</details>
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#loop">循环与模型</a></li>
+    <li class="lv3"><a href="#context">上下文</a></li>
+    <li class="lv3"><a href="#tools">工具与审批</a></li>
+    <li class="lv3"><a href="#session">会话与事件</a></li>
+    <li class="lv3"><a href="#ext">扩展与运维</a></li>
+  </ol>
+</details>
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#loop">循环与模型</a></li>
+    <li class="lv3"><a href="#context">上下文</a></li>
+    <li class="lv3"><a href="#tools">工具与审批</a></li>
+    <li class="lv3"><a href="#session">会话与事件</a></li>
+    <li class="lv3"><a href="#ext">扩展与运维</a></li>
+  </ol>
+</details>
+<header class="page-head">
+  <p class="eyebrow">总览 · 术语表</p>
+  <h1 class="page-title">术语表</h1>
+  <p class="page-lead">全书反复用到的词。读到不熟的词时，先查这里。每个词的完整讨论在它首次出现的小章里。</p>
+  <div class="page-meta"><span>1274 字</span><span>阅读约 3 分钟</span><span>数据快照 2026-12-21</span></div>
+</header>
+
+<h2 id="loop">循环与模型</h2>
+<div class="tbl-wrap"><table class="tbl">
+<thead><tr><th>术语</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td>智能体循环（agent loop）</td><td>模型输出、工具执行、结果回填反复进行，直到模型不再调用工具为止的那个循环。</td></tr>
+<tr><td>provider（模型提供方）</td><td>提供模型接口的厂商或服务，例如 OpenAI、Anthropic。同一个接口形状可以对接多个 provider。</td></tr>
+<tr><td>窗口（context window）</td><td>模型一次能处理的 token 上限。输入和输出共用这一上限。</td></tr>
+<tr><td>输出预留</td><td>窗口里为模型回答留出的空间。输入不能把它占满，否则模型无法输出。</td></tr>
+<tr><td>token</td><td>模型处理文本的基本单位，大约是一个英文词或若干个汉字的一部分。计费与计量都按它算。</td></tr>
+<tr><td>缓存断点（cache breakpoint）</td><td>提示词缓存里的标记，告诉服务端前缀到哪里为止可以复用。前缀一变，断点之后的缓存全部失效。</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="context">上下文</h2>
+<div class="tbl-wrap"><table class="tbl">
+<thead><tr><th>术语</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td>压缩（compaction）</td><td>把较早的历史替换成一段摘要，以释放窗口空间。</td></tr>
+<tr><td>水位</td><td>当前已用窗口占上限的比例。水位用于决定何时提醒用户，或何时触发压缩。</td></tr>
+<tr><td>渐进披露（progressive disclosure）</td><td>先只把技能的名字和描述放进窗口，正文等需要时再加载。</td></tr>
+<tr><td>投影（projection）</td><td>从同一份底层记录生成的不同视图。发给模型的裁剪版和界面展示的完整版，都是投影。</td></tr>
+<tr><td>子代理</td><td>由父代理派生、在独立上下文里运行的代理。它只把结果返回给父代理，过程留在自己的上下文中。</td></tr>
+<tr><td>记忆</td><td>跨会话保存的信息。之后的会话会把其中相关的部分召回进窗口。</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="tools">工具与审批</h2>
+<div class="tbl-wrap"><table class="tbl">
+<thead><tr><th>术语</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td>审批（approval）</td><td>工具执行前，由规则或用户决定放行、拒绝还是询问的环节。</td></tr>
+<tr><td>挂起与恢复</td><td>流程等待用户答复时暂停，答复到达后从原位置继续。审批常用这种方式实现。</td></tr>
+<tr><td>沙箱</td><td>限制进程能读写哪些路径、能连接哪些网络地址的隔离层。</td></tr>
+<tr><td>信任门</td><td>首次进入项目目录时询问是否信任。信任之后，工具才能直接执行。</td></tr>
+<tr><td>执行调度</td><td>决定一轮中的多个工具调用是并行执行，还是按顺序执行。</td></tr>
+<tr><td>MCP（Model Context Protocol）</td><td>让外部服务向智能体提供工具的一套协议。</td></tr>
+<tr><td>SSRF（服务端请求伪造）</td><td>攻击者借助服务端去访问内网地址的攻击方式。Web 工具需要防范它。</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="session">会话与事件</h2>
+<div class="tbl-wrap"><table class="tbl">
+<thead><tr><th>术语</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td>落盘</td><td>把数据写入磁盘，使进程退出后仍能读回。</td></tr>
+<tr><td>单一事实源（single source of truth）</td><td>权威的那一份数据。其他视图都从它派生，出现不一致时以它为准。</td></tr>
+<tr><td>信封（envelope）</td><td>事件外层的固定字段，如序号、时间戳和类型。事件内容放在信封里面。</td></tr>
+<tr><td>wire 格式</td><td>数据在进程或网络之间传输时的形状。它与内部结构分开定义，便于协议演进。</td></tr>
+<tr><td>SSE（Server-Sent Events）</td><td>服务端向浏览器单向推送事件的 HTTP 机制。</td></tr>
+<tr><td>合批</td><td>把短时间内的多个小增量合并成一次发送，减少请求次数。16ms 合批指每 16 毫秒攒一批发出。</td></tr>
+<tr><td>seq 与 epoch</td><td>seq 是事件的递增序号，epoch 是会话的代次。重连时靠它们判断从哪里续接。</td></tr>
+<tr><td>叶子指针</td><td>树形历史里指向当前所在节点的指针。回退就是把它移回之前的节点，历史本身不删除。</td></tr>
+<tr><td>单飞（single-flight）</td><td>同一时刻只允许一个任务执行。后来的请求排队，或合并到正在执行的那一个上。</td></tr>
+<tr><td>背压</td><td>接收方处理不过来时，让发送方减速或等待，而不是无限堆积。</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="ext">扩展与运维</h2>
+<div class="tbl-wrap"><table class="tbl">
+<thead><tr><th>术语</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td>钩子（hook）</td><td>挂在固定生命周期事件上的回调，例如工具调用前后。</td></tr>
+<tr><td>总线（event bus）</td><td>内核内部传递事件的通道。订阅者可以是界面、日志或扩展。</td></tr>
+<tr><td>定时任务（cron）</td><td>按时间表自动触发的任务。</td></tr>
+<tr><td>无人值守</td><td>没有人在线操作时，智能体自己运行。它需要自己处理询问和失败，无法等人来答复。</td></tr>
+</tbody>
+</table></div>
+</article>
+<nav class="pager" aria-label="翻页"><span class="pager-card is-empty"></span><span class="pager-card is-empty"></span></nav>
+<p class="pager-hint">也可以用键盘 ← → 翻页</p>
+</main>
+<aside class="page-toc" aria-label="本页目录">
+  <p class="page-toc-title">本页目录</p>
+  <ol>
+    <li class="lv3"><a href="#loop">循环与模型</a></li>
+    <li class="lv3"><a href="#context">上下文</a></li>
+    <li class="lv3"><a href="#tools">工具与审批</a></li>
+    <li class="lv3"><a href="#session">会话与事件</a></li>
+    <li class="lv3"><a href="#ext">扩展与运维</a></li>
+  </ol>
+  <button type="button" class="to-top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>回到顶部</button>
+</aside>
+</div>
+<footer class="footer"><span>Agent 内核拆解 · 源码学习笔记</span><span></span><span>快捷键：<kbd>/</kbd> 搜索 · <kbd>←</kbd> <kbd>→</kbd> 翻页</span></footer>
+<button type="button" class="backtop" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</body>
+</html>

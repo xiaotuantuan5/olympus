@@ -34,16 +34,15 @@ def grab(pattern, s, default=''):
 def book_model():
     idx = read('index.html')
     chapters = []
-    for href, num, title, sub, words in re.findall(
-            r'<a class="toc-row" href="([^"]+)">\s*<span class="toc-num">([^<]+)</span>\s*'
-            r'<span class="toc-title">(.*?)<br>\s*<span class="toc-sub">(.*?)</span></span>\s*'
-            r'<span class="toc-meta"[^>]*>([^<]+)</span>', idx, re.S):
-        is_new = 'toc-badge-new' in title
-        full = text_of(re.sub(r'<span class="toc-badge-new">.*?</span>', '', title))
+    # Source of truth for the chapter directory: index.html's <li class="toc-dir-item"> rows.
+    for cls, href, num, title, sub, words in re.findall(
+            r'<li class="toc-dir-item([^"]*)"[^>]*>\s*<a href="([^"]+)">\s*<span class="toc-num">([^<]+)</span>\s*'
+            r'<span class="toc-title">([^<]*)</span>\s*<span class="toc-sub">([^<]*)</span>\s*'
+            r'<span class="toc-meta">([^<]*)</span>', idx, re.S):
         chapters.append({'href': href, 'num': num.strip(), 'no': int(num.strip()[1:]),
-                         'full': full, 'sub': text_of(sub), 'words': words.strip(),
-                         'new': is_new, 'subs': []})
-    more = text_of(grab(r'<div class="index-more">(.*?)</div>', idx))
+                         'full': text_of(title), 'sub': text_of(sub), 'words': words.strip(),
+                         'new': 'is-new' in cls, 'subs': []})
+    more = text_of(grab(r'<p class="toc-more">(.*?)</p>', idx))
 
     files = sorted(f for f in os.listdir(NOTES) if f.endswith('.html'))
     for ch in chapters:
@@ -68,10 +67,9 @@ def parse_page(f):
     p['title'] = text_of(grab(r'<title>(.*?)</title>', r))
     p['desc'] = grab(r'<meta name="description" content="([^"]*)"', r)
     p['eyebrow'] = grab(r'<p class="eyebrow">(.*?)</p>', r)
-    p['h1'] = grab(r'<h1 class="chapter-title">(.*?)</h1>', r)
-    p['sub'] = grab(r'<p class="chapter-sub">(.*?)</p>', r)
-    meta = grab(r'<div class="chapter-meta">(.*?)</div>', r)
-    p['meta'] = [text_of(x) for x in re.findall(r'<span[^>]*>(.*?)</span>\s*(?=<span|$)', meta + '<span', re.S)]
+    p['h1'] = grab(r'<h1 class="page-title">(.*?)</h1>', r)
+    p['sub'] = grab(r'<p class="page-lead">(.*?)</p>', r)
+    meta = grab(r'<div class="page-meta">(.*?)</div>', r)
     p['meta'] = [m for m in (text_of(x) for x in re.split(r'</span>\s*<span[^>]*>', meta)) if m]
     p['body'] = grab(r'<main class="prose">(.*?)</main>', r) or grab(r'<article class="prose">(.*?)</article>', r)
     pager = grab(r'<nav class="pager">(.*?)</nav>', r)
@@ -188,10 +186,17 @@ def topbar(root, crumbs, href, menu=True):
 '''
 
 
+# Standalone pages that are not chapters. They appear in the sidebar right after 首页.
+EXTRA_PAGES = [('projects.html', '五家速览'), ('glossary.html', '术语表')]
+
+
 def sidebar(chapters, more, cur_file, href):
     out = ['<nav class="sidebar" aria-label="全书目录">', '  <p class="nav-title">目录</p>',
            '  <a class="nav-single%s" href="%s"><span class="no">00</span>首页</a>' % (
                ' is-current' if cur_file == 'index.html' else '', href('index.html'))]
+    for f, label in EXTRA_PAGES:
+        out.append('  <a class="nav-single%s" href="%s"><span class="no">—</span>%s</a>' % (
+            ' is-current' if cur_file == f else '', href(f), label))
     for ch in chapters:
         files = [ch['href']] + [s['href'].split('#')[0] for s in ch['subs']]
         is_cur = cur_file in files
@@ -293,76 +298,70 @@ def render_article(p, chapters, more, href, root, preview):
             footer(p) + '</body>\n</html>\n')
 
 
-def render_home(chapters, more, href, root, preview):
+HOME_REPOS = ['openai/codex', 'NousResearch/hermes-agent', 'earendil-works/pi', 'ZCode', 'anomalyco/opencode']
+HOME_FOOTER = ['Agent 内核拆解 · 源码学习笔记', '数据快照 2026-12-18 · 基于本地克隆仓库实测']
+
+
+def home_questions():
+    """Parse the by-question list from index.html: [(question, [(href, label), ...]), ...]."""
     idx = read('index.html')
-    tbody = grab(r'<tbody>(.*?)</tbody>', idx)
+    out = []
+    for q, links in re.findall(r'<li class="qa-item"><span class="qa-q">(.*?)</span><span class="qa-links">(.*?)</span></li>', idx, re.S):
+        out.append((text_of(q), re.findall(r'<a href="([^"]+)">(.*?)</a>', links)))
+    return out
 
-    def tag_row(m):
-        row = m.group(0)
-        dec = grab(r'dec-chip (is-\w+)', row, 'is-other')
-        return row.replace('<tr>', '<tr data-dec="%s">' % dec, 1)
-    tbody = re.sub(r'<tr>.*?</tr>', tag_row, tbody, flags=re.S)
-    tbody = rewrite_links(tbody, href)
-    stats = re.findall(r'<div class="stat"><b>([^<]+)</b><span>([^<]+)</span></div>', idx)
-    repos = re.findall(r'<span class="repo-chip">([^<]+)</span>', idx)
-    total_subs = sum(len([s for s in c['subs'] if s['n'] != '◆']) for c in chapters)
 
-    cards = []
+def render_home(chapters, more, href, root, preview):
+    qa_rows = []
+    for q, links in home_questions():
+        lk = ''.join('<a href="%s">%s</a>' % (href(h), label) for h, label in links)
+        qa_rows.append('<li class="qa-item"><span class="qa-q">%s</span><span class="qa-links">%s</span></li>' % (q, lk))
+
+    dir_rows = []
+    total_subs = 0
     for ch in chapters:
         subs = [s for s in ch['subs'] if s['n'] != '◆']
+        total_subs += len(subs)
         pages = [ch['href']] + [s['href'] for s in subs]
-        title = ch['full'].split('：', 1)[-1]
-        name, _, tagline = title.partition('——')
-        cards.append(
-            '<a class="chapter-card" href="%s" data-pages="%s">%s'
-            '<span class="no">第 %d 章</span><span class="t">%s</span><span class="d">%s</span>'
-            '<span class="m"><span>%s</span><span>%s</span><span class="p"></span></span>'
-            '<span class="bar"><i></i></span></a>' % (
-                href(ch['href']), ','.join(pages), '<span class="badge">NEW</span>' if ch['new'] else '',
-                ch['no'], html.escape(name.strip()), html.escape(tagline.strip() or ch['sub']),
-                ch['words'], ('%d 个小章' % len(subs)) if subs else '单篇'))
-    cards.append('<div class="chapter-card is-placeholder"><span class="t" style="font-size:15px;color:var(--soft)">%s</span></div>' % html.escape(more.replace('···', '').strip()))
+        count = ('%d 个小章' % len(subs)) if subs else '单篇'
+        dir_rows.append(
+            '<li class="toc-dir-item%s" data-pages="%s"><a href="%s">'
+            '<span class="toc-num">%s</span><span class="toc-title">%s</span>'
+            '<span class="toc-sub">%s</span><span class="toc-meta">%s</span>'
+            '<span class="toc-count">%s</span></a>'
+            '<span class="toc-prog"><i></i></span><span class="toc-prog-label"></span></li>' % (
+                ' is-new' if ch['new'] else '', ','.join(pages), href(ch['href']),
+                ch['num'], html.escape(ch['full']), html.escape(ch['sub']), ch['words'], count))
 
     first = href(chapters[0]['href']) if chapters else '#'
-    stat_html = ''.join('<div class="stat"><b>%s</b><span>%s</span></div>' % s for s in stats)
-    chips = ''.join('<span class="proj">%s</span>' % html.escape(r) for r in repos)
+    chips = ''.join('<span class="proj">%s</span>' % html.escape(r) for r in HOME_REPOS)
     return (head('Agent 内核拆解 · 读源码，学架构', '五个主流智能体的源码拆解笔记：每个机制解决什么问题、各家怎么做、olympus 要不要用。', root, preview, home=True) +
             topbar(root, [], href, menu=False) +
             '<main class="home" id="main">\n'
             '<section class="home-hero">\n'
-            '  <div>\n'
-            '    <p class="home-kicker">源码学习笔记 · 持续更新</p>\n'
-            '    <h1 class="home-title">Agent<br><span class="pink">内核拆解</span></h1>\n'
-            '    <p class="home-sub">拆开五个主流智能体的源码，一个机制一个机制地看：它解决什么问题，各家怎么做，代价是什么，olympus 要不要用。</p>\n'
-            '    <div class="home-actions"><a class="btn btn-primary" href="%s">从第 1 章开始</a><button type="button" class="btn search-btn" style="min-width:0">%s搜索笔记</button></div>\n'
-            '    <div class="repo-row">%s</div>\n'
-            '  </div>\n'
-            '  <aside class="hero-panel">\n'
-            '    <div class="hero-panel-top"><div class="t">怎么读这套笔记</div>'
-            '<div class="d">每个小章都按同一个顺序写：读完你会知道 → 问题 → 一图看懂 → 各家流派 → 取舍对比 → olympus 决策 → 本节小结。从头读到尾即可，不需要打开源码。</div></div>\n'
-            '    <div class="stats">%s</div>\n'
-            '  </aside>\n'
+            '  <p class="home-kicker">源码学习笔记 · 持续更新</p>\n'
+            '  <h1 class="home-title">Agent<br><span class="pink">内核拆解</span></h1>\n'
+            '  <p class="home-sub">拆开五个主流智能体的源码，一个机制一个机制地看：它解决什么问题，各家怎么做，代价是什么，olympus 要不要用。</p>\n'
+            '  <p class="home-how">每个小章都按同一个顺序写：读完你会知道、问题、一图看懂、各家怎么做、取舍对比、olympus 决策、本节小结。从头读到尾即可，不需要打开源码。</p>\n'
+            '  <div class="home-actions"><a class="btn btn-primary" href="%s">从第 1 章开始</a>'
+            '<a class="btn" href="projects.html">五家速览</a>'
+            '<a class="btn" href="glossary.html">术语表</a>'
+            '<button type="button" class="btn search-btn" style="min-width:0">%s搜索笔记</button></div>\n'
+            '  <div class="repo-row">%s</div>\n'
             '</section>\n'
             '<div class="continue" aria-live="polite"><div><div class="c-label">继续阅读</div><div class="c-title"></div><div class="c-meta" style="font-size:13px;color:var(--soft)"></div></div><a class="btn btn-primary" href="#">继续</a></div>\n'
+            '<section class="home-section" id="questions">\n'
+            '  <div class="home-section-head"><div><h2>按问题找章节</h2><p>想做某个机制时，从这里找到对应的小章。</p></div></div>\n'
+            '  <ul class="qa-list">\n%s\n  </ul>\n'
+            '</section>\n'
             '<section class="home-section" id="chapters">\n'
-            '  <div class="home-section-head"><div><h2>章节</h2><p>%d 章，%d 个小章。读完的小章会记入进度条。</p></div></div>\n'
-            '  <div class="chapter-grid">\n%s\n  </div>\n'
+            '  <div class="home-section-head"><div><h2>目录</h2><p>%d 章，%d 个小章。读完的小章会记入进度条。</p></div></div>\n'
+            '  <ol class="toc-dir">\n%s\n  </ol>\n'
+            '  <p class="toc-more">%s</p>\n'
             '</section>\n'
-            '<section class="home-section" id="decisions-index">\n'
-            '  <div class="home-section-head"><div><h2>机制与决策索引</h2><p>每个小章一行：一句话结论和 olympus 决策。开发时回来查"这个要不要做"。</p></div></div>\n'
-            '  <div class="filter-bar" role="toolbar" aria-label="按决策筛选">'
-            '<button type="button" class="chip is-on" data-f="all">全部</button>'
-            '<button type="button" class="chip" data-f="is-adopt">采用</button>'
-            '<button type="button" class="chip" data-f="is-adapt">改造后采用</button>'
-            '<button type="button" class="chip" data-f="is-defer">暂缓</button>'
-            '<button type="button" class="chip" data-f="is-reject">不采用</button>'
-            '<span class="filter-count"></span>'
-            '<input type="search" placeholder="筛选机制或结论…" aria-label="筛选机制或结论"></div>\n'
-            '  <div class="tbl-wrap"><table class="tbl" id="decision-index"><thead><tr><th>编号</th><th>机制</th><th>一句话结论</th><th>olympus 决策</th></tr></thead>'
-            '<tbody>%s</tbody></table></div>\n'
-            '</section>\n'
-            '</main>\n' % (first, svg('search'), chips, stat_html, len(chapters), total_subs, '\n'.join(cards), tbody) +
-            footer({'footer': re.findall(r'<span>(.*?)</span>', grab(r'<footer class="footer">(.*?)</footer>', idx))}) +
+            '</main>\n' % (first, svg('search'), chips, '\n'.join(qa_rows), len(chapters), total_subs,
+                           '\n'.join(dir_rows), html.escape(more.replace('···', '').strip())) +
+            footer({'footer': HOME_FOOTER}) +
             '</body>\n</html>\n')
 
 

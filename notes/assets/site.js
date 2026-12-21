@@ -362,10 +362,10 @@
       cont.classList.add('is-show');
     }
     var read = store(KEY_READ) || {};
-    $$('.chapter-card[data-pages]').forEach(function (card) {
+    $$('.toc-dir-item[data-pages]').forEach(function (card) {
       var pages = card.getAttribute('data-pages').split(','), n = 0;
       pages.forEach(function (p) { if (read[p] && read[p].pct >= 0.9) n++; });
-      var bar = $('.bar i', card), lab = $('.m .p', card);
+      var bar = $('.toc-prog i', card), lab = $('.toc-prog-label', card);
       if (bar) bar.style.width = (n / pages.length * 100) + '%';
       if (lab && n) lab.textContent = '已读 ' + n + '/' + pages.length;
     });
