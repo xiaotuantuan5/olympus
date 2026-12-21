@@ -43,9 +43,18 @@
   <p class="eyebrow">总览 · 术语表</p>
   <h1 class="page-title">术语表</h1>
   <p class="page-lead">全书反复用到的词。读到不熟的词时，先查这里。每个词的完整讨论在它首次出现的小章里。</p>
-  <div class="page-meta"><span>1274 字</span><span>阅读约 3 分钟</span><span>数据快照 2026-12-21</span></div>
+  <div class="page-meta"><span>1704 字</span><span>阅读约 3 分钟</span><span>数据快照 2026-12-21</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#loop">循环与模型</a></li>
+    <li class="lv3"><a href="#context">上下文</a></li>
+    <li class="lv3"><a href="#tools">工具与审批</a></li>
+    <li class="lv3"><a href="#session">会话与事件</a></li>
+    <li class="lv3"><a href="#ext">扩展与运维</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#loop">循环与模型</a></li>
@@ -98,6 +107,7 @@
 <thead><tr><th>术语</th><th>含义</th></tr></thead>
 <tbody>
 <tr><td>压缩（compaction）</td><td>把较早的历史替换成一段摘要，以释放窗口空间。</td></tr>
+<tr><td>结构化模板</td><td>规定摘要必须按固定小节（任务、状态、待办等）逐项填写的提示词模板。模板越结构化，摘要越不容易漏掉接续工作要用的信息。</td></tr>
 <tr><td>水位</td><td>当前已用窗口占上限的比例。水位用于决定何时提醒用户，或何时触发压缩。</td></tr>
 <tr><td>渐进披露（progressive disclosure）</td><td>先只把技能的名字和描述放进窗口，正文等需要时再加载。</td></tr>
 <tr><td>投影（projection）</td><td>从同一份底层记录生成的不同视图。发给模型的裁剪版和界面展示的完整版，都是投影。</td></tr>
@@ -126,6 +136,11 @@
 <tbody>
 <tr><td>落盘</td><td>把数据写入磁盘，使进程退出后仍能读回。</td></tr>
 <tr><td>单一事实源（single source of truth）</td><td>权威的那一份数据。其他视图都从它派生，出现不一致时以它为准。</td></tr>
+<tr><td>ResponseItem</td><td>codex 里表示模型对话条目的统一类型：用户消息、助手消息、推理、工具调用等都是它的变体。同一份类型同时用于请求、落盘和回传。</td></tr>
+<tr><td>TurnItem</td><td>codex 界面层按轮次分页的展示模型，从 ResponseItem 派生，不是第二份真相。</td></tr>
+<tr><td>ts-rs</td><td>Rust 的类型导出库，自动把 Rust 类型生成 TypeScript 定义与 JSON 样例文件，供前端和协议测试共用。</td></tr>
+<tr><td>侧车字段（sidecar）</td><td>挂在消息主体旁边、不参与模型请求的附加字段，例如界面展示用的状态。名字来自挂在车身旁边的侧车。</td></tr>
+<tr><td>自包含 row</td><td>一行记录自带还原这条消息所需的全部信息（谁说的、正文、元数据），读取时不需要再拼接其他行。</td></tr>
 <tr><td>信封（envelope）</td><td>事件外层的固定字段，如序号、时间戳和类型。事件内容放在信封里面。</td></tr>
 <tr><td>wire 格式</td><td>数据在进程或网络之间传输时的形状。它与内部结构分开定义，便于协议演进。</td></tr>
 <tr><td>SSE（Server-Sent Events）</td><td>服务端向浏览器单向推送事件的 HTTP 机制。</td></tr>
@@ -145,6 +160,7 @@
 <tr><td>总线（event bus）</td><td>内核内部传递事件的通道。订阅者可以是界面、日志或扩展。</td></tr>
 <tr><td>定时任务（cron）</td><td>按时间表自动触发的任务。</td></tr>
 <tr><td>无人值守</td><td>没有人在线操作时，智能体自己运行。它需要自己处理询问和失败，无法等人来答复。</td></tr>
+<tr><td>fork（分叉副本）</td><td>从上游项目复制出来、按自己需求深度改造的代码副本。本笔记分析的 codex 就是这样一个本地 fork，结论以 fork 为准。</td></tr>
 </tbody>
 </table></div>
 </article>

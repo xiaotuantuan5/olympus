@@ -43,9 +43,23 @@
   <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.4</p>
   <h1 class="page-title">事件要不要落盘</h1>
   <p class="page-lead">"一切皆事件"与"事件只是瞬时信号"之间隔着存储与一致性：opencode 全部溯源，ZCode 瞬态过客，codex 逐条进日志。</p>
-  <div class="page-meta"><span>2265 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2551 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-4-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-4-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-4-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-4-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-4-how-1">流派一：事件溯源</a></li>
+    <li class="lv4"><a href="#sec-7-4-how-2">流派二：消息为真相，事件瞬态</a></li>
+    <li class="lv4"><a href="#sec-7-4-how-3">流派三：事件逐条进日志</a></li>
+    <li class="lv3"><a href="#sec-7-4-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-4-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-4-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-7-4-key">读完你会知道</a></li>
@@ -250,7 +264,7 @@
   <ul>
     <li>溯源形态：opencode 的"投影在事务内、通知在提交后"顺序——届时整体照抄。</li>
     <li>瞬态治理：ZCode 的按轮淘汰与"序号只增不减"。</li>
-    <li>回放补偿：hermes 的有界回放环加水位标记。</li>
+    <li>回放补偿：hermes 的有界回放环加水位标记（动机：内存有限又不能丢重放进度，环加水位两头兼顾）。</li>
   </ul>
   <p><strong>为什么：</strong>olympus 一期是本地单用户，冷启动恢复走消息束已够（5.7 已定）；事件落库的真实消费者是审计，而审计用订阅者形态实现，不绑架存储模型。</p>
   <p><strong>改了什么：</strong>比 opencode 少一层事务化总线，比 codex 少一份数倍的会话文件；多出的只有一个审计落库订阅者。</p>

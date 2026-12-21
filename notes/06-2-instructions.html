@@ -43,9 +43,22 @@
   <p class="eyebrow">第6章 上下文工程 · 小章 6.2</p>
   <h1 class="page-title">规则文件怎么找</h1>
   <p class="page-lead">同一个 AGENTS.md，五家读出了五种结果——<em>发现链决定加载几个文件，大小上限决定超限是截断还是跳过</em>。</p>
-  <div class="page-meta"><span>1887 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2126 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-2-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-2-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-2-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-2-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-2-how-1">流派一：全部拼接</a></li>
+    <li class="lv4"><a href="#sec-6-2-how-2">流派二：只取一种</a></li>
+    <li class="lv3"><a href="#sec-6-2-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-2-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-2-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-6-2-key">读完你会知道</a></li>
@@ -163,7 +176,7 @@
   <dt>做法</dt>
   <dd>pi 从当前目录逐级向上回溯到根，加上全局目录一份，按根到叶的顺序全部拼接；codex 用项目标记（默认 .git）定位根，从根向下到当前目录全拼，AGENTS.override.md 优先于 AGENTS.md，预算 32KiB 逐文件扣减、超出静默截断；opencode 同样全局加回溯拼接，还支持在配置里写 glob 和 URL，单个文件超 512KiB 整份跳过。</dd>
   <dt>为什么</dt>
-  <dd>monorepo 里"根规则 + 子目录细则"是真实需求，拼接让两层同时生效；拼接顺序固定（根在前），子目录细则天然覆盖同名约定。</dd>
+  <dd>monorepo 里"根规则 + 子目录细则"是真实需求，拼接让两层同时生效；拼接顺序固定（根在前），子目录细则靠模型的读序行为覆盖同名约定（无仲裁机制，属推测）。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -216,7 +229,7 @@
   <p><strong>结论：</strong>走拼接派：全局一份加项目根到当前目录全部拼接，总量上限可配，超限显式截断并留"查看全文"路标。</p>
   <p><strong>参考：</strong></p>
   <ul>
-    <li>查找顺序与回溯：pi 的全局加逐级向上。</li>
+    <li>查找顺序与回溯：pi 的全局加逐级向上（动机：项目细则优先于全局约定，逐级向上兼容子目录独立运行）。</li>
     <li>动态上限与截断路标：hermes 的窗口比例预算加头尾保留。</li>
     <li>超大整份跳过：opencode 的"过大即非指导"判断。</li>
   </ul>

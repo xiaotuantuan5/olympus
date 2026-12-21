@@ -43,9 +43,22 @@
   <p class="eyebrow">第4章 工具系统 · 小章 4.16</p>
   <h1 class="page-title">子代理作为工具</h1>
   <p class="page-lead">委派要异步。立即返回，完成后以消息回传；工具面裁剪和深度限制在 spawn 入口完成，防注入在回传出口完成。</p>
-  <div class="page-meta"><span>2070 字</span><span>阅读约 4 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
+  <div class="page-meta"><span>2474 字</span><span>阅读约 5 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-4-16-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-4-16-why">问题</a></li>
+    <li class="lv3"><a href="#sec-4-16-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-4-16-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-4-16-how-1">流派一：白名单裁剪</a></li>
+    <li class="lv4"><a href="#sec-4-16-how-2">流派二：黑名单加求交，或权限规则</a></li>
+    <li class="lv3"><a href="#sec-4-16-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-4-16-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-4-16-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-4-16-key">读完你会知道</a></li>
@@ -166,7 +179,7 @@
   <dt>做法</dt>
   <dd>子代理按类型配显式的工具白名单。Explore 类子代理的白名单刻意不含任何文件写工具，注释写明：Bash 是唯一的副作用入口。pi 的官方示例扩展用 CLI 参数 --tools 把白名单传给子进程，每个子代理就是一次独立的 pi 进程调用。</dd>
   <dt>为什么</dt>
-  <dd>不给写工具，副作用面就最小。隔离靠进程边界，子代理的副作用被限定在白名单之内。</dd>
+  <dd>ZCode 的 Explore 子代理只做只读搜索，写文件必须回父会话走审批——白名单只列检索与只读工具，注释写明 shell 是唯一副作用入口，是否真只读再由命令解析判定；放弃黑名单裁剪（新增写工具默认进不了子代理工具面，白名单天然更稳，推测）。pi 的子代理是一次独立的 pi 进程，命令行工具参数就是现成的白名单入口；放弃进程内缩面（父进程没有给子代理裁剪工具的现成通道，推测）。副作用面最小、隔离靠进程边界是共同收益。</dd>
   <dt>代价</dt>
   <dd>白名单要随工具变化维护。Bash 仍然可以写入，白名单无法把副作用完全消除。</dd>
 </dl>
@@ -176,7 +189,7 @@
   <dt>做法</dt>
   <dd>hermes 维护一份五类工具的黑名单：递归委派、用户交互、共享记忆写入、跨端消息、调度。子代理的工具集再与父工具集求交，所以子代理永远拿不到父没有的工具。opencode 用 deny-all 加逐项放行的权限规则，其中一条直接拒绝 explore 子代理调用 subagent。</dd>
   <dt>为什么</dt>
-  <dd>黑名单直接列出子代理绝不能拥有的工具，求交让"不超过父权限"成为结构上的保证，不靠模型自觉。</dd>
+  <dd>hermes 的子代理要无人值守长跑，递归委派、向用户提问、写共享记忆都会自我放大——五类工具逐条禁绝，工具集再与父会话求交，"不超过父权限"成为结构上的保证；放弃逐工具白名单（复合工具集下漏配即漏权限，推测）。opencode 的子代理不能中途问用户也不能再生子代理——general 型禁提问、explore 型全禁后逐项放行；放弃调用时逐次确认（子代理没有挂起恢复的面，推测）。</dd>
   <dt>代价</dt>
   <dd>黑名单要随新增工具更新，漏掉一项就留下口子。权限规则可以细粒度配置，但规则越多，越需要确认覆盖完整。</dd>
 </dl>

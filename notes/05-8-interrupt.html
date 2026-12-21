@@ -43,9 +43,22 @@
   <p class="eyebrow">第5章 消息与会话 · 小章 5.8</p>
   <h1 class="page-title">运行中的新输入</h1>
   <p class="page-lead">插话、排队、打断的消化机制第2章讲过，这一章补另一半：<em>这些输入最后变成哪条消息</em>。</p>
-  <div class="page-meta"><span>1889 字</span><span>阅读约 4 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2144 字</span><span>阅读约 4 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-5-8-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-5-8-why">问题</a></li>
+    <li class="lv3"><a href="#sec-5-8-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-5-8-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-5-8-how-1">双队列语义</a></li>
+    <li class="lv4"><a href="#sec-5-8-how-2">忙时三模式</a></li>
+    <li class="lv3"><a href="#sec-5-8-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-5-8-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-5-8-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-5-8-key">读完你会知道</a></li>
@@ -153,7 +166,7 @@
   <dt>做法</dt>
   <dd>pi 的插话队列在工具执行完、下一轮模型调用前注入，排队队列在循环本应停止时拉取续跑；opencode 把投递级别定为两个字面量——插话在下次模型调用前生效、排队等本轮结束逐条投递；ZCode 进一步把输入做成意图对象：请求级别与实收级别分开记录、插话有自己的状态机（未请求、提交中、插话中、引导中、已回退）、排队项可编辑可插队。</dd>
   <dt>为什么</dt>
-  <dd>两条队列的语义边界干净：插话是“本轮就要听到的话”，排队是“下一件事”；混在一条队列里必然顾此失彼。</dd>
+  <dd>pi 的循环只有两类注入时机——插话必须在下一轮模型调用前注入，排队消息只在循环本应停止时续跑，一个先进先出队列分不出这两类时机，只能分两条队列；opencode 是服务端加客户端架构，投递时机必须是协议字面量而非客户端猜测，故定为插队与排队两个值，放弃隐式规则是跨进程容不起歧义；ZCode 要做排队项可见、可编辑、可插队，插话带可回退的状态机，裸文本进不了这套模型，故把输入建模为意图对象（半推测：状态机可证，建模动机未注记）。两条队列的语义边界因此干净。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -206,7 +219,7 @@
   <p><strong>参考：</strong></p>
   <ul>
     <li>双队列语义与注入边界：pi，第2章已采用。</li>
-    <li>打断收场三件套与下一轮标记文案：ZCode。</li>
+    <li>打断收场三件套与下一轮标记文案：ZCode（动机：被打断轮要有明确边界，恢复时才分得清哪些调用没执行）。</li>
     <li>排队项对界面可见：opencode 的排队队列在快照中可见（pi），olympus 事件流同步下发队列状态。</li>
   </ul>
   <p><strong>为什么：</strong>归宿规则和消化机制天然分层——循环层管时机（已定），消息层管落盘（本节）；不引入 ZCode 的意图状态机，第一期输入粒度到会话级足够。</p>

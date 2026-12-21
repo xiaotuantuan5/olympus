@@ -43,9 +43,23 @@
   <p class="eyebrow">第4章 工具系统 · 小章 4.14</p>
   <h1 class="page-title">Shell 进程模型</h1>
   <p class="page-lead">持久的是环境快照，进程每次都是新的。长驻 shell 要处理僵尸进程、句柄和崩溃恢复，代价远高于把环境回放到下一次调用。</p>
-  <div class="page-meta"><span>2084 字</span><span>阅读约 4 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
+  <div class="page-meta"><span>2216 字</span><span>阅读约 4 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-4-14-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-4-14-why">问题</a></li>
+    <li class="lv3"><a href="#sec-4-14-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-4-14-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-4-14-how-1">流派一：快照回放</a></li>
+    <li class="lv4"><a href="#sec-4-14-how-2">流派二：无状态</a></li>
+    <li class="lv4"><a href="#sec-4-14-how-3">流派三：进程级续接</a></li>
+    <li class="lv3"><a href="#sec-4-14-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-4-14-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-4-14-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-4-14-key">读完你会知道</a></li>

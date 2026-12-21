@@ -43,9 +43,23 @@
   <p class="eyebrow">第4章 工具系统 · 小章 4.8</p>
   <h1 class="page-title">超时与取消</h1>
   <p class="page-lead">长任务有三种归宿：暂停计时、转后台、会话化。取消信号要逐层传到子进程，按下 ESC 以后进程要真的停下。</p>
-  <div class="page-meta"><span>2066 字</span><span>阅读约 4 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
+  <div class="page-meta"><span>2248 字</span><span>阅读约 4 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-4-8-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-4-8-why">问题</a></li>
+    <li class="lv3"><a href="#sec-4-8-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-4-8-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-4-8-how-1">流派一：可暂停的 deadline</a></li>
+    <li class="lv4"><a href="#sec-4-8-how-2">流派二：前台转后台</a></li>
+    <li class="lv4"><a href="#sec-4-8-how-3">流派三：会话式 shell</a></li>
+    <li class="lv3"><a href="#sec-4-8-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-4-8-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-4-8-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-4-8-key">读完你会知道</a></li>
@@ -188,7 +202,7 @@
     </ul>
   </dd>
   <dt>为什么</dt>
-  <dd>一个慢命令不会把前台窗口占死，也不会因为超时被误杀。任务保留下来，结果以通知的形式回到模型。</dd>
+  <dd>命令时长从秒级到几十分钟，固定超时要么占死前台要么误杀进行中的工作：hermes 超硬顶不拒绝而是晋升后台，由轮询接口管理、清理线程兜底；opencode 封顶转后台并通知，且写进工具描述让模型调用前就知道。放弃超时即杀：已完成输出丢失，模型只能整条重跑。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -203,7 +217,7 @@
 <p>把长驻进程变成可以分页拉取输出的会话，而不是一次性的命令。</p>
 <dl class="fields">
   <dt>做法</dt>
-  <dd>exec_command 在 PTY 中运行，立即返回输出或一个 session_id。write_stdin 按 yield_time_ms 和 max_output_tokens 增量拉取输出。</dd>
+  <dd>exec_command 立即返回输出，未跑完的命令返回一个 session_id，write_stdin 按 yield_time_ms 和 max_output_tokens 增量拉取输出；终端模拟是每次调用的开关，默认管道。</dd>
   <dt>为什么</dt>
   <dd>模型自己决定“先等三秒看看”，而不是被基础设施的超时直接裁决。长驻进程变成流式分页的工具。</dd>
   <dt>代价</dt>

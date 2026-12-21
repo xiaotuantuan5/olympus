@@ -43,9 +43,23 @@
   <p class="eyebrow">第5章 消息与会话 · 小章 5.1</p>
   <h1 class="page-title">一条消息怎么表示</h1>
   <p class="page-lead">一条消息要同时伺候三个读者——模型、磁盘、界面。五家分成两派：<em>两套模型各读各的，或者一份记录加投影</em>。</p>
-  <div class="page-meta"><span>2338 字</span><span>阅读约 5 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2876 字</span><span>阅读约 6 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-5-1-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-5-1-why">问题</a></li>
+    <li class="lv3"><a href="#sec-5-1-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-5-1-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-5-1-how-1">流派一：一套 ResponseItem 走天下</a></li>
+    <li class="lv4"><a href="#sec-5-1-how-2">流派二：wire row 自包含</a></li>
+    <li class="lv4"><a href="#sec-5-1-how-3">流派三：一份记录多投影</a></li>
+    <li class="lv3"><a href="#sec-5-1-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-5-1-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-5-1-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-5-1-key">读完你会知道</a></li>
@@ -160,18 +174,19 @@
 <p>codex 让同一种 ResponseItem 同时承担请求、落盘、回传三个职责，再为界面单独派生一套分页用的展示模型。</p>
 <dl class="fields">
   <dt>做法</dt>
-  <dd>消息、推理、工具调用都是 ResponseItem，思考签名等 provider 原生字段直接挂在消息上；界面历史另用一套 TurnItem 分页模型。类型用 ts-rs 自动导出成 TypeScript 与 JSON schema fixture，两端共享同一份定义。</dd>
+  <dd>消息、推理、工具调用都是 ResponseItem（对模型一条输入或输出的统一类型），形状按 Responses API 的线上条目设计，流式事件直接反序列化成它，压缩等内部条目是附加的私有变体；加密推理内容等 provider 原生字段直接挂在消息上；界面历史另用一套 TurnItem（按轮次分页的展示模型）。类型用 ts-rs（把 Rust 类型自动导出成 TypeScript 定义与 JSON 样例的库）导出，导出物作为公开协议的 fixture 发布，Python SDK 的类型也由这份 schema 生成。</dd>
   <dt>为什么</dt>
-  <dd>一份类型贯穿三方，模型历史和落盘记录天然逐字节一致，恢复时不需要任何转换层。</dd>
+  <dd>codex 已放弃用 previous_response_id 引用服务端历史，改为每次全量回放上下文——落盘的那份就是下次请求的输入，存储形状即线上形状，一套类型是顺势而非偏好。两套类型加显式转换层的路被放弃：恢复路径上的双向转换是纯成本，还容易丢加密推理这类必须原样回传的字段（动机是推测：源码未明说，依据是其全量回放的设计方向）。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
-      <li>思考签名字段随消息原样回传，跨进程不丢（codex）。</li>
-      <li>展示模型是派生物不是第二真相：丢了可以随时从 ResponseItem 重建（codex）。</li>
+      <li>加密推理内容随消息原样回传：请求显式向 API 索要这个字段；非 OpenAI 厂商则清掉字段内容但保留消息结构（codex）。</li>
+      <li>展示模型是派生物不是第二真相：有现成的从 ResponseItem 重建 TurnItem 的函数，恢复回放走的就是它（codex）。</li>
+      <li>读到未知的新条目类型兜底成占位变体，旧版本读新格式不炸；旧格式靠字段别名消化，曾为兼容旧读法专门加过别名（codex）。</li>
     </ul>
   </dd>
   <dt>代价</dt>
-  <dd>一份类型要伺候三方，字段只增不减；provider 特有字段混进通用模型，改动要过三端的兼容评估。</dd>
+  <dd>一份类型要伺候请求、落盘、协议导出三方，字段只增不减；provider 特有字段混进通用模型；协议消费方不止前端，Python SDK 的类型也由同一 schema 生成，改动会波及。</dd>
 </dl>
 
 <h4 id="sec-5-1-how-2">流派二：wire row 自包含 <span class="proj">ZCode</span></h4>
@@ -196,7 +211,7 @@
 <p>三家都只存一份消息记录，靠附加字段与投影区分读者，差别只在“分流”发生在字段层还是读取层。</p>
 <dl class="fields">
   <dt>做法</dt>
-  <dd>pi 定义三种角色加文本、思考、工具调用、图片四类块，另设换模型、压缩、分支摘要等非消息条目，全部挂在同一棵日志树上；hermes 在同一行消息上放模型侧车字段与界面展示字段，配软删标志；opencode 把用户、助手、合成、系统、压缩等十一类消息收进一个类型 Union。</dd>
+  <dd>pi 定义三种角色加文本、思考、工具调用、图片四类块，另设换模型、压缩、分支摘要等非消息条目，全部挂在同一棵日志树上；hermes 在同一行消息上放模型侧车字段（随模型请求走的附加字段）与界面展示字段，配软删标志；opencode 把用户、助手、合成、系统、压缩等十一类消息收进一个类型 Union。</dd>
   <dt>为什么</dt>
   <dd>一份记录最直观，写路径只有一条；界面、模型、磁盘的差异全部推迟到读取时处理。</dd>
   <dt>关键细节</dt>
@@ -217,8 +232,8 @@
     <tr><th>维度</th><th>一套走天下（codex）</th><th>wire row 自包含（ZCode）</th><th>一份记录多投影（pi/hermes/opencode）</th></tr>
   </thead>
   <tbody>
-    <tr><td>模型视野一致性</td><td><span class="hl">天然一致，零转换</span></td><td>靠恢复器重组保证</td><td>靠投影规则保证</td></tr>
-    <tr><td>协议演化</td><td>改一份类型过三端评估</td><td><span class="hl">加行不炸旧前端</span></td><td>加字段需各读者跟进</td></tr>
+    <tr><td>模型视野一致性</td><td><span class="hl">同型零转换恢复，值级往返有测试</span></td><td>靠恢复器重组保证</td><td>靠投影规则保证</td></tr>
+    <tr><td>协议演化</td><td>一份类型牵动三方消费，靠别名与兜底变体消化</td><td><span class="hl">加行不炸旧前端</span></td><td>加字段需各读者跟进</td></tr>
     <tr><td>界面自由度</td><td>受通用模型约束</td><td>高，行自带展示语义</td><td>高，投影可任意裁剪</td></tr>
     <tr><td>实现心智负担</td><td>低，一个模型</td><td>中，行与消息两层</td><td>中，规则散在读取路径</td></tr>
   </tbody>
@@ -233,7 +248,7 @@
   <ul>
     <li>一份记录：pi 的角色与内容块划分（user / assistant / 工具结果，块为文本、思考、工具调用、图片）。</li>
     <li>自包含与演化：ZCode 的“整行替换、占位行降级”纪律。</li>
-    <li>类型共享：codex 的 schema 自动导出，对应 olympus 已定的 protocol/ → 双端 codegen。</li>
+    <li>类型共享：codex 的 schema 自动导出——它要同时伺候 Rust 内核、前端与 Python SDK，靠同一份 schema 生成消掉三端漂移。olympus 两端结构同源，动机相同。</li>
   </ul>
   <p><strong>为什么：</strong>olympus 是本地进程加浏览器，两端类型不一致是最大的隐性成本，单一 schema 源直接消灭它；浏览器前端版本可以落后于内核，wire 自包含保证旧页面照常渲染。</p>
   <p><strong>改了什么：</strong>不照抄 codex 把 provider 原生字段混进通用消息，思考签名等原生块收进 assistant 的附加侧车字段，跨模型回放规则集中在 5.2 的投影层。</p>

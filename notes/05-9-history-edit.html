@@ -43,9 +43,22 @@
   <p class="eyebrow">第5章 消息与会话 · 小章 5.9</p>
   <h1 class="page-title">分叉与回退怎么做</h1>
   <p class="page-lead">回退有三种账法：<em>树形指针、线性截断、文件回滚——前两种管消息，第三种管副作用</em>。</p>
-  <div class="page-meta"><span>2079 字</span><span>阅读约 4 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2304 字</span><span>阅读约 5 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-5-9-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-5-9-why">问题</a></li>
+    <li class="lv3"><a href="#sec-5-9-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-5-9-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-5-9-how-1">流派一：树形 append-only</a></li>
+    <li class="lv4"><a href="#sec-5-9-how-2">流派二：线性截断</a></li>
+    <li class="lv3"><a href="#sec-5-9-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-5-9-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-5-9-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-5-9-key">读完你会知道</a></li>
@@ -188,7 +201,7 @@
   <dt>做法</dt>
   <dd>hermes 的撤销与重试按用户轮回退，以持久转写为权威、内存历史向它看齐，复合压缩载体回退时连同隐藏交接结构一起作为新头部；ZCode 编辑旧消息等于把该消息之后的部分标记移除并重新生成，形成新分支痕迹，分叉则生成带分支通告的子会话；opencode 的回退按目标消息截断记录、按文件快照恢复工作区并生成差异，暂存中的回退未提交前禁止新输入；codex 干脆不做活回退，只支持分叉——新会话记录来源与分界序号，旧会话原样保留。</dd>
   <dt>为什么</dt>
-  <dd>线性模型与用户直觉一致：回退就是“后面那些不要了”，界面无需处理分支概念。</dd>
+  <dd>hermes 以持久转写为权威、内存历史向它看齐，做树就得给转写加分支结构——放弃树形是重建语义不允许暗分支；opencode 的记录与文件快照都是追加式存储，回退即按目标消息截断加快照差异恢复；ZCode 行按序号落库，编辑旧消息打移除标记重新生成，物理删除丢审计故只软删；codex 的会话文件只增不改，原地回退等于改历史文件，干脆只做分叉、新文件记来源与分界序号——放弃活回退是存储形状决定的。“线性贴合用户直觉、界面无需分支概念”是共同收益（推测）。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>

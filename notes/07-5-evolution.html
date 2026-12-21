@@ -43,9 +43,23 @@
   <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.5</p>
   <h1 class="page-title">事件类型怎么演进</h1>
   <p class="page-lead">事件枚举是发布后就不能砸的公共 API：加字段容易，删字段要先通知，改语义是大版本——五家各有一套"不砸"的手艺。</p>
-  <div class="page-meta"><span>2177 字</span><span>阅读约 4 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2465 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-5-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-5-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-5-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-5-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-5-how-1">流派一：版本入库，一处升级</a></li>
+    <li class="lv4"><a href="#sec-7-5-how-2">流派二：协议版本加协商加别名</a></li>
+    <li class="lv4"><a href="#sec-7-5-how-3">流派三：迁移函数与行为契约</a></li>
+    <li class="lv3"><a href="#sec-7-5-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-5-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-5-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-7-5-key">读完你会知道</a></li>

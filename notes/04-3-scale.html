@@ -43,9 +43,22 @@
   <p class="eyebrow">第4章 工具系统 · 小章 4.3</p>
   <h1 class="page-title">工具太多怎么办</h1>
   <p class="page-lead">两个流派都把工具全集从模型视野里撤走，区别在于交还的方式：一个按需下发 schema，一个下发整个类型化 API。</p>
-  <div class="page-meta"><span>1906 字</span><span>阅读约 4 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
+  <div class="page-meta"><span>2046 字</span><span>阅读约 4 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-4-3-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-4-3-why">问题</a></li>
+    <li class="lv3"><a href="#sec-4-3-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-4-3-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-4-3-how-1">流派一：懒加载目录</a></li>
+    <li class="lv4"><a href="#sec-4-3-how-2">流派二：程序化调用</a></li>
+    <li class="lv3"><a href="#sec-4-3-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-4-3-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-4-3-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-4-3-key">读完你会知道</a></li>
@@ -172,7 +185,7 @@
   <dt>做法</dt>
   <dd>hermes 只留三个桥工具：tool_search、tool_describe 和 tool_call。目录清单按 token 预算做三级降级，依次是完整、只有名字、最简。codex 用三态的 ToolExposure：Direct 是首发列表，Deferred 注册但不下发、需要搜索元数据、靠 tool_search 再次发现，Hidden 根本不注册。开启 tool_search 后，MCP 工具整体转为 Deferred。ZCode 用 ToolSearch 与 DeferredToolCall 配对，延迟工具的 schema 不随首请求下发。</dd>
   <dt>为什么</dt>
-  <dd>常用工具保持直接可见，长尾工具按需加载。这样上下文的占用与工具总数脱钩。</dd>
+  <dd>约束是工具一多，全量 schema 随工具数线性吃满上下文：hermes 的目录按 token 预算三级降级；codex 开搜索后把外部工具整体转延迟注册、只留搜索元数据；ZCode 延迟工具的 schema 不随首请求下发。放弃的替代项：硬砍工具目录（丢能力）与全量下发（成本无界）。常用工具保持直接可见，上下文占用因此与工具总数脱钩。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>

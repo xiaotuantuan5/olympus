@@ -43,9 +43,23 @@
   <p class="eyebrow">第6章 上下文工程 · 小章 6.6</p>
   <h1 class="page-title">提示词缓存怎么不破</h1>
   <p class="page-lead">前缀缓存是 agent 最大的成本杠杆——<em>一次压缩省下的钱，可能不够它自己造成的那次缓存失效赔掉的</em>。</p>
-  <div class="page-meta"><span>2029 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2261 字</span><span>阅读约 5 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-6-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-6-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-6-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-6-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-6-how-1">流派一：断点编排</a></li>
+    <li class="lv4"><a href="#sec-6-6-how-2">流派二：结构性稳定</a></li>
+    <li class="lv4"><a href="#sec-6-6-how-3">流派三：连接级复用</a></li>
+    <li class="lv3"><a href="#sec-6-6-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-6-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-6-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-6-6-key">读完你会知道</a></li>

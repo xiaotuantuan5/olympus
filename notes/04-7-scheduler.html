@@ -43,9 +43,22 @@
   <p class="eyebrow">第4章 工具系统 · 小章 4.7</p>
   <h1 class="page-title">执行调度</h1>
   <p class="page-lead">并行资格应由工具自己申报，不该听模型指挥。元数据派与开关派两种实现不同，但都要求结果按源序回填历史。</p>
-  <div class="page-meta"><span>1932 字</span><span>阅读约 4 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
+  <div class="page-meta"><span>2134 字</span><span>阅读约 4 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-4-7-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-4-7-why">问题</a></li>
+    <li class="lv3"><a href="#sec-4-7-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-4-7-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-4-7-how-1">流派一：声明式安全元数据</a></li>
+    <li class="lv4"><a href="#sec-4-7-how-2">流派二：配置开关加整批降级</a></li>
+    <li class="lv3"><a href="#sec-4-7-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-4-7-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-4-7-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-4-7-key">读完你会知道</a></li>
@@ -191,7 +204,7 @@
     </ul>
   </dd>
   <dt>为什么</dt>
-  <dd>实现只需要一个开关，调度层几乎不做判断。</dd>
+  <dd>pi 的工具多来自扩展作者，要求每家填写并行元数据负担大——默认并行，任一工具声明串行就整批降级，校验与钩子先串行跑完、执行阶段才并发；opencode 干脆相信工具自管副作用。放弃声明式元数据表：扩展作者漏标只在并发时暴露（推测）。调度层因此几乎不做判断。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>

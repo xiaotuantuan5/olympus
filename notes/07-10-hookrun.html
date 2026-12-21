@@ -43,9 +43,23 @@
   <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.10</p>
   <h1 class="page-title">钩子怎么跑、出错怎么办</h1>
   <p class="page-lead">钩子是跑在内核旁边的用户代码，"出错不能拖垮管线"是全员底线；分歧全在三个数字：超时给多少、出错放不放行、输出封多大。</p>
-  <div class="page-meta"><span>2244 字</span><span>阅读约 4 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2578 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-10-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-10-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-10-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-10-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-10-how-1">流派一：超时加分档失败</a></li>
+    <li class="lv4"><a href="#sec-7-10-how-2">流派二：不设防，赌自觉</a></li>
+    <li class="lv4"><a href="#sec-7-10-how-3">可见性：让钩子的生死看得见</a></li>
+    <li class="lv3"><a href="#sec-7-10-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-10-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-10-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-7-10-key">读完你会知道</a></li>
@@ -105,7 +119,7 @@
 <div class="takeaways" id="sec-7-10-key">
   <p class="takeaways-label">读完你会知道</p>
   <ol>
-    <li>三家设防：ZCode 默认 60 秒加 32KB 输出上限，codex 默认 5 秒（会话结束钩子压到 1–3 秒），hermes 30 秒上限 600 秒、超时后同一回调 60 秒内不再调（防堆积）；pi/opencode 进程内直调不设防，赌扩展自觉。</li>
+    <li>三家设防：ZCode 默认 60 秒加 32KB 输出上限，codex 命令钩子默认 600 秒、内置处理器默认 5 秒（会话结束钩子默认 1 秒、上限 3 秒），hermes 30 秒上限 600 秒、超时后同一回调 60 秒内不再调（防堆积）；pi/opencode 进程内直调不设防，赌扩展自觉。</li>
     <li>失败策略分档是关键设计：默认放行（fail-open）还是默认阻断（fail-closed），按挂点权力分级——hermes 的工具前钩子超时按阻断处理，其余钩子失败只记警告。</li>
     <li>钩子的生死要可见：ZCode 全生命周期事件带标准错误预览，codex 有专门的钩子浏览界面，"放行也留痕"。</li>
   </ol>
@@ -161,7 +175,7 @@
 <p>外部进程钩子必须设防，三家的数值各有道理。</p>
 <dl class="fields">
   <dt>做法</dt>
-  <dd>ZCode 默认 60 秒可按钩子覆盖，输出上限 32KB，退出码三档裁决，钩子自身出错默认放行、可配成"等同退出码 2"且只对工具前钩子生效；异步钩子立即返回、输出忽略。codex 默认 5 秒、至少 1 秒，会话结束钩子压到 1–3 秒——注释写明必须给进程关闭留余量；异步钩子并发上限 8、统一可取消；超长注入上下文超 2500 token 溢写落盘。hermes 默认 30 秒上限 600 秒，超时后同一回调 60 秒内不再调（防挂死钩子堆积线程），工具前钩子超时按阻断处理（fail-closed），其余失败仅警告。</dd>
+  <dd>ZCode 默认 60 秒可按钩子覆盖，输出上限 32KB，退出码三档裁决，钩子自身出错默认放行、可配成"等同退出码 2"且只对工具前钩子生效；异步钩子立即返回、输出忽略。codex 命令钩子默认 600 秒，内置处理器默认 5 秒；会话结束钩子默认 1 秒、上限 3 秒——注释写明它跑在进程关闭阶段，必须给既有的五秒关闭时限留余量；异步钩子并发上限 8、统一可取消；超长注入上下文超 2500 token 溢写落盘。hermes 默认 30 秒上限 600 秒，超时后同一回调 60 秒内不再调（防挂死钩子堆积线程），工具前钩子超时按阻断处理（fail-closed），其余失败仅警告。</dd>
   <dt>为什么</dt>
   <dd>超时是防失控的最后一道闸；"按挂点分档的失败策略"承认了一个事实：工具前钩子的失误代价（放行危险命令）远高于通知类钩子（少一条日志）。</dd>
   <dt>关键细节</dt>
@@ -236,7 +250,7 @@
     <li>数值：ZCode 的 32KB 输出上限；codex 的 2500 token 溢写与收尾钩子 3 秒。</li>
     <li>防堆积：hermes 的超时抑制窗口与递归深度上限。</li>
     <li>退出码三档：ZCode 的 0/2/其他（兼容 Claude 系约定）。</li>
-    <li>可见性：codex 的五档运行状态与专门浏览界面。</li>
+    <li>可见性：codex 的五档运行状态与专门浏览界面（动机：放行也要留痕，钩子的生死要可见）。</li>
   </ul>
   <p><strong>为什么：</strong>接口位一旦开放就没有"先补参数"的机会——默认值即契约，必须与第一个钩子同天落地。</p>
   <p><strong>第一版范围：</strong>六个默认常量 + 生命周期事件五种状态；浏览界面暂缓，先有事件。</p>

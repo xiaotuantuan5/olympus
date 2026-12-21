@@ -43,9 +43,22 @@
   <p class="eyebrow">第5章 消息与会话 · 小章 5.7</p>
   <h1 class="page-title">崩溃后消息怎么收场</h1>
   <p class="page-lead">崩溃不是异常而是常态：<em>恢复语义几乎完全取决于“什么时候落盘”这一个决定</em>。</p>
-  <div class="page-meta"><span>2092 字</span><span>阅读约 4 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2292 字</span><span>阅读约 5 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-5-7-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-5-7-why">问题</a></li>
+    <li class="lv3"><a href="#sec-5-7-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-5-7-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-5-7-how-1">流派一：完整才落盘</a></li>
+    <li class="lv4"><a href="#sec-5-7-how-2">先落盘 + 启动清扫</a></li>
+    <li class="lv3"><a href="#sec-5-7-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-5-7-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-5-7-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-5-7-key">读完你会知道</a></li>
@@ -161,7 +174,7 @@
   <dt>做法</dt>
   <dd>pi 只在消息完成事件时追加落盘，首条助手消息之前崩溃连会话文件都没建过；被打断的回合落一条带打断标记的消息，崩溃则什么都不留。codex 只持久化完整条目，增量从不落盘；守护进程另外用原子写维护一份恢复快照，记下被中断的回合，重启后满足条件可自动续跑。</dd>
   <dt>为什么</dt>
-  <dd>盘上永远没有半成品，恢复逻辑被压缩到“从最后完整状态重来”一条；孤儿调用在盘上根本不会出现。</dd>
+  <dd>pi 的会话文件是唯一历史载体且只增不改，中途写半截没法回退修正——只在消息完成时追加，被打断的回合落一条带打断标记的消息；放弃边流边写是追加文件改不了已写内容（推测）。codex 面向无人值守恢复，盘上留半成品就要区分“能续、不能续”，只存完整条目把恢复砍成单分支，盘上永远没有半成品，孤儿调用根本不会出现；续跑另交给守护进程的恢复快照。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>

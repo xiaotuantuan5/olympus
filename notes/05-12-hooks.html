@@ -43,9 +43,23 @@
   <p class="eyebrow">第5章 消息与会话 · 小章 5.12</p>
   <h1 class="page-title">扩展能不能改消息</h1>
   <p class="page-lead">钩子设计的分水岭不是“有没有”，而是<em>给不给你改写的权力</em>。</p>
-  <div class="page-meta"><span>1908 字</span><span>阅读约 4 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2115 字</span><span>阅读约 4 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-5-12-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-5-12-why">问题</a></li>
+    <li class="lv3"><a href="#sec-5-12-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-5-12-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-5-12-how-1">流派一：可改写</a></li>
+    <li class="lv4"><a href="#sec-5-12-how-2">流派二：只观察</a></li>
+    <li class="lv4"><a href="#sec-5-12-how-3">中间态</a></li>
+    <li class="lv3"><a href="#sec-5-12-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-5-12-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-5-12-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-5-12-key">读完你会知道</a></li>
@@ -105,7 +119,7 @@
 <div class="takeaways" id="sec-5-12-key">
   <p class="takeaways-label">读完你会知道</p>
   <ol>
-    <li>两个流派：可改写（pi、opencode——输入可变换、请求可修改）与只观察（hermes、codex——旁路通知，错误永不阻塞管线）。</li>
+    <li>三个流派：可改写（pi、opencode——输入可变换、请求可修改）、只观察（hermes——旁路通知，错误永不阻塞管线）与有界中间态（ZCode、codex——只在工具入参等动作边界放开改写）。</li>
     <li>ZCode 居中：工具执行前钩子能改工具入参、能阻断，但不能改模型输出。</li>
     <li>权力越大责任越大：改写输入等于允许扩展注入提示词，安全边界必须与权限体系（第4章 4.5）联动设计。</li>
   </ol>
@@ -149,11 +163,11 @@
     <text x="540" y="167" text-anchor="middle" style="fill:var(--soft);font-size:10px">pi 可改 payload</text>
     <rect x="700" y="130" width="140" height="46" rx="6" style="fill:var(--paper-sunken);stroke:var(--rule-strong)"/>
     <text x="770" y="150" text-anchor="middle" style="fill:var(--ink);font-size:11.5px">挂点C 输出侧</text>
-    <text x="770" y="167" text-anchor="middle" style="fill:var(--soft);font-size:10px">全部只观察</text>
-    <text x="40" y="230" style="fill:var(--soft);font-size:12px">权力光谱：hermes、codex 全线只观察；ZCode 在工具入参一处放开改写；pi、opencode 两处全开。</text>
+    <text x="770" y="167" text-anchor="middle" style="fill:var(--soft);font-size:10px">只读（codex 例外）</text>
+    <text x="40" y="230" style="fill:var(--soft);font-size:12px">权力光谱：hermes 全线只观察；ZCode、codex 在工具入参一处放开有界改写；pi、opencode 两处全开。</text>
     <text x="40" y="256" style="fill:var(--muted);font-size:12px">共同底线：钩子错误不阻塞主管线（只观察派是硬保证，改写派靠超时与降级）。</text>
   </svg>
-  <figcaption><strong>结论：</strong>三个挂点的权力分配是纯安全决策；输出侧没有一家放开改写。　依据：五家的实现（示意）。</figcaption>
+  <figcaption><strong>结论：</strong>三个挂点的权力分配是纯安全决策；模型输出本身没有一家放开改写（工具结果的替换是 codex 在输出侧开的唯一口子）。　依据：五家的实现（示意）。</figcaption>
 </figure>
 
 <h3 id="sec-5-12-how">各家怎么做</h3>
@@ -177,11 +191,11 @@
   <dd>提示注入有了自动化通道，扩展的可信度要求等同内核；调试时“这条消息被谁改过”很难追。</dd>
 </dl>
 
-<h4 id="sec-5-12-how-2">流派二：只观察 <span class="proj">hermes</span> <span class="proj">codex</span></h4>
+<h4 id="sec-5-12-how-2">流派二：只观察 <span class="proj">hermes</span></h4>
 <p>扩展是旁路观众：什么都能看，什么都改不了。</p>
 <dl class="fields">
   <dt>做法</dt>
-  <dd>hermes 的生命周期钩子接收事件（含消息片段）做通知与审计，设计上保证钩子错误永不阻塞管线；codex 的钩子声明“只观察、输出不当控制流”，提交提示钩子可以注入附加上下文但不能改写用户消息。</dd>
+  <dd>hermes 的生命周期钩子接收事件（含消息片段）做通知与审计，设计上保证钩子错误永不阻塞管线；提交提示钩子可以注入附加上下文但不能改写用户消息。</dd>
   <dt>为什么</dt>
   <dd>审计与通知是扩展需求的多数派，只观察把安全面收到最小；管线健壮性可以用结构保证而不是靠超时补救。</dd>
   <dt>关键细节</dt>
@@ -194,17 +208,18 @@
   <dd>改写类需求（预处理、自动脱敏）只能出内核自己实现。</dd>
 </dl>
 
-<h4 id="sec-5-12-how-3">中间态 <span class="proj">ZCode</span></h4>
+<h4 id="sec-5-12-how-3">中间态 <span class="proj">ZCode</span> <span class="proj">codex</span></h4>
 <p>在工具边界开一个有界改写口，其余保持只读。</p>
 <dl class="fields">
   <dt>做法</dt>
-  <dd>命令钩子覆盖七个生命周期事件；工具执行前钩子可以改工具入参、追加附加上下文、用退出码阻断执行；用户提示提交钩子工作在提交边界。界面上用户提示可提交，但模型输出不开放改写。</dd>
+  <dd>命令钩子覆盖七个生命周期事件；工具执行前钩子可以改工具入参、追加附加上下文、用退出码阻断执行；用户提示提交钩子工作在提交边界。界面上用户提示可提交，但模型输出不开放改写。codex 属这一派（早期只观察，本地版本已演进）：工具前钩子可改入参并给放行/拒绝裁决、工具后钩子可替换工具输出，用户消息同样不可改写。</dd>
   <dt>为什么</dt>
   <dd>工具入参是“动作”的边界，在这里改写和阻断的效果立竿见影（如统一加安全参数、拦截危险命令），而模型输出的语义最复杂、最不该让第三方碰。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
       <li>退出码阻断给了扩展一票否决权，与审批体系互补（ZCode）。</li>
+      <li>codex 的多个钩子竞争改写入参时按完成顺序取最后一个，配置顺序只用于报告展示（codex）。</li>
     </ul>
   </dd>
   <dt>代价</dt>
@@ -215,7 +230,7 @@
 <div class="tbl-wrap">
 <table class="tbl">
   <thead>
-    <tr><th>维度</th><th>可改写（pi/opencode）</th><th>只观察（hermes/codex）</th><th>中间态（ZCode）</th></tr>
+    <tr><th>维度</th><th>可改写（pi/opencode）</th><th>只观察（hermes）</th><th>中间态（ZCode/codex）</th></tr>
   </thead>
   <tbody>
     <tr><td>扩展能力上限</td><td><span class="hl">最高（含吞输入）</span></td><td>低（通知审计）</td><td>中（工具入参）</td></tr>

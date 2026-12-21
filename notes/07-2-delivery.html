@@ -43,9 +43,23 @@
   <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.2</p>
   <h1 class="page-title">事件怎么递送</h1>
   <p class="page-lead">事件递送的分水岭是生产者等不等订阅者：等的赌订阅者自觉，不等的赌队列和丢弃策略——溢出行为决定了谁为慢买单。</p>
-  <div class="page-meta"><span>1952 字</span><span>阅读约 4 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2210 字</span><span>阅读约 4 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-2-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-2-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-2-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-2-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-2-how-1">流派一：生产者等</a></li>
+    <li class="lv4"><a href="#sec-7-2-how-2">流派二：全队列化丢最旧</a></li>
+    <li class="lv4"><a href="#sec-7-2-how-3">流派三：内松外紧</a></li>
+    <li class="lv3"><a href="#sec-7-2-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-2-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-2-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-7-2-key">读完你会知道</a></li>
@@ -238,7 +252,7 @@
   <ul>
     <li>边界数值：opencode 的每订阅者 4096 缓冲与溢出断开。</li>
     <li>丢弃计数：hermes 的发射器统计（入队/分发/丢弃三数）。</li>
-    <li>两级结构：codex 的"内核无界、边界有界"。</li>
+    <li>两级结构：codex 的"内核无界、边界有界"（动机：生产者永不等消费者，故障隔离在边界）。</li>
   </ul>
   <p><strong>为什么：</strong>审计丢事件比界面卡顿更不可接受——宁可断开让人重连，不能让台账缺页；同步段订阅者少且可信，等待成本可控。</p>
   <p><strong>第一版范围：</strong>两级递送 + 每订阅者有界队列（4096 起步）+ 溢出断开 + 三个计数器。SSE 侧 16ms 合批沿用 5.4，不在此重复。</p>

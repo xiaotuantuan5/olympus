@@ -43,9 +43,23 @@
   <p class="eyebrow">第5章 消息与会话 · 小章 5.11</p>
   <h1 class="page-title">Token 和水位怎么数</h1>
   <p class="page-lead">水位以 provider 上报为准、客户端估算只配补差——<em>hermes 把这个主次关系做成了机制</em>。</p>
-  <div class="page-meta"><span>1990 字</span><span>阅读约 4 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2270 字</span><span>阅读约 5 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-5-11-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-5-11-why">问题</a></li>
+    <li class="lv3"><a href="#sec-5-11-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-5-11-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-5-11-how-1">锚定估算</a></li>
+    <li class="lv4"><a href="#sec-5-11-how-2">逐条落库 + 事件广播</a></li>
+    <li class="lv4"><a href="#sec-5-11-how-3">客户端估算</a></li>
+    <li class="lv3"><a href="#sec-5-11-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-5-11-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-5-11-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-5-11-key">读完你会知道</a></li>
@@ -178,7 +192,7 @@
   <dt>做法</dt>
   <dd>ZCode 按请求记录用量行（缓存读、缓存写、首字延迟、重试次数都入列），下发快照里带窗口大小、已用量与自动压缩阈值，客户端按持久化基线估算水位；opencode 的用量随助手消息落库并累计到会话行，步骤结束事件触发用量更新广播，另有按时间区间的统计查询。幂等靠请求逻辑 id 加尝试序号，重试不重复计数。</dd>
   <dt>为什么</dt>
-  <dd>数据完整且可追溯，费用与延迟分析都能事后做；事件广播让多端界面免轮询。</dd>
+  <dd>ZCode 的水位在客户端算，快照必须带窗口与压缩阈值，且重试不能重复计费——按请求记用量行、用尝试序号做幂等；放弃客户端裸估是跨端漂移没法管。opencode 是服务端加客户端架构、界面不碰库，用量随助手消息投影落库并由事件广播，按时间区间的统计只能在库上做，放弃内存累计。数据因此完整可追溯，费用与延迟分析都能事后做，多端界面免轮询。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -196,7 +210,7 @@
   <dt>做法</dt>
   <dd>pi 在界面本地做 token 估算，对照模型窗口取百分比、按阈值着色；用量随助手消息存盘，另有按模型分组的会话累计与缓存未命中统计（带时效噪声过滤）。codex 下发用量信息（累计、上轮、窗口大小三件套）与计数事件，成本按轮由独立任务计算。</dd>
   <dt>为什么</dt>
-  <dd>服务端零负担，界面响应即时；终端场景本来就有本地 tokenizer 的习惯。</dd>
+  <dd>pi 与 codex 都是终端单进程形态，没有独立查询层，也没有费用对账的消费者——真值随消息存盘、界面本地估一次就够；放弃逐请求用量行是单机单用户用不上对账（推测）。codex 的桌面协议把累计、上一轮、窗口三件套算好下发，界面不用自己减。服务端因此零负担，界面响应即时。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>

@@ -43,9 +43,23 @@
   <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.11</p>
   <h1 class="page-title">扩展怎么重载和卸载</h1>
   <p class="page-lead">热重载三派：不承诺（配置改动新会话生效）、手动触发（一条命令全部重载）、自动防抖（改文件 100ms 后无感换新）——重载难的不是换新，是把旧的干干净净送走。</p>
-  <div class="page-meta"><span>2110 字</span><span>阅读约 4 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2477 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-11-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-11-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-11-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-11-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-11-how-1">流派一：不承诺热重载</a></li>
+    <li class="lv4"><a href="#sec-7-11-how-2">流派二：手动命令</a></li>
+    <li class="lv4"><a href="#sec-7-11-how-3">流派三：自动防抖加前缀 diff</a></li>
+    <li class="lv3"><a href="#sec-7-11-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-11-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-11-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-7-11-key">读完你会知道</a></li>
@@ -203,7 +217,7 @@
   <dt>做法</dt>
   <dd>内核监听配置源与插件文件变更，100ms 防抖后串行重载；重载只替换变化的后缀——激活顺序对齐的槽位里，未变前缀的插件实例保持存活；每个插件一个作用域，卸载走收尾器，收尾失败只记日志不中断换血；加载失败禁用该插件并广播状态事件，失败修订不重试直到内容变化。</dd>
   <dt>为什么</dt>
-  <dd>自动重载是扩展开发体验的终点形态；前缀存活让"改一个插件"不必重启其余几十个。</dd>
+  <dd>opencode 是长驻 server，多个客户端连同一个进程，重启服务牵连所有会话；插件是 npm 包、一装几十个，包升级、配置文件、跟随分支切换随时都在变，手动 reload 不现实。前缀存活让"改一个插件"不必重启其余几十个。放弃 pi 式整批换血：几十个包逐个串行激活太慢；放弃 ZCode 式新会话生效：长驻进程没有"下个会话"可等（推测：源码未明说，依据是其 server 形态与包规模）。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>

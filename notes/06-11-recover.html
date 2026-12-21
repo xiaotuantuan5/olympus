@@ -43,9 +43,23 @@
   <p class="eyebrow">第6章 上下文工程 · 小章 6.11</p>
   <h1 class="page-title">丢了的上下文怎么找回</h1>
   <p class="page-lead">被压缩掉的上下文不是没了——<em>四条找回路径：重新宣告、文件清单、重读路标、检索回翻</em>。</p>
-  <div class="page-meta"><span>2062 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2398 字</span><span>阅读约 5 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-11-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-11-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-11-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-11-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-11-how-1">流派一：压缩后重新宣告</a></li>
+    <li class="lv4"><a href="#sec-6-11-how-2">流派二：清单进摘要</a></li>
+    <li class="lv4"><a href="#sec-6-11-how-3">流派三：检索回翻</a></li>
+    <li class="lv3"><a href="#sec-6-11-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-11-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-11-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-6-11-key">读完你会知道</a></li>
@@ -171,7 +185,7 @@
   <dt>做法</dt>
   <dd>ZCode 压缩后逐项重新宣告：环境与模型信息、输出风格、计划文件引用、延迟工具公告、代理列表、技能列表，指令文件按"压缩"原因重读一遍。codex 重建整个世界状态前缀——环境、技能、权限片段原样回来，效果等同。hermes 重建系统提示词（三层重新装配），并把活跃任务清单以带稳定标记的合成消息重新注入（第四章 4.15 讲过它的标记头）。</dd>
   <dt>为什么</dt>
-  <dd>窗口前部的公告本来就是"每次装配都在场"的内容，压缩只是提前触发了一次重新装配；漏一项，模型就在那一项上失忆——最常见的症状是压缩后忘了计划。</dd>
+  <dd>窗口前部的公告本来就是"每次装配都在场"的内容，压缩只是提前触发了一次重新装配；漏一项，模型就在那一项上失忆——最常见的症状是压缩后忘了计划（经验观察，非代码可证）。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -195,6 +209,7 @@
     <ul>
       <li>清单节与模板的"关键上下文"节分离，方便模型定位。</li>
       <li>限十五个是防清单本身膨胀的预算纪律（opencode）。</li>
+      <li>归属：hermes 主做法是压缩后重新装配（流派一），清单节与软归档检索是补充；opencode 与 pi 的主做法是清单进摘要（流派二），检索与树导航是配套。</li>
     </ul>
   </dd>
   <dt>代价</dt>
@@ -207,7 +222,7 @@
   <dt>做法</dt>
   <dd>opencode 给模型一个会话检索工具：按关键词跨会话搜索、会话内按游标翻读，被压缩的原文照搜不误。hermes 把被压缩原文软归档（标记已压缩），会话内搜索能定位到归档行并按消息锚点跳转，另有完整导出。pi 的界面有会话树导航，离开分支时生成一份分支摘要，压缩前内容沿树可回看。ZCode 在摘要消息里附完整轨迹文件路径，明确告诉模型"要全文去读这个文件"。codex 没有界面回翻，原文只在落盘的日志文件里。</dd>
   <dt>为什么</dt>
-  <dd>"为什么当初选 A"这类问题只能靠原文回答；检索把压缩从"信息销毁"变成"信息降级"——降级可逆，用户信任度完全不同。</dd>
+  <dd>"为什么当初选 A"这类问题只能靠原文回答；检索把压缩从"信息销毁"变成"信息降级"，降级可逆。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -240,7 +255,7 @@
   <p><strong>结论：</strong>第一版做重新宣告加清单进摘要；原文重读沿用 4.9 的落盘路标和 5.6 的落盘记录；检索回翻暂缓。</p>
   <p><strong>参考：</strong></p>
   <ul>
-    <li>宣告清单与"按原因重读"：ZCode。</li>
+    <li>宣告清单与"按原因重读"：ZCode（动机：模型要知道"为什么这些文件又出现了"，才不会当成新指令）。</li>
     <li>文件清单节与限额：opencode 的十五文件上限。</li>
     <li>轨迹路径兜底：ZCode 的"全文在落盘文件"声明。</li>
   </ul>

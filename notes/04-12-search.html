@@ -43,9 +43,24 @@
   <p class="eyebrow">第4章 工具系统 · 小章 4.12</p>
   <h1 class="page-title">搜索工具</h1>
   <p class="page-lead">搜索工具买的不是 rg 这个二进制，而是权限整合、结构化输出与可中断性。rg 怎样到位，是各家最大的分歧。</p>
-  <div class="page-meta"><span>2369 字</span><span>阅读约 5 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
+  <div class="page-meta"><span>2583 字</span><span>阅读约 5 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-4-12-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-4-12-why">问题</a></li>
+    <li class="lv3"><a href="#sec-4-12-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-4-12-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-4-12-how-1">流派一：不做工具，靠 shell 与捆绑二进制</a></li>
+    <li class="lv4"><a href="#sec-4-12-how-2">流派二：自建工具，按需获取 rg</a></li>
+    <li class="lv4"><a href="#sec-4-12-how-3">流派三：WASM 化，放进 Worker 线程</a></li>
+    <li class="lv4"><a href="#sec-4-12-how-4">流派四：只探测不下载</a></li>
+    <li class="lv3"><a href="#sec-4-12-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-4-12-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-4-12-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-4-12-key">读完你会知道</a></li>
@@ -259,7 +274,7 @@
   <ul>
     <li>获取策略与报错：hermes 的只探测与带安装指引的报错</li>
     <li>零结果提示：hermes 的大小写、隐藏文件、转义三项探测</li>
-    <li>排序：ZCode 的 Glob 默认按修改时间降序</li>
+    <li>排序：ZCode 的 Glob 默认按修改时间降序（动机：最近改动的文件最可能相关）</li>
     <li>输出模式：Grep 的 files_with_matches、content、count 三种模式，加 head_limit 上限，由 olympus 自定</li>
   </ul>
   <p><strong>为什么：</strong>依赖系统的 rg 最省事，没有下载面。搜索要接入权限和可取消调度，所以必须自建工具，不能裸跑 shell。下载器和 WASM 只在需要分发产品时才值得付供应链成本。</p>

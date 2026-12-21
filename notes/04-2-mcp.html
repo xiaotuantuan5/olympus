@@ -43,9 +43,23 @@
   <p class="eyebrow">第4章 工具系统 · 小章 4.2</p>
   <h1 class="page-title">MCP 接入</h1>
   <p class="page-lead">四家把 MCP 工具收编进统一注册表，共用命名空间、校验和权限；pi 用进程内扩展代替，不做 MCP。</p>
-  <div class="page-meta"><span>1760 字</span><span>阅读约 4 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
+  <div class="page-meta"><span>2080 字</span><span>阅读约 4 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-4-2-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-4-2-why">问题</a></li>
+    <li class="lv3"><a href="#sec-4-2-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-4-2-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-4-2-how-1">流派一：收编进同一注册表，重点管生命周期</a></li>
+    <li class="lv4"><a href="#sec-4-2-how-2">流派二：命名空间与 schema 上限，防撞名防失控</a></li>
+    <li class="lv4"><a href="#sec-4-2-how-3">不做 MCP：进程内扩展 API</a></li>
+    <li class="lv3"><a href="#sec-4-2-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-4-2-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-4-2-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-4-2-key">读完你会知道</a></li>
@@ -179,9 +193,9 @@
 <p>这一派关注的是外部工具带进来的两个风险：名字撞车，以及 schema 过大。它们用命名约定和体积上限来处理。</p>
 <dl class="fields">
   <dt>做法</dt>
-  <dd>codex 用 mcp__&lt;server&gt;__&lt;tool&gt; 的前缀常量防撞名，并给 schema 设了字节上限。超限的 schema 会被拒收，或降级为空 schema。ZCode 把 app 提供的工具包装成标准 ToolEntry，名字为 app__&lt;server&gt;__&lt;tool&gt;。</dd>
+  <dd>codex 用 mcp__&lt;server&gt;__&lt;tool&gt; 的前缀常量防撞名，并给 schema 设了字节上限。schema 设字节预算，超限的逐级有损压缩。ZCode 把 app 提供的工具包装成标准 ToolEntry，名字为 app__&lt;server&gt;__&lt;tool&gt;。</dd>
   <dt>为什么</dt>
-  <dd>外部服务器的 schema 质量不可控。一个失控的服务器不应该能撑爆每一轮请求。</dd>
+  <dd>外部服务器的工具名与 schema 都不可控：裸注册可能与内置工具撞名（推测），超限 schema 原样下发会让每轮上下文成本无界——一个失控的服务器不应该能撑爆每一轮请求。放弃不设上限直通下发与裸注册。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>

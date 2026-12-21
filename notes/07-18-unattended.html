@@ -43,9 +43,24 @@
   <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.18</p>
   <h1 class="page-title">无人值守怎么管</h1>
   <p class="page-lead">无人值守是触发器的安全总闸：人不在场时，审批模式、并发治理、台账三件事替代"用户盯着"——这一节的决定直接影响 4.5 审批体系的自动化形态。</p>
-  <div class="page-meta"><span>2328 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2866 字</span><span>阅读约 6 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-18-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-18-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-18-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-18-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-18-how-1">流派一：专用权限规则集</a></li>
+    <li class="lv4"><a href="#sec-7-18-how-2">流派二：会话隔离加白名单</a></li>
+    <li class="lv4"><a href="#sec-7-18-how-3">流派三：台账加单飞加限额</a></li>
+    <li class="lv4"><a href="#sec-7-18-how-4">流派四：来源标记加显式旁路</a></li>
+    <li class="lv3"><a href="#sec-7-18-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-18-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-18-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-7-18-key">读完你会知道</a></li>
@@ -181,9 +196,9 @@
 <p>自动化的会话从根上就不一样。</p>
 <dl class="fields">
   <dt>做法</dt>
-  <dd>cron 会话三件套：独立工具白名单（只开任务需要的工具）、跳过记忆写入（防无人值守污染长期记忆）、独立会话与唯一标题；失败进事故台账并告警，投递不可达有专门重试；任务管理工具让 agent 自己也能排程，但排出来的任务同样受白名单约束。</dd>
+  <dd>cron 会话三件套：独立会话与唯一标题（带任务标识）、每任务工具白名单（只开任务需要的工具集，未配则回落平台默认集）、失败进事故台账并告警，投递不可达有专门重试；记忆写入与交互会话一致（早期版本曾单独跳过，后改为统一启用）。任务管理工具让 agent 自己也能排程，但排出来的任务同样受白名单约束。</dd>
   <dt>为什么</dt>
-  <dd>"跳过记忆写入"这条最容易被忽略也最关键：自动化跑一个月，足以把记忆库带偏到影响所有交互会话。</dd>
+  <dd>cron 会话无人盯着，出事只能事后翻查——hermes 用独立会话加带任务标识的唯一标题保证可辨可查，用每任务白名单把爆炸半径收到任务需要的那几个工具上，失败落进持久事故台账（签名去重、检测-告警-关闭三态）。选白名单而不是规则表（推测：hermes 的审批以交互问答为主，没有可复用的规则引擎）。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -201,7 +216,7 @@
   <dt>做法</dt>
   <dd>每次调度事务认领（运行标记原子翻转）保证单飞；运行台账表记认领、结算与结果；失败退避重试；创建数量限额，超限返回专用错误码——限额是产品决策不是技术限制，错误码让它可编程处理；cron 会话内拒绝再建 cron。</dd>
   <dt>为什么</dt>
-  <dd>无人值守与交互使用的本质差异是"事后可查"：台账让每一次自动运行有据可依；单飞与限额防的是资源失控。</dd>
+  <dd>无人值守失败没人看见，所以每次认领与结算都记台账，事后有据可查；认领靠运行标记原子翻转保证单飞，认领超时回收防持有者崩溃后任务卡死；创建限额配专用错误码，防用户配出无限调度，也让界面能给出可编程的提示（限额动机是推测：注释未说明，机制为实测）。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -253,7 +268,7 @@
   <p><strong>参考：</strong></p>
   <ul>
     <li>空规则集默认全拒：opencode 的 fail-closed 表达。</li>
-    <li>台账加单飞加限额：ZCode 的治理三件。</li>
+    <li>台账加单飞加限额：ZCode 的治理三件（动机：无人值守失败没人看见，治理靠数据库约束不靠自觉）。</li>
     <li>来源枚举进协议：codex 的 SessionSource——事件信封已预留（7.3）。</li>
     <li>跳过记忆写入：hermes 的 cron 会话纪律。</li>
   </ul>

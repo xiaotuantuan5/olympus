@@ -43,9 +43,24 @@
   <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.9</p>
   <h1 class="page-title">扩展能注册什么</h1>
   <p class="page-lead">能力面是扩展系统的产品定义：opencode 几乎把整个宿主租给插件，codex 收得只剩工具和钩子——挂点清单本质是权限表，不是功能清单。</p>
-  <div class="page-meta"><span>2371 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2672 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-9-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-9-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-9-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-9-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-9-how-1">流派一：宽门面</a></li>
+    <li class="lv4"><a href="#sec-7-9-how-2">流派二：窄门面</a></li>
+    <li class="lv4"><a href="#sec-7-9-how-3">流派三：宿主代持</a></li>
+    <li class="lv4"><a href="#sec-7-9-how-4">三条跨家纪律</a></li>
+    <li class="lv3"><a href="#sec-7-9-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-9-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-9-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-7-9-key">读完你会知道</a></li>
@@ -173,7 +188,7 @@
   <dt>做法</dt>
   <dd>opencode 插件上下文暴露几乎全部宿主服务：会话增删改查、工具注册、模型与 provider、MCP、技能、插件私有键值存储、RPC 方法注册，连自动化任务创建和推送发送都能调；钩子 23 个覆盖工具前后、提示、上下文、压缩、生成、标题、模型解析、HTTP 请求响应、重试决策、权限评估。pi 的 33 个事件里约十三个可改写（替换上下文、改请求负载、换消息、改工具入参与结果、吞掉输入）、五个可阻断，宿主 API 有按三档投递的发消息与持久自定义条目。</dd>
   <dt>为什么</dt>
-  <dd>平台化的商业逻辑：扩展生态的价值上限由能力面决定，宽门面才能长出官方没想到的东西（opencode 的自动化、推送都先在插件层长出来）。</dd>
+  <dd>opencode 走平台路线：官方自动化、推送都是先在插件层长出来的，门面就是生态资产，收窄等于封死第三方。pi 的宽则不是商业算盘——它自称"自我扩展的编码代理"，事件可改写是产品核心卖点，收窄等于砍掉卖点。两家的共同约束是扩展即进程内代码，代价只能靠 7.8 的信任门兜底。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>

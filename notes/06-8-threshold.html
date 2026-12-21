@@ -43,9 +43,23 @@
   <p class="eyebrow">第6章 上下文工程 · 小章 6.8</p>
   <h1 class="page-title">什么时候压缩</h1>
   <p class="page-lead">压缩阈值的本质是给输出预留空间——<em>五家公式表面不同，其实都在回答"还剩多少算安全"</em>。</p>
-  <div class="page-meta"><span>2024 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2313 字</span><span>阅读约 5 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-8-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-8-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-8-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-8-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-8-how-1">流派一：预算百分比</a></li>
+    <li class="lv4"><a href="#sec-6-8-how-2">流派二：预留常量</a></li>
+    <li class="lv4"><a href="#sec-6-8-how-3">流派三：双限加投机</a></li>
+    <li class="lv3"><a href="#sec-6-8-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-8-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-8-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-6-8-key">读完你会知道</a></li>
@@ -198,7 +212,7 @@
   <dt>做法</dt>
   <dd>pi 触发线是窗口减预留量（默认 16384，可配可关），同时保留最近 20000 token 原文不压。ZCode 分两步：有效窗口先扣输出预留（最多 21000），再减 13000 的安全垫作为触发线；摘要本身的输出上限另设 20000，连续失败三次熔断。</dd>
   <dt>为什么</dt>
-  <dd>常量形态最直观，用户能口算"我的窗口什么时候压"；输出预留显式出现，hermes 踩过的"忘扣预留"坑从结构上就不存在。</dd>
+  <dd>常量形态最直观，用户能口算"我的窗口什么时候压"；输出预留显式出现，hermes 注释重点防的"忘扣预留"错误从结构上就不存在。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -249,8 +263,8 @@
   <p><strong>结论：</strong>预留常量式：触发线 = 窗口 − 输出预留（钳到 21k）− 安全垫（默认 13k），三个数全部可配；手动压缩带指令；后台预压缩暂缓。</p>
   <p><strong>参考：</strong></p>
   <ul>
-    <li>公式骨架与钳制：ZCode 的两步预留。</li>
-    <li>预留兼作摘要输出空间：pi 的结构。</li>
+    <li>公式骨架与钳制：ZCode 的两步预留（动机：先扣输出预留再算阈值，防止阈值把输出空间吃掉）。</li>
+    <li>预留兼作摘要输出空间：pi 的结构（动机：摘要输出与输出预留共用一份预算，不另开机制）。</li>
     <li>小窗保底与失败冷却：hermes 的抬升与梯度（留作二期参数）。</li>
   </ul>
   <p><strong>为什么：</strong>常量式实现最简、行为可口算，结构性地避开了两个已知 bug；olympus 的水位条（5.11）直接复用同一套数字，用户看到的就是内核算的。</p>

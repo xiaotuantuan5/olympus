@@ -43,9 +43,23 @@
   <p class="eyebrow">第6章 上下文工程 · 小章 6.7</p>
   <h1 class="page-title">上下文怎么看得见</h1>
   <p class="page-lead">窗口里有什么，用户、模型、开发者各有各的需要看——<em>看得见才谈得上管得住</em>。</p>
-  <div class="page-meta"><span>1844 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2127 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-7-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-7-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-7-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-7-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-7-how-1">流派一：分类明细</a></li>
+    <li class="lv4"><a href="#sec-6-7-how-2">流派二：服务端接口</a></li>
+    <li class="lv4"><a href="#sec-6-7-how-3">流派三：极简加模型自查</a></li>
+    <li class="lv3"><a href="#sec-6-7-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-7-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-7-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-6-7-key">读完你会知道</a></li>
@@ -239,8 +253,8 @@
   <p><strong>结论：</strong>第一版做分桶接口加前端水位条，口径沿用 5.11 的计量；模型自查工具暂缓。</p>
   <p><strong>参考：</strong></p>
   <ul>
-    <li>分桶口径与解释文案：ZCode 的五桶分类。</li>
-    <li>接口先行：opencode 的服务端占用接口。</li>
+    <li>分桶口径与解释文案：ZCode 的五桶分类（动机："还剩多少"答不了"为什么满"，分桶才能解释）。</li>
+    <li>接口先行：opencode 的服务端占用接口（动机：服务端是唯一知道真实占用的一方）。</li>
     <li>水位展示：pi 的页脚变色阈值（接 5.11 水位条）。</li>
   </ul>
   <p><strong>为什么：</strong>分桶数据是三层可见性的公共地基，先做它，展示和工具都能后挂；模型自查依赖模型能力，且 olympus 第一版的窗口策略全部在引擎侧，模型不需要参与。</p>

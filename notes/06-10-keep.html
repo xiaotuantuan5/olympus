@@ -43,9 +43,23 @@
   <p class="eyebrow">第6章 上下文工程 · 小章 6.10</p>
   <h1 class="page-title">压缩后留什么</h1>
   <p class="page-lead">压缩不是把历史换成一段摘要——<em>新窗口是"摘要加保留原文加用户消息全文"的三明治</em>。</p>
-  <div class="page-meta"><span>2145 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2418 字</span><span>阅读约 5 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-10-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-10-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-10-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-10-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-10-how-1">流派一：三明治</a></li>
+    <li class="lv4"><a href="#sec-6-10-how-2">流派二：用户消息全留</a></li>
+    <li class="lv4"><a href="#sec-6-10-how-3">流派三：保护头尾</a></li>
+    <li class="lv3"><a href="#sec-6-10-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-10-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-10-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-6-10-key">读完你会知道</a></li>
@@ -193,7 +207,7 @@
   <dt>做法</dt>
   <dd>保护最早三轮和最近二十轮原文，中段进摘要；摘要作为 user 消息进入，前缀声明"仅供参考、最新用户消息优先"，结尾再加一行分隔——"请回应下方消息而非上方摘要"；如果压缩范围内没有任何真实用户轮（全自动长跑会话），合成一条"从上述压缩上下文继续"的用户消息兜底。</dd>
   <dt>为什么</dt>
-  <dd>头三条保住任务的最初指令，尾二十轮保住当前工作区；首尾声明把"摘要只是背景"在窗口里说两遍，防长窗口中段注意力稀释。合成用户轮解决的是协议与心理双重问题——没有用户轮的窗口，模型容易把摘要当成指令来源。</dd>
+  <dd>头三条保住任务的最初指令，尾二十轮保住当前工作区；首尾声明把"摘要只是背景"在窗口里说两遍，防长窗口中段的注意力稀释（推测：注意力行为无出处，属经验判断）。合成用户轮解决的是协议与心理双重问题——没有用户轮的窗口，模型容易把摘要当成指令来源。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -227,7 +241,7 @@
   <p><strong>参考：</strong></p>
   <ul>
     <li>保留算法与切点纪律：pi 的反向累积加合法边界回退。</li>
-    <li>用户消息待遇：codex 的"全留加预算"。</li>
+    <li>用户消息待遇：codex 的"全留加预算"（动机：用户原话是最高保真层级，预算压力先压别处）。</li>
     <li>摘要前后声明与合成兜底：hermes 的首尾声明加合成用户轮。</li>
   </ul>
   <p><strong>为什么：</strong>三明治是三派的最大公约数；"尽量全留用户消息"在 olympus 的典型会话长度（个人开发对话）里预算足够，超出再按时间从旧到新降级为摘要引用。</p>

@@ -43,9 +43,24 @@
   <p class="eyebrow">第5章 消息与会话 · 小章 5.5</p>
   <h1 class="page-title">断线重连怎么追进度</h1>
   <p class="page-lead">迟到的界面靠什么补课？五家给出四个答案：<em>快照、重放、重读、分页——差别全在“谁记住水位”</em>。</p>
-  <div class="page-meta"><span>2458 字</span><span>阅读约 5 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2640 字</span><span>阅读约 5 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-5-5-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-5-5-why">问题</a></li>
+    <li class="lv3"><a href="#sec-5-5-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-5-5-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-5-5-how-1">流派一：快照权威 + 增量提示</a></li>
+    <li class="lv4"><a href="#sec-5-5-how-2">序号 + 有界重放</a></li>
+    <li class="lv4"><a href="#sec-5-5-how-3">不补发，客户端重读</a></li>
+    <li class="lv4"><a href="#sec-5-5-how-4">分页续聊</a></li>
+    <li class="lv3"><a href="#sec-5-5-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-5-5-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-5-5-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-5-5-key">读完你会知道</a></li>
@@ -170,7 +185,7 @@
   <dt>做法</dt>
   <dd>服务端维护会话快照与递增修订号，任何状态变化广播一份带修订号的全量快照；客户端接入即得完整状态，增量事件只是渲染提示，丢了不用补。</dd>
   <dt>为什么</dt>
-  <dd>客户端逻辑极简：没有水位、没有去重、没有缓冲管理，重连就是重新 attach。</dd>
+  <dd>pi 的快照本来就是权威状态（协议注释写明快照始终权威），增量事件只是渲染提示——每次状态变化广播带修订号的全量快照，丢了不用补；放弃增量补发（客户端要管水位与去重，而快照重建是现成的，推测）。客户端因此没有水位、没有去重、没有缓冲管理，重连就是重新 attach。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -255,7 +270,7 @@
   <p><strong>结论：</strong>第一版采用“不补发 + 重读对齐”：SSE 只发连接后事件，客户端重连后重读 REST 接口合并去重；事件信封从第一天就带单调序号与代数字段。</p>
   <p><strong>参考：</strong></p>
   <ul>
-    <li>整体形态：opencode 的零缓冲事件流。</li>
+    <li>整体形态：opencode 的零缓冲事件流（动机：服务端零状态最薄，不背重放负担）。</li>
     <li>序号与代数：hermes 的教训——重启换代会数清零，代数字段是客户端识别重启的唯一手段。</li>
     <li>将来的升级路径：opencode 把持久事件序号落库，补发能力随时可以后补。</li>
   </ul>

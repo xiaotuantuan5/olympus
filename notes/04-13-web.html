@@ -43,9 +43,26 @@
   <p class="eyebrow">第4章 工具系统 · 小章 4.13</p>
   <h1 class="page-title">Web 工具</h1>
   <p class="page-lead">抓取页面的分叉在于抽取还是整页直回，搜索的分叉在于谁来执行。安全前置段各家没有分歧，只有深浅之别。</p>
-  <div class="page-meta"><span>2953 字</span><span>阅读约 6 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
+  <div class="page-meta"><span>3432 字</span><span>阅读约 7 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-4-13-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-4-13-why">问题</a></li>
+    <li class="lv3"><a href="#sec-4-13-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-4-13-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-4-13-how-1">流派一：整页直回</a></li>
+    <li class="lv4"><a href="#sec-4-13-how-2">流派二：小模型按 prompt 抽取</a></li>
+    <li class="lv4"><a href="#sec-4-13-how-3">流派三：SSRF 防御的三档深度</a></li>
+    <li class="lv4"><a href="#sec-4-13-how-4">流派四：搜索托管给服务端</a></li>
+    <li class="lv4"><a href="#sec-4-13-how-5">流派五：provider 原生搜索</a></li>
+    <li class="lv4"><a href="#sec-4-13-how-6">流派六：自建多供应商池</a></li>
+    <li class="lv3"><a href="#sec-4-13-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-4-13-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-4-13-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-4-13-key">读完你会知道</a></li>
@@ -223,7 +240,7 @@
   <dt>做法</dt>
   <dd>抓回来的页面交给一个辅助模型，按用户的 prompt 抽取答案。辅助模型的推理档位压到最低，输出 token 上限最多 4096。ZCode 按域名区分何时值得抽取：预批准的文档站白名单，以及 text/markdown 且不超过 10 万字符的页面，直接跳过抽取。版权指令内置在抽取 prompt 里。</dd>
   <dt>为什么</dt>
-  <dd>主模型上下文里只留下答案，页面的体积不再占用预算。</dd>
+  <dd>约束是主上下文预算被长任务分摊，整页直回对大页面太贵：ZCode 用辅助模型按提示抽取，推理档位与输出上限压到最低；预批准的白名单页面直通跳过抽取。放弃整页直回（流派一路线）：页面体积直吃预算且需多轮续读，代价是多一次调用与抽取失真。</dd>
   <dt>关键细节</dt>
   <dd>
   <ul>
@@ -262,7 +279,7 @@
   <dt>做法</dt>
   <dd>搜索完全由 OpenAI 的服务端执行。codex 提供 Cached、Indexed、Live 三档。客户端甚至不写工具描述，因为托管工具不需要教模型怎么用。托管搜索的域名过滤只支持 allowed 这一种。</dd>
   <dt>为什么</dt>
-  <dd>搜索逻辑全在服务端，客户端不用维护任何搜索逻辑，也没有本地的安全面。</dd>
+  <dd>约束是 API 自带托管搜索、执行在服务端，本地自建要面对内网误访与多份凭据（hermes 与 opencode 都付了这笔成本）：codex 直接声明一个托管搜索工具，客户端不用维护搜索逻辑，也没有本地安全面。放弃本地抓取与自建搜索池（动机是推测：注释未明说）。</dd>
   <dt>代价</dt>
   <dd>请求按 API 计费，客户端没有本地的控制面。</dd>
 </dl>
@@ -270,9 +287,9 @@
 <h4 id="sec-4-13-how-5">流派五：provider 原生搜索 <span class="proj">ZCode</span></h4>
 <dl class="fields">
   <dt>做法</dt>
-  <dd>搜索在内部再发一次模型请求，把 web_search 作为 provider 工具强制带上，并配一个 per-ask 的 8 次预算。工具描述逐字节稳定，不写当前月份。</dd>
+  <dd>搜索在内部再发一次模型请求，把 web_search 作为 provider 工具强制带上，provider 侧每次请求的搜索使用次数封顶 8 次。工具描述逐字节稳定，不写当前月份。</dd>
   <dt>为什么</dt>
-  <dd>复用已有的模型通道，搜索结果由模型直接整理。</dd>
+  <dd>约束是 provider 已有原生搜索，可复用模型通道而不自建抓取面：搜索结果由模型直接整理，内部再发一次请求即可。次数封顶来自一次事故——注释记录一个子代理在 77 分钟内发出约 2000 次搜索、查询退化成无意义的词。放弃自建多供应商搜索池：凭据与冷却管理面大（推测）。</dd>
   <dt>关键细节</dt>
   <dd>
   <ul>
@@ -322,9 +339,9 @@
   <p><strong>参考：</strong></p>
   <ul>
     <li>安全前置：hermes 的私网与 metadata 阻断，这一段各家没有分歧，直接取最深的一档</li>
-    <li>超时：opencode 的 30 秒默认值</li>
-    <li>截断与续读：hermes 的头尾截断加续读指令</li>
-    <li>原始抓取缓存：ZCode 的 15 分钟缓存</li>
+    <li>超时：opencode 的 30 秒默认值（动机：慢站点不该占死一轮）</li>
+    <li>截断与续读：hermes 的头尾截断加续读指令（动机：头尾信息密度最高，中段可按需续读）</li>
+    <li>原始抓取缓存：ZCode 的 15 分钟缓存（动机：同一页面短窗内不重复抓取）</li>
   </ul>
   <p><strong>为什么：</strong>安全前置没有分歧，取最深的一档没有代价上的争议。整页直回不增加模型调用，也没有二次失真。小模型抽取要等上下文预算实测吃紧才值得付成本。</p>
   <p><strong>改了什么：</strong>和 hermes 相比，截断阈值从 15000 字符改为 200K 字符，超出部分落盘，而不是只保留头尾窗口。</p>

@@ -43,9 +43,23 @@
   <p class="eyebrow">第6章 上下文工程 · 小章 6.14</p>
   <h1 class="page-title">技能怎么按需加载</h1>
   <p class="page-lead">技能是"目录常驻、正文按需"的渐进披露——<em>五家做法高度一致，这是本章分歧最小的一节</em>。</p>
-  <div class="page-meta"><span>1870 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2126 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-14-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-14-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-14-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-14-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-14-how-1">共同做法：渐进披露</a></li>
+    <li class="lv4"><a href="#sec-6-14-how-2">变体一：read 加载</a></li>
+    <li class="lv4"><a href="#sec-6-14-how-3">变体二：专用工具加载</a></li>
+    <li class="lv3"><a href="#sec-6-14-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-14-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-14-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-6-14-key">读完你会知道</a></li>
@@ -231,7 +245,7 @@
   <ul>
     <li>目录格式与预算降级：ZCode 的两万预算加两百字上限。</li>
     <li>加载标签与手动调用注入：opencode 的固定标签方案。</li>
-    <li>压缩重载标记：hermes 的"可重载"摘要素。</li>
+    <li>压缩重载标记：hermes 的"可重载"摘要素（动机：技能被剪后模型要能主动重载，标记是线索）。</li>
   </ul>
   <p><strong>为什么：</strong>五家共识无需发明；专用工具的可辨识性与权限独立性对 olympus 的审批体系（4.5）有用——技能加载可以挂自己的规则。</p>
   <p><strong>第一版范围：</strong>目录加专用工具加预算降级；不做云技能目录和技能市场；"仅手动"标记支持。</p>

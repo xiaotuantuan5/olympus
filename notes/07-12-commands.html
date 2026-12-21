@@ -43,9 +43,23 @@
   <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.12</p>
   <h1 class="page-title">自定义命令怎么定义</h1>
   <p class="page-lead">自定义命令是用户自己写的提示词快捷方式：三派之争只在载体——markdown 模板、技能复用，还是干脆不开。</p>
-  <div class="page-meta"><span>1908 字</span><span>阅读约 4 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2256 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-12-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-12-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-12-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-12-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-12-how-1">流派一：markdown 模板加变量</a></li>
+    <li class="lv4"><a href="#sec-7-12-how-2">流派二：技能即命令</a></li>
+    <li class="lv4"><a href="#sec-7-12-how-3">流派三：不开自定义</a></li>
+    <li class="lv3"><a href="#sec-7-12-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-12-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-12-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-7-12-key">读完你会知道</a></li>
@@ -163,7 +177,7 @@
   <dt>做法</dt>
   <dd>目录约定项目级加用户级，文件名即命令名；frontmatter 带描述、参数提示，ZCode 与 opencode 还支持指定模型、允许工具、子代理模式；正文模板支持位置参数 $1..$N、全参 $ARGUMENTS、缺失时默认值的占位符（pi）；ZCode 与 opencode 另支持 shell 前置块——模板里内嵌一条先执行的命令，输出注入提示词。opencode 干脆把命令实现为一个内置插件，与用户插件同一机制（吃狗粮）。</dd>
   <dt>为什么</dt>
-  <dd>markdown 对非程序员友好，模板变量覆盖九成复用需求；目录约定让命令跟着仓库走（团队共享）。</dd>
+  <dd>三家都把自定义命令定位成"存一段调好的提示词"，不是编程接口：markdown 文件零门槛、可进版本库随仓库分发（团队共享），文件名即命令名，省掉注册代码。替代项都被放弃：hermes 的插件命令要求会写插件，codex 的预设只做文本拼接；ZCode 与 opencode 的 shell 前置块是把"先跑个命令"留在模板里，免得为此写插件（推测：源码未明说动机，依据是功能形态）。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>

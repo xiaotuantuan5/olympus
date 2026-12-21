@@ -43,9 +43,24 @@
   <p class="eyebrow">第4章 工具系统 · 小章 4.5</p>
   <h1 class="page-title">权限与审批</h1>
   <p class="page-lead">审批的本质是循环受控挂起再恢复。规则判定要不要问，问了就挂起，答复后原地恢复；pi 则证明不问也是一种选择。</p>
-  <div class="page-meta"><span>2642 字</span><span>阅读约 5 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
+  <div class="page-meta"><span>3088 字</span><span>阅读约 6 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-4-5-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-4-5-why">问题</a></li>
+    <li class="lv3"><a href="#sec-4-5-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-4-5-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-4-5-how-1">流派一：规则引擎加挂起恢复</a></li>
+    <li class="lv4"><a href="#sec-4-5-how-2">流派二：策略档位加细粒度批准</a></li>
+    <li class="lv4"><a href="#sec-4-5-how-3">流派三：检测加 LLM 复核</a></li>
+    <li class="lv4"><a href="#sec-4-5-how-4">流派四：不做审批，靠信任门</a></li>
+    <li class="lv3"><a href="#sec-4-5-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-4-5-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-4-5-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-4-5-key">读完你会知道</a></li>
@@ -179,7 +194,7 @@
   <dt>做法</dt>
   <dd>权限规则的优先级是 deny &gt; ask &gt; allow。命中 ask 就创建一条待定请求，当前执行单元挂起，等待用户的答复。答复有三种：拒绝、允许一次、总是允许。"总是允许"会写进规则表，下次同类调用直接放行。</dd>
   <dt>为什么</dt>
-  <dd>规则可以声明、可以审计，也能随使用逐步收敛。用户每确认一次，规则表就多一条记录，打扰次数会逐渐减少。</dd>
+  <dd>审批的矛盾是不问不安全、问多了打断，而长任务与无人值守不能逐步等人：规则表让放行与拒绝可声明、可审计，“总是允许”沉淀成保存规则，打扰随使用收敛。放弃档位制（codex 式，粒度粗）与模型复核（hermes 式，判定不可审计）。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -199,7 +214,7 @@
   <dt>做法</dt>
   <dd>策略分四档：untrusted、on-request（默认）、granular、never。批准的返回值是一组枚举：一次性批准、本会话内批准、修改策略后批准、拒绝、超时、中止。</dd>
   <dt>为什么</dt>
-  <dd>档位是粗粒度的开关，用户一眼就能看懂。细粒度批准则处理档位覆盖不到的情况。</dd>
+  <dd>codex 面向终端用户，档位要一眼能懂、默认少打扰（默认档由模型自己决定何时问）。细粒度批准处理档位覆盖不到的情况，“改写策略”把“下次别问了”落成一条规则补丁；放弃完整规则引擎、只在批准时打补丁（推测：为保档位简单）。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -217,7 +232,7 @@
   <dt>做法</dt>
   <dd>危险命令分两级检测。命中后由一个独立的 guardian 模型复核，给出允许或拒绝。</dd>
   <dt>为什么</dt>
-  <dd>检测规则覆盖常见的危险模式，复核模型处理规则覆盖不到的语义判断，两者互补。人工确认的打扰被降到最低。</dd>
+  <dd>hermes 常无人值守（定时任务、外部触发），逐条等人不可行；规则又盖不住语义级危险，所以两级检测加独立模型复核——模块注释写明动机：命令文本来自可能被注入的主模型，需剥离注释防注入。放弃纯规则（可被改写绕过）与逐次人工确认（无人应答时超时按保守方向拒绝）。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -270,7 +285,7 @@
   <ul>
     <li>骨架：opencode 的挂起恢复。olympus 的会话状态天然可以挂起 pending 请求，Web 端直接渲染为审批卡片。</li>
     <li>铁律：ZCode 的两条规则。工具声明的确认优先级压过一切放行分支；审批钩子只能放行，不能收紧。</li>
-    <li>缓存：codex 的"本会话内批准"。</li>
+    <li>缓存：codex 的"本会话内批准"（动机：同一命令一次会话内不必反复问）。</li>
   </ul>
   <p><strong>为什么：</strong>pi 的做法不适合 olympus，因为模型输出是不可信输入，不能只靠信任门。hermes 的 LLM 复核可以作为第二层，但第一版先不做，以控制延迟和费用。</p>
   <p><strong>改了什么：</strong>规则表持久化到本地用户级配置文件（<code>~/.olympus/</code>），对齐五家客户端先例；跨设备同步暂缓，触发条件是多设备需求出现。</p>

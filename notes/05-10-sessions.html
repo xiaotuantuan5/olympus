@@ -43,9 +43,23 @@
   <p class="eyebrow">第5章 消息与会话 · 小章 5.10</p>
   <h1 class="page-title">很多会话怎么管</h1>
   <p class="page-lead">会话一多，消息系统就长出了数据库以外的另一半：<em>索引、标题、归属和分享</em>。</p>
-  <div class="page-meta"><span>2080 字</span><span>阅读约 4 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2396 字</span><span>阅读约 5 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-5-10-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-5-10-why">问题</a></li>
+    <li class="lv3"><a href="#sec-5-10-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-5-10-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-5-10-how-1">会话跟着项目走</a></li>
+    <li class="lv4"><a href="#sec-5-10-how-2">标题与搜索</a></li>
+    <li class="lv4"><a href="#sec-5-10-how-3">分享与导出</a></li>
+    <li class="lv3"><a href="#sec-5-10-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-5-10-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-5-10-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-5-10-key">读完你会知道</a></li>
@@ -155,7 +169,7 @@
   <dt>做法</dt>
   <dd>pi 把目录编进存储路径与会话头部，目录失效在启动期报错；codex 的线程表记目录加 git 分支，列表按项目过滤；hermes 在会话行里存目录、git 分支与仓库根；ZCode 的会话表带项目与目录列；opencode 绑定项目与目录，目录重新解析时自动改绑新位置。</dd>
   <dt>为什么</dt>
-  <dd>agent 的工作高度依赖目录上下文，按项目隔离让“上周在这个仓库干的活”天然可查。</dd>
+  <dd>约束是不按项目分桶，会话列表就是混着各仓库的全局流水，“只看这个仓库”无从过滤——五家都把目录编进键（pi 编进存储路径、codex 记目录加分支、opencode 绑项目且目录重解析自动改绑）。放弃按时间单列表：历史一多无法按项目收窄（推测）。agent 的工作高度依赖目录上下文，“上周在这个仓库干的活”因此天然可查。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -173,12 +187,13 @@
   <dt>做法</dt>
   <dd>hermes 用模型生成两段式标题（标题加一句话描述），全文搜索用数据库全文索引配中文二元分词；ZCode 的标题三档递进（首输入前五十字、模型生成、手动命名），检索走可搜索文本列；opencode 自动生成标题（限长），全文索引由数据库触发器维护。反例是 pi：命名全手动、搜索是无索引全文扫描；codex 标题取自历史、搜索独立成模块扫正文文件。</dd>
   <dt>为什么</dt>
-  <dd>会话数量上规模后，“认标题加搜内容”是仅有的两条找回路径；中文用户必须有中文可用的分词。</dd>
+  <dd>hermes 面对的是全文索引默认分词把中文按单字切碎、短语匹配失效——选中文二元分词，加载失败逐级降级、保写入永远可用；放弃 pi 式无索引扫描是历史上量后全量读太慢（推测）。会话数量上规模后，“认标题加搜内容”仍是仅有的两条找回路径。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
       <li>标题三档递进保证列表永不为空，又允许精修（ZCode）。</li>
       <li>触发器维护索引，写入路径不感知（opencode）。</li>
+      <li>标题搜索与分享导出（流派三）都是功能层，不是项目隔离的替代路径——五家主做法都在流派一。</li>
     </ul>
   </dd>
   <dt>代价</dt>

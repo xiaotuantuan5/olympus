@@ -43,9 +43,23 @@
   <p class="eyebrow">第6章 上下文工程 · 小章 6.15</p>
   <h1 class="page-title">子任务怎么隔离上下文</h1>
   <p class="page-lead">子代理是唯一能"扩大"总窗口的手段——<em>代价是信息在父子边界上被两次裁剪</em>。</p>
-  <div class="page-meta"><span>1894 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2227 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-15-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-15-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-15-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-15-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-15-how-1">流派一：全新窗口</a></li>
+    <li class="lv4"><a href="#sec-6-15-how-2">流派二：可选继承</a></li>
+    <li class="lv4"><a href="#sec-6-15-how-3">流派三：进程级隔离</a></li>
+    <li class="lv3"><a href="#sec-6-15-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-15-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-15-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-6-15-key">读完你会知道</a></li>
@@ -198,7 +212,7 @@
   <dt>做法</dt>
   <dd>扩展派生独立的 pi 进程，各自拥有完全隔离的上下文窗口；任务以文本传入，结果以结构化 JSON 回传；并行任务上限八、同时运行上限四，单任务回传上限五十 KB，超出截断。</dd>
   <dt>为什么</dt>
-  <dd>进程级隔离连故障都隔离了：子代理崩溃不影响父会话；扩展形态也说明子代理在 pi 的架构里是可选件而非内核件。</dd>
+  <dd>pi 内核没有子代理，官方实现只是示例扩展，扩展拿到的原语就是派生一个子进程跑 pi 的机器可读模式再逐行解析回传——进程边界是扩展机制顺手送来的，连故障一起隔离；子代理崩溃不影响父会话。放弃进程内多实例需要内核新增子代理 API，与“子代理不进内核”的路线相悖（推测：仓库只写机制与限制）。扩展形态也说明子代理在 pi 是可选件而非内核件。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>

@@ -43,9 +43,23 @@
   <p class="eyebrow">第4章 工具系统 · 小章 4.6</p>
   <h1 class="page-title">沙箱</h1>
   <p class="page-lead">审批管“要不要跑”，沙箱管“跑起来能碰到什么”。五家从操作系统级默认隔离排到完全不隔离，形成一条完整光谱。</p>
-  <div class="page-meta"><span>2216 字</span><span>阅读约 4 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
+  <div class="page-meta"><span>2620 字</span><span>阅读约 5 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-4-6-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-4-6-why">问题</a></li>
+    <li class="lv3"><a href="#sec-4-6-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-4-6-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-4-6-how-1">流派一：操作系统级沙箱，默认开启</a></li>
+    <li class="lv4"><a href="#sec-4-6-how-2">流派二：环境级隔离，外包给容器</a></li>
+    <li class="lv4"><a href="#sec-4-6-how-3">流派三：不做沙箱，靠权限规则和信任门</a></li>
+    <li class="lv3"><a href="#sec-4-6-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-4-6-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-4-6-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-4-6-key">读完你会知道</a></li>
@@ -161,7 +175,7 @@
   <dt>做法</dt>
   <dd>codex 按平台提供不同的沙箱：macOS 用 Seatbelt profile，Linux 用 bubblewrap 加 seccomp，Windows 有独立的沙箱模块，Landlock 只作旧版回退。网络出站另有审批模块管理。ZCode 的执行策略有三个字段（enabled、profile、dangerouslyDisableSandbox），Bash 默认在沙箱里执行。</dd>
   <dt>为什么</dt>
-  <dd>越界由操作系统拦下，不依赖工具自己的检查。codex 的批准结果还可以带一条执行策略补丁，让“批准”直接影响后续的沙箱规则。</dd>
+  <dd>约束是审批与参数检查都在应用层，拦不住系统调用层的越界——交给操作系统拦，不依赖工具自己的检查；codex 每平台一套实现，批准结果还能带执行策略补丁直接影响后续沙箱规则；ZCode 把沙箱做成执行策略字段，默认进沙箱、越界报结构化错误。放弃容器隔离（本地命令行工具太重、逃逸面取决于配置，推测）与纯审批兜底。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -201,7 +215,7 @@
   <dt>做法</dt>
   <dd>opencode 的 shell 在本地执行，安全靠权限规则和文件访问控制。pi 靠项目信任门：首次进入目录时询问是否信任，信任之后工具直接执行。</dd>
   <dt>为什么</dt>
-  <dd>目标用户是本地开发者，agent 与用户权限相同，用户自己的机器边界就是隔离。</dd>
+  <dd>目标用户是本地开发者，agent 与用户同权限，逐平台沙箱的实现成本与逐调用审批的打扰都大于收益，OS 用户边界就是隔离；越界靠权限规则与信任门管（opencode 靠规则加文件访问控制，pi 靠项目信任门加扩展钩子）。放弃 OS 级沙箱：跨平台实现成本高，还会拦住用户权限内的正常操作（推测）。</dd>
   <dt>代价</dt>
   <dd>只适合可信的本地开发者。olympus 第一版服务的就是本地开发者，这个前提成立；将来要跑第三方代码或对外提供执行服务时不能再依赖。</dd>
 </dl>

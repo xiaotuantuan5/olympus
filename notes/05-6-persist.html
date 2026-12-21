@@ -43,9 +43,22 @@
   <p class="eyebrow">第5章 消息与会话 · 小章 5.6</p>
   <h1 class="page-title">会话怎么落盘</h1>
   <p class="page-lead">追加日志与 SQLite 各占半壁江山，<em>真正的分歧不在格式，在“写不进去怎么办”</em>。</p>
-  <div class="page-meta"><span>2058 字</span><span>阅读约 4 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2397 字</span><span>阅读约 5 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-5-6-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-5-6-why">问题</a></li>
+    <li class="lv3"><a href="#sec-5-6-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-5-6-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-5-6-how-1">流派一：追加日志</a></li>
+    <li class="lv4"><a href="#sec-5-6-how-2">SQLite 直写</a></li>
+    <li class="lv3"><a href="#sec-5-6-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-5-6-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-5-6-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-5-6-key">读完你会知道</a></li>
@@ -165,7 +178,7 @@
   <dt>做法</dt>
   <dd>pi 的会话文件首行是头部（版本号、工作目录、会话 id），此后每条一个 JSON 行，纯追加；首条助手消息落盘前整个会话只存在内存里。codex 的正文文件按日期目录存放、文件名带时间戳与会话 id，写入经过一层落盘策略过滤：只存完整条目、命令输出截到 64KB 并带截断标记；文件路径登记进 SQLite 的线程表，列表、搜索、归档全走数据库。</dd>
   <dt>为什么</dt>
-  <dd>追加是崩溃最友好的写法：半行损坏只废一行，读的时候跳过即可；文件即会话，拷走就能迁移。</dd>
+  <dd>pi 是零依赖的终端工具，会话只能是自包含单文件——首行定版本、其后纯追加，半行损坏只废一行、读时跳过，文件即会话、拷走即迁移；放弃数据库直写是少一个存储引擎就少一份安装与迁移负担（推测）。codex 要支撑线程列表、搜索、归档，纯文件查询做不到：正文走日期目录逐行追加保崩溃安全，线程元数据另入数据库建索引；放弃全进库是怕大字段拖慢写路径（推测）。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -184,7 +197,7 @@
   <dt>做法</dt>
   <dd>hermes 用单一状态库（预写日志模式），消息表带角色、内容、工具调用、用量等列，版本化迁移、全文搜索（含中文分词）、保留修剪、坏库修复各有专门模块；ZCode 把消息和部件存成带序号的行，一条消息及其部件打包成一个消息束、在立即写事务里原子提交，迁移表带校验和逐版递进；opencode 走预写日志加常规同步，事件投影成数据库行、批写按参数上限切批。</dd>
   <dt>为什么</dt>
-  <dd>列表、过滤、全文搜索、用量统计都是 SQL 一句话的事；迁移框架保证旧会话永远打得开。</dd>
+  <dd>hermes 是批量与在线网关共库的多形态服务，还要中文全文搜索——单一状态库开 WAL 加中文分词全文索引，放弃文件是撑不起跨形态并发读写；ZCode 的桌面、手机、远端订阅端要按序号增量投影，消息与部件打包成束在事务里原子提交，放弃追加日志是远端没法订阅半截束；opencode 为多端同步与统计查询选 WAL，事件投影批写按参数上限切批。列表、过滤、全文搜索、用量统计因此都是 SQL 一句话的事；迁移框架保证旧会话永远打得开。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>

@@ -43,9 +43,23 @@
   <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.17</p>
   <h1 class="page-title">外部事件怎么唤起 agent</h1>
   <p class="page-lead">定时是时间驱动，外部事件是世界驱动：webhook、文件监听——谁都能当触发器，难点全在不可信的输入怎么进门。</p>
-  <div class="page-meta"><span>2033 字</span><span>阅读约 4 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2287 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-17-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-17-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-17-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-17-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-17-how-1">流派一：webhook 平台化</a></li>
+    <li class="lv4"><a href="#sec-7-17-how-2">流派二：文件监听当基础设施</a></li>
+    <li class="lv4"><a href="#sec-7-17-how-3">不做的立场</a></li>
+    <li class="lv3"><a href="#sec-7-17-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-17-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-17-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-7-17-key">读完你会知道</a></li>
@@ -205,7 +219,7 @@
   <dt>做法</dt>
   <dd>codex 全仓没有 webhook 与定时组件：入站触发靠远程控制的 WebSocket 配对通道（守门配对，超时明确），自动化等于外部 cron 加非交互模式加云端任务拉取；pi 文档把 webhook、CI 触发都列为扩展用例，内核连文件监听都收缩到自家资源。</dd>
   <dt>为什么</dt>
-  <dd>网络入口是攻击面最大的一类：不开放就是最彻底的治理；有真实需求的用户自己组合非交互模式与外部编排。</dd>
+  <dd>网络入口是攻击面里最危险的一类（一般安全经验，非出自仓库证据）：不开放就是最彻底的治理；有真实需求的用户自己组合非交互模式与外部编排。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>

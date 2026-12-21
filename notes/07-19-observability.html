@@ -43,9 +43,24 @@
   <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.19</p>
   <h1 class="page-title">出了问题怎么查</h1>
   <p class="page-lead">可观测三层：日志文件管"发生过什么"，追踪管"时间花在哪"，事件导出管"逐帧回放"——遥测上报是第四件事，五家有四家默认不上传。</p>
-  <div class="page-meta"><span>2478 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2792 字</span><span>阅读约 6 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-19-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-19-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-19-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-19-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-19-how-1">流派一：厚日志加脱敏纪律</a></li>
+    <li class="lv4"><a href="#sec-7-19-how-2">流派二：OTLP 标准栈</a></li>
+    <li class="lv4"><a href="#sec-7-19-how-3">流派三：轻量三件套</a></li>
+    <li class="lv4"><a href="#sec-7-19-how-4">事件导出与遥测的底线</a></li>
+    <li class="lv3"><a href="#sec-7-19-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-19-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-19-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-7-19-key">读完你会知道</a></li>
@@ -187,7 +202,7 @@
   <dt>做法</dt>
   <dd>codex 的 OpenTelemetry 三路导出（日志、指标、追踪）全配置化、默认全关——指标默认跟随产品分析开关，分析关了它也关；另有本地 trace bundle 环境变量一键录制协议事件。ZCode 的 traceId 从事件信封一路贯穿（7.3 已见），OTLP 导出加专用调试查看器（读日志库与可选事件文件）加网络抓包代理。opencode 结构化日志 50MB 上限、原地压缩保留 25MB（注释带实测：压缩 1GB 远小于一秒），OTLP 仅在环境变量存在时启用，未发现任何产品遥测。</dd>
   <dt>为什么</dt>
-  <dd>OTLP 是追踪的事实标准：接了它，用户的既有观测平台直接可用；三家都默认关——标准栈的价值随部署复杂度增长，单机用不上。</dd>
+  <dd>OTLP 是追踪的事实标准：接了它，用户的既有观测平台直接可用；三家都默认关——标准栈的价值随部署复杂度增长，单机用不上（推测：属归纳判断）。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -258,7 +273,7 @@
   <ul>
     <li>分组件与脱敏纪律：hermes 的日志治理——脱敏规则从第一天就有。</li>
     <li>录制即导出：pi 的 json 模式——审计落库的输出格式对齐它，评测管线可直接消费。</li>
-    <li>上限治理：opencode 的日志压缩与保留策略。</li>
+    <li>上限治理：opencode 的日志压缩与保留策略（动机：日志本身不能成为新的无限增长源）。</li>
     <li>指标跟随分析开关：codex 的"一处关闭全站生效"。</li>
   </ul>
   <p><strong>为什么：</strong>日志与录制覆盖"发生过什么"与"逐帧回放"两层，是无人值守台账（7.18）的下游；追踪的价值随部署复杂度增长，接口位等真实排查需求；零上报是本地客户端的产品承诺，不可妥协。</p>

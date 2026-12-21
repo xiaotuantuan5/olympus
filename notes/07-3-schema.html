@@ -43,9 +43,24 @@
   <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.3</p>
   <h1 class="page-title">事件怎么定义和分级</h1>
   <p class="page-lead">事件清单是内核的神经解剖图：85、90、110，三家上百种；pi 用十种核心事件撑起全部——粒度是设计出来的，不是长出来的。</p>
-  <div class="page-meta"><span>2320 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2768 字</span><span>阅读约 6 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-3-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-3-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-3-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-3-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-3-how-1">流派一：按名词命名</a></li>
+    <li class="lv4"><a href="#sec-7-3-how-2">流派二：统一流事件加 kind 字段</a></li>
+    <li class="lv4"><a href="#sec-7-3-how-3">流派三：域前缀三段式</a></li>
+    <li class="lv4"><a href="#sec-7-3-how-4">事件信封的厚度</a></li>
+    <li class="lv3"><a href="#sec-7-3-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-3-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-3-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-7-3-key">读完你会知道</a></li>
@@ -167,7 +182,7 @@
   <dt>做法</dt>
   <dd>EventMsg 枚举 85 个变体，按动作名词一一命名：命令执行三件套（开始/输出增量/结束）、补丁应用三件套、审批请求、钩子起止、压缩边界、多代理协作九件套……每个变体是独立的结构体，字段即 schema。</dd>
   <dt>为什么</dt>
-  <dd>每个事件自带类型安全与文档性：前端 switch 每个变体，字段拼错编译期就报；协议注释直接写明哪些 id 是"配对用"。</dd>
+  <dd>codex 的约束是前后端同在一个 Rust 工作区：前端 switch 每个变体，漏写变体编译期就报，类型安全是同语言送的；放弃统一 kind 字符串方案（推测：switch 本要穷尽枚举，kind 反而丢掉这层编译期检查）。协议注释直接写明哪些 id 是"配对用"。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -185,7 +200,7 @@
   <dt>做法</dt>
   <dd>ZCode 90 种会话事件里，流式只有一条 model_streaming，kind 字段区分 13 种子类型（开始/文本增量/思考增量/工具输入增量/结束/错误……）；工具侧用 progress 与 result 两级。pi 内核只有 10 种事件（代理/轮/消息/工具执行各级行），message_update 内嵌模型层的增量事件，会话层再包一层加 14 种（压缩、重试、排队），扩展层映射成 33 种命名事件。</dd>
   <dt>为什么</dt>
-  <dd>清单短，新增子类型只加枚举值不动协议结构；pi 证明十种核心事件足以支撑完整界面。</dd>
+  <dd>清单短，新增子类型只加枚举值不动协议结构；pi 以十种核心事件实测支撑了完整界面。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -203,7 +218,7 @@
   <dt>做法</dt>
   <dd>opencode 约 110 种事件全部按域前缀命名：session.text.started/delta/ended、session.tool.called/progress/success/failed、permission.asked/replied……每个域一个定义文件汇总注册。hermes 流事件只有 7 类，MessageChunk 与 MessageStop 成对，增量与完成严格配对。</dd>
   <dt>为什么</dt>
-  <dd>域前缀让清单自解释：按前缀过滤就能拿到一个域的全部事件（总线订阅接口直接支持按类型订阅）。</dd>
+  <dd>opencode 的约束是事件按域分文件注册、总线按事件定义订阅：域前缀让"取一个域"是一次订阅而不是订阅方自行过滤；放弃单一流加 kind（推测：订阅方要运行期拆 kind，拿不到单域的静态类型载荷）。域前缀也让清单自解释。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -226,6 +241,7 @@
   <dd>
     <ul>
       <li>ZCode 的序号由事件库统一分配，发布侧传 0、落库时补号——同一处纪律。</li>
+      <li>信封厚度是独立维度：三家的主做法各在流派一、二、三，信封取舍与本流派并存。</li>
       <li>codex 把"信封薄"坚持到了落盘：JSONL 行级时间戳加序号由记录器统一盖。</li>
     </ul>
   </dd>
@@ -257,7 +273,7 @@
     <li>kind 枚举：ZCode 的 13 种流式子类型为蓝本。</li>
     <li>配对 id：codex 的 call_id 配对纪律与"配对用"注释。</li>
     <li>发布端合批：opencode 的 100ms delta 合批（传输层 16ms 已在 5.4 定）。</li>
-    <li>信封六件套：ZCode 的信封字段清单。</li>
+    <li>信封六件套：ZCode 的信封字段清单（动机：序号管增量同步、traceId 管串联排查，字段决定下游能力）。</li>
   </ul>
   <p><strong>为什么：</strong>三段式保住清单可读性与按域过滤，kind 收住流式清单的膨胀；信封字段第一天带上是因为它们全是只增不减的公共 API，后补要过双端兼容关。</p>
   <p><strong>第一版范围：</strong>生命周期/流式/工具/审批/压缩/错误六域约三十种事件起步，清单写进 protocol/ 单源。</p>

@@ -43,9 +43,23 @@
   <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.7</p>
   <h1 class="page-title">扩展从哪来、按什么顺序加载</h1>
   <p class="page-lead">发现等于目录约定加配置清单，合并等于分层栈后者胜；难的不是找到扩展，是两个来源都提供了同名工具时听谁的。</p>
-  <div class="page-meta"><span>1975 字</span><span>阅读约 4 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2432 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-7-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-7-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-7-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-7-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-7-how-1">流派一：目录约定优先</a></li>
+    <li class="lv4"><a href="#sec-7-7-how-2">流派二：配置清单优先</a></li>
+    <li class="lv4"><a href="#sec-7-7-how-3">依赖、时机与同名裁决</a></li>
+    <li class="lv3"><a href="#sec-7-7-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-7-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-7-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-7-7-key">读完你会知道</a></li>
@@ -166,7 +180,7 @@
   <dt>做法</dt>
   <dd>pi 依次扫项目目录、全局目录、显式配置路径，解析后按绝对路径去重；目录内认三种形态：单文件、子目录入口、包清单字段，且只向下看一层。opencode 扫插件目录加九层配置栈取最后命中者。hermes 四来源：内置、用户目录、项目目录（默认关，开环境变量才扫）、pip 包管理器入口，后者覆盖前者的同名键。</dd>
   <dt>为什么</dt>
-  <dd>"clone 仓库即生效"是目录派的核心体验：项目自带的扩展跟着仓库走，不需要每个贡献者改配置。</dd>
+  <dd>pi 与 opencode 的约束是扩展要随仓库分发：放进项目扩展目录提交进版本库，协作者克隆并过信任门后即得、不必装包——放弃清单注册是因为目录制没有安装步骤（推测）。hermes 的约束正相反：克隆别人的仓库等于执行别人的代码（有过带编号的安全公告），项目目录默认关闭、环境变量显式打开才扫，批量分发改走 pip 包入口。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -184,7 +198,7 @@
   <dt>做法</dt>
   <dd>codex 七层配置栈从打包默认到会话旗标，插件与市场表都在其中；钩子既能在主配置也能在独立 JSON 文件里声明，两处收敛到同一个信任身份。ZCode 用户级加工作区两级，命令根按优先级步进 10 排序，支持自定义根；单来源的禁用开关只禁用该来源，不会误伤其他来源的同名命令。</dd>
   <dt>为什么</dt>
-  <dd>清单即配置：能被企业策略层管住、能被会话旗标临时覆盖，审计与回滚都有据可查。</dd>
+  <dd>codex 的约束是企业部署：七层配置栈每层写死优先级数值、每层带来源版本元数据，审计与回滚有据，钩子的两处声明收敛到同一信任身份；ZCode 的约束是扩展散落多处，用用户级加工作区两级加固定步进的优先级收敛成单一排序。选清单不选目录扫描（推测）：清单在已知路径上，企业策略工具能枚举锁定，散落文件的收集面不可枚举。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>

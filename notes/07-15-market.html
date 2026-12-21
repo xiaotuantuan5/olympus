@@ -43,9 +43,23 @@
   <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.15</p>
   <h1 class="page-title">扩展怎么分发和安装</h1>
   <p class="page-lead">市场是信任的规模化解法：审核制目录与自助注册表各有一套成本结构——选哪种，取决于你愿意为陌生人的代码承担多少责任。</p>
-  <div class="page-meta"><span>2000 字</span><span>阅读约 4 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2259 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-15-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-15-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-15-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-15-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-15-how-1">流派一：审核制目录</a></li>
+    <li class="lv4"><a href="#sec-7-15-how-2">流派二：自助注册表</a></li>
+    <li class="lv4"><a href="#sec-7-15-how-3">兼容别人生态的四种姿势</a></li>
+    <li class="lv3"><a href="#sec-7-15-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-15-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-15-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-7-15-key">读完你会知道</a></li>
@@ -194,7 +208,7 @@
   <dt>做法</dt>
   <dd>codex 带专门迁移模块：从 Claude/Cursor 导入钩子、MCP、记忆与子代理配置；ZCode 对兼容目录只读展示加显式导入，市场格式与 Claude 系互通；hermes 的钩子退出码约定直接点名兼容两家竞品；pi 反向站位：公开声明不支持 MCP，扩展能力用自家机制，集成需求留给宿主平台。</dd>
   <dt>为什么</dt>
-  <dd>迁移工具降低换用成本（吸别人用户），pi 的拒绝同样是定位声明（宁缺毋滥）——两者都是战略选择不是技术选择。</dd>
+  <dd>迁移工具降低换用成本（吸别人用户），pi 的拒绝同样是定位声明（宁缺毋滥）——两者都是战略选择不是技术选择（推测：文档不写动机，属归纳）。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>

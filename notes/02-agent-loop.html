@@ -102,6 +102,20 @@
     <li class="lv3"><a href="#sec-10">10 Go 实现：olympus 的 agent-loop 架构推荐</a></li>
   </ol>
 </details>
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-1">01 什么是 Agent Loop</a></li>
+    <li class="lv3"><a href="#sec-2">02 总览：五家 loop 的位置与形态</a></li>
+    <li class="lv3"><a href="#sec-3">03 pi —— 纯函数循环 + 有状态外壳</a></li>
+    <li class="lv3"><a href="#sec-4">04 codex —— actor 信箱 + 显式 turn loop</a></li>
+    <li class="lv3"><a href="#sec-5">05 hermes —— 阶段函数 + verdict 粘合</a></li>
+    <li class="lv3"><a href="#sec-6">06 ZCode —— 循环骨架 + 单步分层</a></li>
+    <li class="lv3"><a href="#sec-7">07 opencode —— Effect fiber 三层架构</a></li>
+    <li class="lv3"><a href="#sec-8">08 横向对比：七个维度看穿五家</a></li>
+    <li class="lv3"><a href="#sec-9">09 收敛：五条共性规律</a></li>
+    <li class="lv3"><a href="#sec-10">10 Go 实现：olympus 的 agent-loop 架构推荐</a></li>
+  </ol>
+</details>
 <h2 id="sec-1"><span class="sec-n">§ 01</span>什么是 Agent Loop</h2>
   <p>
     剥掉所有产品外壳，agent 的内核朴素得惊人——<strong>一个循环，让模型的输出变成下一轮的输入</strong>：

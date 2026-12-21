@@ -43,9 +43,23 @@
   <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.1</p>
   <h1 class="page-title">内部事件总线怎么搭</h1>
   <p class="page-lead">五家的"总线"不是同一个东西的五种实现：单读者队列、订阅者集合、全局总线、五套并行——事件先在内核里流动，再出内核。</p>
-  <div class="page-meta"><span>2205 字</span><span>阅读约 4 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2477 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-1-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-1-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-1-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-1-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-1-how-1">流派一：单队列拉模式</a></li>
+    <li class="lv4"><a href="#sec-7-1-how-2">流派二：订阅者集合同步通知</a></li>
+    <li class="lv4"><a href="#sec-7-1-how-3">流派三：全局总线与拒绝统一</a></li>
+    <li class="lv3"><a href="#sec-7-1-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-1-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-1-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-7-1-key">读完你会知道</a></li>

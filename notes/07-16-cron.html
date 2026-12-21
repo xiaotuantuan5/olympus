@@ -43,9 +43,23 @@
   <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.16</p>
   <h1 class="page-title">定时任务怎么触发一次运行</h1>
   <p class="page-lead">定时任务让 agent 从应答者变成值班者：难的不是定时，是错过的任务补不补、失败的运行记不记、跑飞的循环停不停。</p>
-  <div class="page-meta"><span>2303 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2580 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-16-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-16-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-16-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-16-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-16-how-1">流派一：内核调度器</a></li>
+    <li class="lv4"><a href="#sec-7-16-how-2">流派二：宿主进程代管</a></li>
+    <li class="lv4"><a href="#sec-7-16-how-3">流派三：不做；心跳是另一回事</a></li>
+    <li class="lv3"><a href="#sec-7-16-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-16-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-16-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-7-16-key">读完你会知道</a></li>
@@ -165,7 +179,7 @@
   <dt>做法</dt>
   <dd>hermes 网关线程每 60 秒 tick，进程间文件锁保证同一时刻只有一个 tick；追补窗口为半个周期（钳在 2 分钟到 2 小时）；tick 先推进下次执行时间再运行——at-most-once；任务存储为本地文件，输出按任务按时间戳归档；任务可由模型自己用管理工具排程，也可 CLI 或斜杠命令建。opencode 触发器四种：一次性（含"十分钟后"）、间隔、cron（带时区）、事件（MCP 推送当触发源）；运行并发上限 4（信号量），单次运行可配超时，结果六档枚举（触发/迟到/跳过/禁用/失败/过期），台账表记运行次数、失败数、上次运行与下次到期；自动化运行派生的子会话 id 由任务 id 加运行号构成——重试接管同一子会话，不重开。</dd>
   <dt>为什么</dt>
-  <dd>面向服务化形态：agent 本来就常驻，调度器近水楼台；"迟到"作为一等结果，说明它们的场景里时序是承诺的一部分。</dd>
+  <dd>面向服务化形态：agent 本来就常驻，调度器近水楼台；"迟到"作为一等结果，说明它们的场景里时序是承诺的一部分（推测：两家未自称服务化，属归纳）。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>

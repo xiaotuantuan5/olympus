@@ -43,9 +43,23 @@
   <p class="eyebrow">第6章 上下文工程 · 小章 6.3</p>
   <h1 class="page-title">环境信息怎么注入</h1>
   <p class="page-lead">日期、目录、git 状态这些环境事实要么常驻提示词、要么按需公告——<em>真正要设计的是变化发生时，模型怎么知道</em>。</p>
-  <div class="page-meta"><span>1913 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2165 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-3-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-3-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-3-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-3-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-3-how-1">流派一：公告加差量</a></li>
+    <li class="lv4"><a href="#sec-6-3-how-2">流派二：常驻重算</a></li>
+    <li class="lv4"><a href="#sec-6-3-how-3">流派三：极简内联</a></li>
+    <li class="lv3"><a href="#sec-6-3-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-3-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-3-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-6-3-key">读完你会知道</a></li>
@@ -227,7 +241,7 @@
   <p><strong>结论：</strong>会话开头注入一次环境快照，运行中变化追加公告消息；日期只到日，git 状态只在开头快照。</p>
   <p><strong>参考：</strong></p>
   <ul>
-    <li>公告机制与固定顺序：ZCode 的运行时公告。</li>
+    <li>公告机制与固定顺序：ZCode 的运行时公告（动机：环境变化要增量明示，固定顺序保前缀稳定）。</li>
     <li>日期粒度与重建说明：hermes 的"只到日加 as-of 说明"。</li>
     <li>极简底线：pi 的"缺什么自己查"作为兜底提示写进指导块。</li>
   </ul>

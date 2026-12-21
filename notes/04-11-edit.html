@@ -43,9 +43,24 @@
   <p class="eyebrow">第4章 工具系统 · 小章 4.11</p>
   <h1 class="page-title">改文件</h1>
   <p class="page-lead">改文件的设计目标是让失败少发生，失败后模型能一轮自纠。先读后改门禁和教学式报错是两道主要防线。</p>
-  <div class="page-meta"><span>2893 字</span><span>阅读约 6 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
+  <div class="page-meta"><span>3125 字</span><span>阅读约 6 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-4-11-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-4-11-why">问题</a></li>
+    <li class="lv3"><a href="#sec-4-11-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-4-11-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-4-11-how-1">流派一：字符串替换，唯一性检查加教学式报错</a></li>
+    <li class="lv4"><a href="#sec-4-11-how-2">流派二：容错匹配链</a></li>
+    <li class="lv4"><a href="#sec-4-11-how-3">流派三：patch 格式</a></li>
+    <li class="lv4"><a href="#sec-4-11-how-4">流派四（正交轴）：先读后改门禁，三档</a></li>
+    <li class="lv3"><a href="#sec-4-11-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-4-11-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-4-11-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-4-11-key">读完你会知道</a></li>
@@ -170,7 +185,7 @@
   <dt>做法</dt>
   <dd>给出旧文本和新文本做替换。唯一性在归一化之后的文本上计数。pi 的 edit 接受 edits 数组，一次调用做多段替换。每段都对原始文件匹配，倒序应用，段与段重叠时报错。ZCode、opencode、hermes 是单段替换，加一个 replace_all 开关。</dd>
   <dt>为什么</dt>
-  <dd>字符串替换最直观，模型普遍熟悉这种形式。难点在于匹配失败或多处命中时，报错要能让模型马上知道怎么改。</dd>
+  <dd>约束是几乎所有模型家族的预训练语料都以替换式编辑为主（hermes 注释原话：替换式正是绝大多数模型家族训练时见过的形态），patch 方言只有个别家族原生会发——字符串替换因此当默认编辑原语，唯一性检查与教学式报错把失败变成可恢复。放弃 patch 当默认：要解析器也要教学，hermes 算过对所有模型广告 patch 方言每次多约 148 token，opencode 干脆只给最新一代模型开 patch。</dd>
   <dt>关键细节</dt>
   <dd>
   <ul>
@@ -271,7 +286,7 @@
   <ul>
     <li>门禁：ZCode 的硬门禁，未读、分页视图、陈旧三项检查照抄，依赖 4.10 的读取状态表</li>
     <li>报错：opencode 的 missHint，pi 和 ZCode 的多命中提示，hermes 的 no-op 判定</li>
-    <li>成功文案：ZCode 的"无需回读"后缀</li>
+    <li>成功文案：ZCode 的"无需回读"后缀（动机：省一次确认回读的往返）</li>
   </ul>
   <p><strong>为什么：</strong>硬门禁是唯一会真正拒绝陈旧写入的档位，所以第一版就要它。str_replace 是模型最熟悉的形式。patch 和模糊深链需要实测数据再加，不先付成本。</p>
   <p><strong>改了什么：</strong>和 ZCode 相比，一期不做八级容错链，只保留 exact 和行级 trimEnd 两级。报错文案借用 opencode 和 hermes 的做法。</p>

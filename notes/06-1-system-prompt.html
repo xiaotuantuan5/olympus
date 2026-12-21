@@ -43,9 +43,23 @@
   <p class="eyebrow">第6章 上下文工程 · 小章 6.1</p>
   <h1 class="page-title">系统提示词怎么拼</h1>
   <p class="page-lead">系统提示词不是一段话，而是一组按变化频率分层的块拼出来的——<em>层次怎么分、什么时候重建，决定了缓存命中率和内容新鲜度</em>。</p>
-  <div class="page-meta"><span>2188 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2557 字</span><span>阅读约 5 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-1-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-1-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-1-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-1-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-1-how-1">流派一：三层缓存友好组装</a></li>
+    <li class="lv4"><a href="#sec-6-1-how-2">流派二：每轮重算</a></li>
+    <li class="lv4"><a href="#sec-6-1-how-3">流派三：增量差量</a></li>
+    <li class="lv3"><a href="#sec-6-1-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-1-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-1-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-6-1-key">读完你会知道</a></li>
@@ -180,7 +194,7 @@
   <dt>做法</dt>
   <dd>hermes 把提示词分成稳定层（身份、指导、平台提示）、上下文层（工作区快照、指令文件）、易变层（技能索引、记忆、时间戳），整个会话只构建一次，压缩后才重建。ZCode 把系统提示词拆成三条消息，前缀条、稳定主体条、动态条，后两条各带缓存断点，并把拼好的字节做成快照冻结——之后的请求按记录发送，冷恢复和升级后一个字节都不变。</dd>
   <dt>为什么</dt>
-  <dd>厂商的前缀缓存按"从第一个字节开始连续相同"来计费，分层加冻结能让命中段尽可能长。hermes 连时间戳都只写到"日"，就是为了会话中途不破坏前缀。</dd>
+  <dd>厂商的前缀缓存按"前缀逐字相同"来计费，分层加冻结能让命中段尽可能长。hermes 连时间戳都只写到"日"，就是为了会话中途不破坏前缀。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -216,7 +230,7 @@
   <dt>做法</dt>
   <dd>基础指令不再来自本地模板，而是从模型元数据渲染，以 developer 消息进历史；规则文件走 user 消息；环境、技能、权限这些事实做成 world_state 片段，各自带角色和内容哈希，每轮重算后做差异比较，内容没变的片段不重发。</dd>
   <dt>为什么</dt>
-  <dd>配合响应复用（previous_response_id），没变的片段连传输都省掉；片段独立演化，加一块不影响其他块的前缀。</dd>
+  <dd>codex 绑定带服务端状态的响应复用协议：连接与上一轮引用跨轮复用，模型或工具表任一变化才断开并报明原因——差量片段为这条协议而生，没变的片段连传输都省掉。放弃每轮全量重发加厂商前缀缓存（pi、opencode 路线）：传输省不掉，任何一块变化还会击穿整段前缀（放弃理由无代码注记，推测）。片段因此独立演化，加一块不影响其他块的前缀。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -250,7 +264,7 @@
   <p><strong>参考：</strong></p>
   <ul>
     <li>分层与时间戳粒度：hermes 的三层分法和"日期只到日"。</li>
-    <li>字节冻结：ZCode 的提示词快照。</li>
+    <li>字节冻结：ZCode 的提示词快照（动机：前缀逐字相同缓存才命中，任何抖动都算失效）。</li>
     <li>排序纪律：opencode 的"共享程度高的在前"。</li>
   </ul>
   <p><strong>为什么：</strong>olympus 是本地长会话客户端，缓存命中直接决定成本；每轮重算的新鲜度优势可以靠 6.3 的变更公告补上，反之则不行。</p>

@@ -102,6 +102,20 @@
     <li class="lv3"><a href="#sec-10">10 Go 实现：olympus 的架构推荐</a></li>
   </ol>
 </details>
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-1">01 一个模型接口，N 家厂商</a></li>
+    <li class="lv3"><a href="#sec-2">02 总览：五家模型层的规模与策略</a></li>
+    <li class="lv3"><a href="#sec-3">03 hermes —— OpenAI 形状是通用语，翻译在边缘</a></li>
+    <li class="lv3"><a href="#sec-4">04 pi —— 数据驱动的 compat 开关</a></li>
+    <li class="lv3"><a href="#sec-5">05 ZCode —— 厂商全是数据，收敛到 3 个 SDK 工厂</a></li>
+    <li class="lv3"><a href="#sec-6">06 opencode —— 自研协议栈，把 AI SDK 降级为桥</a></li>
+    <li class="lv3"><a href="#sec-7">07 codex —— 单协议收敛：把 Chat Completions 删掉</a></li>
+    <li class="lv3"><a href="#sec-8">08 横向对比：六个维度看穿五家</a></li>
+    <li class="lv3"><a href="#sec-9">09 收敛：五条共性规律</a></li>
+    <li class="lv3"><a href="#sec-10">10 Go 实现：olympus 的架构推荐</a></li>
+  </ol>
+</details>
 <h2 id="sec-1"><span class="sec-n">§ 01</span>一个模型接口，N 家厂商</h2>
   <p>
     第二章的循环伪代码里，模型调用只有一行——<code>resp := model.stream(history)</code>。

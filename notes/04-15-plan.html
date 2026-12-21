@@ -43,9 +43,24 @@
   <p class="eyebrow">第4章 工具系统 · 小章 4.15</p>
   <h1 class="page-title">计划工具</h1>
   <p class="page-lead">计划工具是模型工作记忆的外置。状态存在哪里，决定了回退是否一致；回灌给模型的策略，决定了长任务里模型还记不记得计划。</p>
-  <div class="page-meta"><span>2181 字</span><span>阅读约 4 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
+  <div class="page-meta"><span>2500 字</span><span>阅读约 5 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-4-15-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-4-15-why">问题</a></li>
+    <li class="lv3"><a href="#sec-4-15-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-4-15-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-4-15-how-1">流派一：计划只做事件</a></li>
+    <li class="lv4"><a href="#sec-4-15-how-2">流派二：存数据库加主动回灌</a></li>
+    <li class="lv4"><a href="#sec-4-15-how-3">流派三：内存 revision store 加压缩后重注入</a></li>
+    <li class="lv4"><a href="#sec-4-15-how-4">流派四：transcript 派生</a></li>
+    <li class="lv3"><a href="#sec-4-15-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-4-15-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-4-15-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-4-15-key">读完你会知道</a></li>
@@ -186,7 +201,7 @@
   <dt>做法</dt>
   <dd>会话表用事务做 delete 加 insert，按 position 保序。连续 10 轮没有写 todo，就注入一条 system-reminder，附上现有清单。resume 和压缩时从数据库回读。</dd>
   <dt>为什么</dt>
-  <dd>三条回灌通道让模型几乎总能看到计划，状态持久化后，崩溃或恢复会话也能拿回清单。在五家中，这套回灌最完整。</dd>
+  <dd>ZCode 的会话本就落在会话数据库里，崩溃恢复与断点续跑都从库里重建——计划跟着入库是顺势：事务内先删后插、按位置保序，续跑时回读；模型十轮没碰清单就注入提醒并附上现有清单，防跑偏。放弃只靠会话记录派生清单：重启要翻历史重建，提醒也没法回灌（推测）。在五家中，这套回灌最完整。</dd>
   <dt>代价</dt>
   <dd>提醒本身也占用上下文预算，计划越长，每次提醒的成本越高。</dd>
 </dl>
@@ -250,7 +265,7 @@
   <p><strong>参考：</strong></p>
   <ul>
     <li>约束放描述文本：各家的共同做法。ZCode 注释里记录了 schema 硬约束在并行时失败的原因</li>
-    <li>状态存储：ZCode 的会话表，事务整表替换</li>
+    <li>状态存储：ZCode 的会话表，事务整表替换（动机：清单小，整表替换最简单、不会出现半套状态）</li>
     <li>压缩后重注入：hermes 的按状态过滤与稳定 header</li>
   </ul>
   <p><strong>为什么：</strong>不选事件流，因为模型只拿到固定回执，压缩后计划会丢失。选会话存储，因为 Web 端可以直接读表渲染。不选 transcript 派生，因为它要从历史参数反推状态，不便于直接渲染。</p>

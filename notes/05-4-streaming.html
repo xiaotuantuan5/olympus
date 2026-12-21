@@ -43,9 +43,23 @@
   <p class="eyebrow">第5章 消息与会话 · 小章 5.4</p>
   <h1 class="page-title">流式输出怎么传</h1>
   <p class="page-lead">流式事件的关键不是快，而是<em>每一条增量都能找到自己在最终消息里的位置</em>。</p>
-  <div class="page-meta"><span>2081 字</span><span>阅读约 4 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2286 字</span><span>阅读约 5 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-5-4-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-5-4-why">问题</a></li>
+    <li class="lv3"><a href="#sec-5-4-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-5-4-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-5-4-how-1">流派一：直出，不做节流</a></li>
+    <li class="lv4"><a href="#sec-5-4-how-2">流派二：单写者栅栏</a></li>
+    <li class="lv4"><a href="#sec-5-4-how-3">合批加背压</a></li>
+    <li class="lv3"><a href="#sec-5-4-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-5-4-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-5-4-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-5-4-key">读完你会知道</a></li>
@@ -169,7 +183,7 @@
   <dt>做法</dt>
   <dd>事件按内容分粒度：消息文本增量、推理增量、执行输出增量各自成类；工具调用参数不拆增量，整体作为一个原始 JSON 字符串传输，由内核在完整到达后解析。</dd>
   <dt>为什么</dt>
-  <dd>最简单也最低延迟；工具参数整体传输避免了半截解析问题，代价是调用结束前界面看不到参数内容。</dd>
+  <dd>codex 的界面事件按内容分粒度直出，工具调用参数整体作为原始 JSON 字符串传给内核、由内核解析成结构化调用记录——最简单也最低延迟；放弃参数逐段增量（半截 JSON 既不能解析也不能重放，推测），代价是调用结束前界面看不到参数内容。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -242,7 +256,7 @@
   <ul>
     <li>寻址三要素：pi 的增量事件字段，五家事实标准。</li>
     <li>合批阈值：ZCode 的 16ms / 4096 字符 / 128 条，直接借用。</li>
-    <li>工具参数：opencode 的流式状态字符串累积。</li>
+    <li>工具参数：opencode 的流式状态字符串累积（动机：半截 JSON 无法解析，只能整体累积）。</li>
   </ul>
   <p><strong>为什么：</strong>olympus 第一版是本地回环加单用户，洪峰风险低，但合批便宜（一个定时器）且显著降低前端渲染压力，值得做；背压要全链路配合，本地场景收益趋零。</p>
   <p><strong>改了什么：</strong>不做 hermes 的写者栅栏——olympus 单进程内核里同一会话同时只有一个活跃流，交错源（重试残留）在 5.7 的恢复语义里处理。</p>

@@ -43,9 +43,23 @@
   <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.14</p>
   <h1 class="page-title">扩展的配置和版本怎么管</h1>
   <p class="page-lead">插件配置要有命名空间和 schema，版本要有兼容契约——hermes 的结论值得记住："兼容是行为约定，不是一个大版本号"。</p>
-  <div class="page-meta"><span>1969 字</span><span>阅读约 4 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2337 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-14-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-14-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-14-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-14-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-14-how-1">流派一：schema 加强制命名空间</a></li>
+    <li class="lv4"><a href="#sec-7-14-how-2">流派二：每插件自由 options</a></li>
+    <li class="lv4"><a href="#sec-7-14-how-3">版本兼容四样本</a></li>
+    <li class="lv3"><a href="#sec-7-14-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-14-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-14-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-7-14-key">读完你会知道</a></li>
@@ -158,7 +172,7 @@
   <dt>做法</dt>
   <dd>hermes 的插件清单带配置 schema（加载期校验），运行时读写强制走"插件条目.设置.键"的路径——非法路径警告后直接抛错；托管安装的插件禁止写自己的设置（由管理者管）。ZCode 的清单声明用户配置项：类型、默认值、是否敏感，工作区级配置写进工作区配置文件，设置页根据声明自动生成表单。</dd>
   <dt>为什么</dt>
-  <dd>命名空间让冲突架构性消失，schema 让配置有校验、有默认值、有界面——用户的设置体验从"读插件文档改配置文件"变成"打开设置页填表"。</dd>
+  <dd>hermes 的约束是多插件共用一份用户配置文件：键冲突与误写只会在运行时撞出来——加载期用清单 schema 校验，运行时读写强制走插件命名空间路径，托管安装与管理员管住的键直接抛错禁写；放弃插件自由读写，是因为无 schema 就没有默认值和校验入口。ZCode 的约束是插件要把设置暴露给用户：清单声明配置项（类型、默认值、是否敏感），设置页据此生成表单，敏感项不进明文导出。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -176,7 +190,7 @@
   <dt>做法</dt>
   <dd>opencode 的插件安装条目可带 options 对象，注入插件初始化——无 schema 强制，图形插件要求纯 JSON 以便跨进程。pi 更干脆：扩展上下文里根本没有配置管理器，插件自持久化走会话自定义条目（appendEntry），配置即会话数据。</dd>
   <dt>为什么</dt>
-  <dd>自由 options 对插件作者最友好；pi 的"不给"是主动选择——配置属主归用户，插件不该有独立的配置王国。</dd>
+  <dd>自由 options 对插件作者最友好；pi 的"不给"是主动选择——配置属主归用户，插件不该有独立的配置王国（推测：文档没有这样明说，属立场推断）。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>

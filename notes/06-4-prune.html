@@ -43,9 +43,23 @@
   <p class="eyebrow">第6章 上下文工程 · 小章 6.4</p>
   <h1 class="page-title">旧工具输出怎么瘦身</h1>
   <p class="page-lead">早期的工具输出在后面的轮次里多半不会再被完整读到——<em>两家用"清理"换窗口，三家赌"压缩来兜底"</em>。</p>
-  <div class="page-meta"><span>1967 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2231 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-4-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-4-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-4-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-4-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-4-how-1">流派一：压力触发微压缩</a></li>
+    <li class="lv4"><a href="#sec-6-4-how-2">流派二：压缩时清场</a></li>
+    <li class="lv4"><a href="#sec-6-4-how-3">流派三：不做瘦身</a></li>
+    <li class="lv3"><a href="#sec-6-4-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-4-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-4-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-6-4-key">读完你会知道</a></li>
@@ -236,7 +250,7 @@
   <p><strong>参考：</strong></p>
   <ul>
     <li>清场时机与存根格式：hermes 的压缩搭车加一行摘要存根。</li>
-    <li>保护名单：ZCode 的媒体块保护。</li>
+    <li>保护名单：ZCode 的媒体块保护（动机：图是花了预算进来的，压缩不该先扔最贵的）。</li>
     <li>不做的理由：codex 的"记录时截断已封顶"论证。</li>
   </ul>
   <p><strong>为什么：</strong>olympus 第一版会话形态和五家一致，压缩迟早兜底；清场搭车成本最低，投影式清理保留完整可恢复性，绕开引用悬空的最坏情况。</p>

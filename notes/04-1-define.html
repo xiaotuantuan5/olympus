@@ -43,9 +43,23 @@
   <p class="eyebrow">第4章 工具系统 · 小章 4.1</p>
   <h1 class="page-title">定义与暴露</h1>
   <p class="page-lead">五家都把 schema 当唯一事实源，并把形状错误挡在注册期。工具先过注册校验，再由门控过滤决定本轮暴露给模型哪些。</p>
-  <div class="page-meta"><span>2071 字</span><span>阅读约 4 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
+  <div class="page-meta"><span>2462 字</span><span>阅读约 5 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-4-1-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-4-1-why">问题</a></li>
+    <li class="lv3"><a href="#sec-4-1-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-4-1-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-4-1-how-1">流派一：语言内 schema 库当单一事实源</a></li>
+    <li class="lv4"><a href="#sec-4-1-how-2">流派二：手写 JSON Schema</a></li>
+    <li class="lv4"><a href="#sec-4-1-how-3">暴露通道与门控：三家的分流点</a></li>
+    <li class="lv3"><a href="#sec-4-1-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-4-1-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-4-1-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-4-1-key">读完你会知道</a></li>
@@ -180,7 +194,7 @@
   <dt>做法</dt>
   <dd>hermes 每次注册都带一份手写的 schema 字典，以及一个 check_fn 探测器。探测器检查 Docker、浏览器或 SDK 是否就位，没就位的工具整个不下发给模型。探测结果有 30 秒的 TTL 缓存。codex 把工具抽象成 ToolSpec 枚举，包括 Function、Namespace、ToolSearch、WebSearch 和 Freeform，schema 手写并由 serde 校验。</dd>
   <dt>为什么</dt>
-  <dd>零依赖，与语言无关。schema 就是普通数据，任何语言都能读。</dd>
+  <dd>两家各无更顺的路：codex 在 Rust 里用 serde 标注的枚举把工具直接序列化成 API 的工具形状，schema 即数据结构，线格式可控；hermes 在 Python 里用普通字典，把形状检查挪到注册期——坏 schema 注册时即拒，不等到首次请求。放弃 schema 库单源：两家语言生态都没有“类型即 schema”的默认路径（推测）。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -195,9 +209,9 @@
 <p>定义之后还有两个分流点：工具通过什么通道交给模型，以及哪些工具能过门控。四家只走 API 的 tools 参数，pi 是唯一的双通道。</p>
 <dl class="fields">
   <dt>做法</dt>
-  <dd>pi 把 schema 放进 API 参数，同时把工具的一行说明和使用指南注入 system prompt 的 Available tools 与 Guidelines 段。门控上，ZCode 有约 20 个特性门控，opencode 按权限策略过滤，被 deny 的动作连定义都不下发。</dd>
+  <dd>pi 把 schema 放进 API 参数，同时把工具的一行说明和使用指南注入 system prompt 的 Available tools 与 Guidelines 段。门控上，ZCode 按配置过滤（禁用清单与内置工具抑制），opencode 按权限策略过滤，被 deny 的动作连定义都不下发。</dd>
   <dt>为什么</dt>
-  <dd>被禁止或依赖缺失的工具不下发，模型就不会去尝试它们。</dd>
+  <dd>约束是每条工具定义都占提示词预算，被拒动作下发等于教模型撞墙。opencode 在组清单时过滤被 deny 的工具；hermes 用依赖探测器把依赖未就位的工具整个不下发。放弃全部下发、调用时再报错：多付 token，模型还会拿不可用工具做规划（opencode 注释称这些工具“只是噪音”）。</dd>
   <dt>代价</dt>
   <dd>门控逻辑分散在各处，调试时很难一眼看出某个工具为什么没出现在模型的清单里。</dd>
 </dl>

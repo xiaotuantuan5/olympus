@@ -43,9 +43,23 @@
   <p class="eyebrow">第6章 上下文工程 · 小章 6.5</p>
   <h1 class="page-title">图片和附件怎么占窗口</h1>
   <p class="page-lead">图片是窗口里最贵的常驻内容——<em>五家用三种策略决定一张图什么时候进、什么时候丢：预算、年龄、能力</em>。</p>
-  <div class="page-meta"><span>1938 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2208 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-5-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-5-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-5-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-5-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-5-how-1">流派一：预算驱动</a></li>
+    <li class="lv4"><a href="#sec-6-5-how-2">流派二：年龄驱动</a></li>
+    <li class="lv4"><a href="#sec-6-5-how-3">流派三：能力驱动</a></li>
+    <li class="lv3"><a href="#sec-6-5-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-5-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-5-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-6-5-key">读完你会知道</a></li>
@@ -235,8 +249,8 @@
   <p><strong>结论：</strong>能力投影第一版就做（占位替换加缩放），每请求媒体预算留好接口位；预算自动降档和年龄淘汰暂缓。</p>
   <p><strong>参考：</strong></p>
   <ul>
-    <li>投影判据与占位文案：codex 的原因区分式占位。</li>
-    <li>入口缩放：pi 的 2000×2000。</li>
+    <li>投影判据与占位文案：codex 的原因区分式占位（动机：占位要告诉模型"为什么看不到"，否则模型瞎猜）。</li>
+    <li>入口缩放：pi 的 2000×2000（动机：入口先缩一次，超大图到不了编码器）。</li>
     <li>预算结构与保护名单：ZCode 的"最新消息受保护"。</li>
   </ul>
   <p><strong>为什么：</strong>能力投影防的是发不出去的硬错误，必须第一天就有；预算降档在用户低频贴图时是纯开销，等真实使用密度出现再开。</p>

@@ -43,9 +43,23 @@
   <p class="eyebrow">第5章 消息与会话 · 小章 5.13</p>
   <h1 class="page-title">别的程序怎么接入</h1>
   <p class="page-lead">对外形态越多，内核越要克制：<em>所有桥接都是把同一套消息流换个信封</em>。</p>
-  <div class="page-meta"><span>1941 字</span><span>阅读约 4 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2077 字</span><span>阅读约 4 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-5-13-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-5-13-why">问题</a></li>
+    <li class="lv3"><a href="#sec-5-13-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-5-13-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-5-13-how-1">流派一：全家桶</a></li>
+    <li class="lv4"><a href="#sec-5-13-how-2">关键两三个</a></li>
+    <li class="lv4"><a href="#sec-5-13-how-3">约束在进程模型</a></li>
+    <li class="lv3"><a href="#sec-5-13-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-5-13-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-5-13-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-5-13-key">读完你会知道</a></li>
@@ -181,7 +195,7 @@
     </ul>
   </dd>
   <dt>代价</dt>
-  <dd>生态兼容靠别人适配你，标准协议缺席时（如无 ACP）编辑器集成要等第三方。</dd>
+  <dd>生态兼容靠别人适配你，标准协议缺席时编辑器集成要等第三方适配——opencode 已内置编辑器标准协议入口，codex 与 pi 目前没有。</dd>
 </dl>
 
 <h4 id="sec-5-13-how-3">约束在进程模型 <span class="proj">ZCode</span></h4>

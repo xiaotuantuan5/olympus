@@ -43,9 +43,23 @@
   <p class="eyebrow">第4章 工具系统 · 小章 4.4</p>
   <h1 class="page-title">参数校验</h1>
   <p class="page-lead">修复派赌小错修完能用，硬校验派赌报错后模型自己改，pi 对截断单独零容忍。三者不互斥，生产实现通常三层叠加。</p>
-  <div class="page-meta"><span>2248 字</span><span>阅读约 4 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
+  <div class="page-meta"><span>2569 字</span><span>阅读约 5 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-4-4-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-4-4-why">问题</a></li>
+    <li class="lv3"><a href="#sec-4-4-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-4-4-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-4-4-how-1">流派一：宽容修复</a></li>
+    <li class="lv4"><a href="#sec-4-4-how-2">流派二：硬校验加纠错报告</a></li>
+    <li class="lv4"><a href="#sec-4-4-how-3">截断即全废</a></li>
+    <li class="lv3"><a href="#sec-4-4-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-4-4-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-4-4-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-4-4-key">读完你会知道</a></li>
@@ -187,7 +201,7 @@
   <dt>做法</dt>
   <dd>hermes 的 coerce_tool_args 按 schema 做保守的类型修复：把 "42" 改成 42，把 "true" 改成 true，把 JSON 字符串转成数组，把裸标量包成单元素列表。修不动的保留原值。pi 用 TypeBox 校验，配合 Value.Convert 做宽松转换，工具还可以声明 prepareArguments 垫片，在校验之前修正原始参数。</dd>
   <dt>为什么</dt>
-  <dd>模型常犯的类型小错，修掉之后就不需要往返一次。一轮的通过率更高。</dd>
+  <dd>模型常把 42、true 写成字符串，这类错机械可修，不值得花一轮往返：hermes 按 schema 保守修复、修不动保留原值交执行层二次把关；pi 校验前先做宽松转换、再留参数垫片给工具修正。放弃硬拒全报错：类型小错全变成一次往返（推测：两家判断修复风险低于往返成本）。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -205,7 +219,7 @@
   <dt>做法</dt>
   <dd>opencode 校验失败时生成的不是堆栈，而是给模型看的报告。报告包括前 5 条 issue 的路径和消息、期望输入的签名、原始参数 JSON，结尾是一句 "Update the arguments and call the tool again"。ZCode 是三层漏斗：先做 JSON Schema 校验，再做工具专属的语义校验，最后做 resolveInput 归一化。语义校验放在 PreToolUse 钩子之前，所以钩子看到的已经是合法输入。codex 最简单，错误只有两档：RespondToModel 把文本作为工具结果交回模型重试，Fatal 直接中止。</dd>
   <dt>为什么</dt>
-  <dd>schema 把关，误执行的风险低。模型拿到具体的错误和期望签名，通常能一次改对。</dd>
+  <dd>宽容修复可能修错方向，错参数过校验后执行最难察觉——宁可多一次往返换确定性把关。opencode 把报错写成修复说明书，模型拿到具体错误与期望签名通常一次改对；ZCode 把语义校验放在工具前钩子之前；codex 按错误类型决定回模型还是中止。放弃宽容修复（流派一）：修错方向的代价不可见。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -220,7 +234,7 @@
 <p>这一条是 pi 对结构坏的单独处理。截断消息里已经"完整"的工具调用，同样不被信任。</p>
 <dl class="fields">
   <dt>做法</dt>
-  <dd>助手消息被输出 token 上限截断时，流式参数已经被抢救解析定型。pi 把这条消息中的所有工具调用都标记为错误，并要求模型重发。代码注释原话是 "None of them are safe to execute"。</dd>
+  <dd>这是 pi 在宽容修复（流派一）之上叠加的补充检查，只在输出截断时触发。助手消息被输出 token 上限截断时，流式参数已经被抢救解析定型。pi 把这条消息中的所有工具调用都标记为错误，并要求模型重发。代码注释原话是 "None of them are safe to execute"。</dd>
   <dt>为什么</dt>
   <dd>抢救解析的结果能通过校验，但它不完整。截断本身就是可检测的信号，因此可以直接拒绝整条消息。</dd>
   <dt>关键细节</dt>

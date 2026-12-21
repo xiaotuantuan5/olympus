@@ -43,9 +43,24 @@
   <p class="eyebrow">第4章 工具系统 · 小章 4.10</p>
   <h1 class="page-title">读文件与文件格式</h1>
   <p class="page-lead">读文件工具是分发器。判型在读取之前，预算在格式化之后，截断时要给出续读的指令。</p>
-  <div class="page-meta"><span>2809 字</span><span>阅读约 6 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
+  <div class="page-meta"><span>3065 字</span><span>阅读约 6 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-4-10-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-4-10-why">问题</a></li>
+    <li class="lv3"><a href="#sec-4-10-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-4-10-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-4-10-how-1">流派一：行号是引用的锚点，格式是 token 决策</a></li>
+    <li class="lv4"><a href="#sec-4-10-how-2">流派二：预算闸门与截断后的续读路标</a></li>
+    <li class="lv4"><a href="#sec-4-10-how-3">流派三：非文本格式的三种入口</a></li>
+    <li class="lv4"><a href="#sec-4-10-how-4">流派四：读取状态与防复读</a></li>
+    <li class="lv3"><a href="#sec-4-10-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-4-10-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-4-10-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-4-10-key">读完你会知道</a></li>
@@ -266,7 +281,7 @@
     <li>预算与截断：ZCode 的双闸与部分视图，截断横幅带 offset 续读参数</li>
     <li>读取状态：ZCode 的 mtime 加 size 记录</li>
     <li>同区域连读拦截：hermes，作为读取状态表的防呆补充</li>
-    <li>图片压缩：ZCode 的压缩管线</li>
+    <li>图片压缩：ZCode 的压缩管线（动机：低价值字节不占预算，图先压再计）</li>
   </ul>
   <p><strong>为什么：</strong>行号是下一轮编辑的锚点，必须有。三重预算防止单次读取撑爆一轮上下文。读取状态表是 4.11 硬门禁的前置，所以第一版就要做。PDF 的需求还没有出现，先不做。</p>
   <p><strong>改了什么：</strong>和 ZCode 相比，一期另加 hermes 式的同区域连读拦截，作为读取状态表的补充。</p>

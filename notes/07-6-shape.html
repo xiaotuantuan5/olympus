@@ -43,9 +43,24 @@
   <p class="eyebrow">第7章 扩展与事件系统 · 小章 7.6</p>
   <h1 class="page-title">扩展以什么形态接入</h1>
   <p class="page-lead">扩展形态是一张光谱：进程内模块权限最大、声明式资源最安全，插件包只是把前面几种打包分发——形态决定安全面，不是实现细节。</p>
-  <div class="page-meta"><span>2353 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2711 字</span><span>阅读约 5 分钟</span><span>第7章 扩展与事件系统 · 19 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-7-6-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-7-6-why">问题</a></li>
+    <li class="lv3"><a href="#sec-7-6-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-7-6-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-7-6-how-1">流派一：进程内模块</a></li>
+    <li class="lv4"><a href="#sec-7-6-how-2">流派二：外部进程钩子</a></li>
+    <li class="lv4"><a href="#sec-7-6-how-3">流派三：声明式资源</a></li>
+    <li class="lv4"><a href="#sec-7-6-how-4">流派四：插件包</a></li>
+    <li class="lv3"><a href="#sec-7-6-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-7-6-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-7-6-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-7-6-key">读完你会知道</a></li>
@@ -205,7 +220,7 @@
   <dt>做法</dt>
   <dd>markdown 定义的命令、子代理、技能；配置声明的模型 provider、MCP 服务器、格式化器。ZCode 的插件清单里大多数组件类型（命令/技能/代理）就是声明项；codex 的"预设"（保存一条可复用提示词）也是纯声明。</dd>
   <dt>为什么</dt>
-  <dd>声明式没有执行面，安全成本为零；对"自定义提示词快捷方式"这类高频需求，数据就是最好的形态。</dd>
+  <dd>声明式没有执行面，安全成本接近为零（命令模板可带 shell 前置块，是唯一的越界口）；对"自定义提示词快捷方式"这类高频需求，数据就是最好的形态。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -223,7 +238,7 @@
   <dt>做法</dt>
   <dd>codex 插件清单捆绑技能、引导技能、MCP 服务器、应用与钩子；ZCode 清单一张声明七类组件（命令/钩子/MCP/技能/代理/UI/设置）；pi 的包清单声明扩展、技能、提示模板、主题四类，npm 与 git 都能装。</dd>
   <dt>为什么</dt>
-  <dd>"装一个东西得到一组能力"是分发的基本单位需求；清单本身成为公共 API（7.14 的版本门禁管的就是它）。</dd>
+  <dd>约束是三家的清单各捆多类组件（codex：技能加服务加应用加钩子；ZCode 七类；pi 四类且支持包管理器安装），一次装齐、逐项安装不可维护；选清单声明而非安装期脚本（推测：避免安装器执行任意代码）。清单因此成为公共 API（7.14 的版本门禁管的就是它）。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>

@@ -43,9 +43,23 @@
   <p class="eyebrow">第6章 上下文工程 · 小章 6.12</p>
   <h1 class="page-title">压缩被打断怎么办</h1>
   <p class="page-lead">压缩是一次可能持续几十秒的写操作——<em>它和用户输入、第二次压缩、进程崩溃三者都有竞争</em>。</p>
-  <div class="page-meta"><span>2213 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2650 字</span><span>阅读约 5 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-12-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-12-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-12-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-12-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-12-how-1">流派一：事务加租约</a></li>
+    <li class="lv4"><a href="#sec-6-12-how-2">流派二：单飞加落盘后替换</a></li>
+    <li class="lv4"><a href="#sec-6-12-how-3">流派三：版本号作废</a></li>
+    <li class="lv3"><a href="#sec-6-12-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-12-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-12-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-6-12-key">读完你会知道</a></li>
@@ -183,7 +197,7 @@
   <dt>做法</dt>
   <dd>ZCode 把压缩当成一个活动回合：命令先进先出排队，重复请求被拒绝并提示"已在进行"，运行中再点也提示；检查点与摘要原子保存，持久化成功后才替换运行时历史；重启时把中断的压缩收敛为完成或中断两种明确状态。opencode 注释直接写"一个会话同时绝不跑两个压缩"，手动压缩是控制通道里的独占项；启动时补记被中断的压缩为失败，检查点在结束事件里一次性写入并推进指令纪元。pi 用两个中止控制器分别管摘要调用和整体流程，追加落盘前复查中止状态——单行日志要么完整存在要么不存在。</dd>
   <dt>为什么</dt>
-  <dd>单飞消灭了"两个压缩互相覆盖"这一整类竞争；落盘后替换让运行时永远面对完整状态，崩溃恢复逻辑只剩收敛两种明确状态。</dd>
+  <dd>三家都是单进程、一个会话一条执行循环（pi 连数据库都没有，会话只是本地文件），互斥用"正在压缩"标志加排队就够了，没有第二个写入者需要数据库事务加租约；三家也不做投机压缩，版本比对同样可省——重复请求直接拒绝是最便宜的互斥（"故省版本号"为推测）。单飞消灭了"两个压缩互相覆盖"这一整类竞争；落盘后替换让运行时永远面对完整状态。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -206,6 +220,7 @@
   <dd>
     <ul>
       <li>作废的尝试已产生的模型用量照记——投机是花小钱买平滑。</li>
+      <li>投机压缩是特性开关路径、默认关闭；codex 默认的压缩语义是守卫式单次重试（6.13）。</li>
       <li>一次性落盘前补齐标识，保证恢复重放与运行时所见一致。</li>
     </ul>
   </dd>
@@ -235,8 +250,8 @@
   <p><strong>参考：</strong></p>
   <ul>
     <li>单飞与状态收敛：ZCode 的活动回合加恢复收敛两种状态。</li>
-    <li>启动补记失败：opencode 的被中断压缩处理。</li>
-    <li>取消前复查：pi 的"追加前检查中止"。</li>
+    <li>启动补记失败：opencode 的被中断压缩处理（动机：中断的压缩不留糊味状态，重启后只有完成或失败两种可能）。</li>
+    <li>取消前复查：pi 的"追加前检查中止"（动机：取消后不应再写盘，写盘前最后一查）。</li>
   </ul>
   <p><strong>为什么：</strong>olympus 是本地单用户客户端，没有多端并发写；排队延迟几十秒在交互上可接受（有进度提示），换来的是少维护锁、租约、重排三件套。</p>
   <p><strong>改了什么：</strong>不做 codex 的版本号体系——没有投机压缩就没有"旧快照"问题；提交点单一化：只认"落盘成功"一个事件。</p>

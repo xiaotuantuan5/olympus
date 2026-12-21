@@ -43,9 +43,24 @@
   <p class="eyebrow">第4章 工具系统 · 小章 4.9</p>
   <h1 class="page-title">结果处理</h1>
   <p class="page-lead">截断管预算，落盘管线索，错误编码管循环能不能继续。三件事各自处理，不混在一层。</p>
-  <div class="page-meta"><span>2177 字</span><span>阅读约 4 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
+  <div class="page-meta"><span>2518 字</span><span>阅读约 5 分钟</span><span>第4章 · 17 个小章</span><span>数据快照 2026-12-18</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-4-9-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-4-9-why">问题</a></li>
+    <li class="lv3"><a href="#sec-4-9-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-4-9-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-4-9-how-1">流派一：截断加落盘</a></li>
+    <li class="lv4"><a href="#sec-4-9-how-2">流派二：错误编码进结果</a></li>
+    <li class="lv4"><a href="#sec-4-9-how-3">流派三：图片内联</a></li>
+    <li class="lv4"><a href="#sec-4-9-how-4">流派四：图片落盘返路径</a></li>
+    <li class="lv3"><a href="#sec-4-9-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-4-9-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-4-9-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-4-9-key">读完你会知道</a></li>
@@ -198,7 +213,7 @@
     </ul>
   </dd>
   <dt>为什么</dt>
-  <dd>模型的错误可以自己纠正，换个参数重试就行。一次失败不应该让整轮作废。</dd>
+  <dd>约束是循环的下一步由模型决定，工具失败若按普通异常中止，整轮作废——而多数失败只是参数或环境问题，换参数即可自纠。放弃一概中止：只留给不可恢复错误（codex 仅致命档中止；opencode 把工具输出违约视为代码缺陷仍要中止——模型的错可自纠，代码的错必须停机修）。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -222,7 +237,7 @@
     </ul>
   </dd>
   <dt>为什么</dt>
-  <dd>模型直接看到图，信息不经过二次读取。</dd>
+  <dd>约束是目标模型支持图片输入、图又要直接进本轮推理：内联省掉二次读取，模型直接看到图（codex 转数据 URL、opencode 归一化校验）。放弃落盘返路径——多一轮读取才能看图（放弃理由是读取往返，推测）。</dd>
   <dt>代价</dt>
   <dd>图片占用上下文预算，所以需要尺寸上限。</dd>
 </dl>
@@ -233,7 +248,7 @@
   <dt>做法</dt>
   <dd>ZCode 把截图存为 artifact，返回路径。opencode 的非内联媒体通过 ToolOutput.save 落盘。</dd>
   <dt>为什么</dt>
-  <dd>大图不占用上下文预算，也不必进入历史。</dd>
+  <dd>约束是截图等大图内联会把预算花在低价值字节上：落盘后上下文只付一个路径，要看图再显式读取——大图不占预算、也不必进历史。放弃一律内联：预算不可控。</dd>
   <dt>代价</dt>
   <dd>模型要再读一次才能看到图，图片信息不直接进入上下文。需要额外的存储管理。</dd>
 </dl>

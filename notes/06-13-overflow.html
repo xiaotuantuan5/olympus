@@ -43,9 +43,23 @@
   <p class="eyebrow">第6章 上下文工程 · 小章 6.13</p>
   <h1 class="page-title">超限怎么救</h1>
   <p class="page-lead">阈值是防线，超限错误是最后的保险丝——<em>识别它、压缩、重试，且只重试一次</em>。</p>
-  <div class="page-meta"><span>2177 字</span><span>阅读约 4 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2452 字</span><span>阅读约 5 分钟</span><span>第6章 上下文工程 · 17 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-6-13-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-6-13-why">问题</a></li>
+    <li class="lv3"><a href="#sec-6-13-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-6-13-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-6-13-how-1">流派一：一次恢复</a></li>
+    <li class="lv4"><a href="#sec-6-13-how-2">流派二：多次尝试加进度判据</a></li>
+    <li class="lv4"><a href="#sec-6-13-how-3">流派三：熔断加阶梯</a></li>
+    <li class="lv3"><a href="#sec-6-13-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-6-13-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-6-13-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-6-13-key">读完你会知道</a></li>
@@ -238,7 +252,7 @@
   <p><strong>参考：</strong></p>
   <ul>
     <li>恢复流程与错误文案：pi 的"删错消息、压缩、重试一次、再失败给可执行建议"。</li>
-    <li>换模型豁免与陈旧用量防护：pi 的两个边界判据。</li>
+    <li>换模型豁免与陈旧用量防护：pi 的两个边界判据（动机：换模型后旧用量失真，豁免与防护都在防水位误判）。</li>
     <li>字节型错误的标尺提醒：hermes 的 413 判据（olympus 用于日志归因而非多次重试）。</li>
   </ul>
   <p><strong>为什么：</strong>错误分类第三章已定（超限是独立类别），这里只接动作；一次恢复的失败模式可解释且花费可控，符合 olympus"本地可预期"的产品性格。</p>

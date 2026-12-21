@@ -43,9 +43,24 @@
   <p class="eyebrow">第5章 消息与会话 · 小章 5.3</p>
   <h1 class="page-title">内核和界面怎么说话</h1>
   <p class="page-lead">传输方式五花八门，协议语义却高度收敛：<em>命令下行、事件上行，这二分谁都不能少</em>。</p>
-  <div class="page-meta"><span>2378 字</span><span>阅读约 5 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
+  <div class="page-meta"><span>2747 字</span><span>阅读约 5 分钟</span><span>第5章 · 13 个小章</span><span>数据快照 2026-12-19</span></div>
 </header>
 <article class="prose">
+<details class="inline-toc"><summary>本页目录</summary>
+  <ol>
+    <li class="lv3"><a href="#sec-5-3-key">读完你会知道</a></li>
+    <li class="lv3"><a href="#sec-5-3-why">问题</a></li>
+    <li class="lv3"><a href="#sec-5-3-fig">一图看懂</a></li>
+    <li class="lv3"><a href="#sec-5-3-how">各家怎么做</a></li>
+    <li class="lv4"><a href="#sec-5-3-how-1">流派一：进程内直连，协议只是接口</a></li>
+    <li class="lv4"><a href="#sec-5-3-how-2">流派二：本地 HTTP + SSE</a></li>
+    <li class="lv4"><a href="#sec-5-3-how-3">JSON-RPC 双传输</a></li>
+    <li class="lv4"><a href="#sec-5-3-how-4">自定义二进制分帧</a></li>
+    <li class="lv3"><a href="#sec-5-3-tradeoff">取舍对比</a></li>
+    <li class="lv3"><a href="#sec-5-3-decision">olympus 决策</a></li>
+    <li class="lv3"><a href="#sec-5-3-recap">本节小结</a></li>
+  </ol>
+</details>
 <details class="inline-toc"><summary>本页目录</summary>
   <ol>
     <li class="lv3"><a href="#sec-5-3-key">读完你会知道</a></li>
@@ -180,7 +195,7 @@
   <dt>做法</dt>
   <dd>终端界面直接调内核的事件总线与命令函数，零序列化；需要跨进程时（RPC 模式、远程接入）才启用真正的传输。</dd>
   <dt>为什么</dt>
-  <dd>终端场景要的是零延迟与零依赖，进程内直连是能耗最低的形态。</dd>
+  <dd>pi 默认单进程终端形态，界面与内核同进程——直接调事件总线与命令函数，零序列化零依赖，进程内直连是能耗最低的形态；放弃默认走 RPC（跨进程要序列化与连接管理，单机终端用不上，远程接入才切 rpc 模式）。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -215,7 +230,7 @@
   <dt>做法</dt>
   <dd>codex 的 app-server 协议有请求、响应、通知三类消息，stdio、Unix socket、WebSocket（带压缩）三种传输，类型自动导出给 TypeScript 端，还有常驻守护进程加恢复快照；hermes 的终端网关同一套 JSON-RPC 跑 stdio 或 WebSocket，桌面应用则走 HTTP REST 加 WebSocket 连 Python 后端。</dd>
   <dt>为什么</dt>
-  <dd>请求/响应语义天然匹配“命令要回执”的场景；通知类正好承载事件流，一套协议覆盖两个方向。</dd>
+  <dd>codex 的桌面协议服务要同时伺候终端与 IDE 等多端，类型还要自动导出给 TypeScript——JSON-RPC 的三类消息正好覆盖"命令要回执加事件推送"两个方向，一套协议三种传输；放弃 REST（推送与回执要两套语义，推测）。hermes 的终端网关要同时支持本地子进程与远程接管——同一套 JSON-RPC 跑子进程标准流或套接字；放弃进程内直连（终端与内核已经分进程，推测）。</dd>
   <dt>关键细节</dt>
   <dd>
     <ul>
@@ -238,6 +253,7 @@
   <dd>
     <ul>
       <li>pi 用 TypeBox schema 让帧结构两端共享，校验靠同一份定义（pi）。</li>
+      <li>pi 的分帧协议只在 rpc/远程模式启用，本地默认仍是进程内直连——主做法见流派一（pi）。</li>
       <li>ZCode 大消息分片传输，单片损坏只重传该分片（ZCode）。</li>
     </ul>
   </dd>
